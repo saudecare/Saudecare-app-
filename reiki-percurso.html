@@ -1054,7 +1054,7 @@ function cartaoSimbolos(m){
   if (!ids.length) return '';
   const base = 'reiki-simbolos.html?t=' + encodeURIComponent(TENANT) + '&c=' + encodeURIComponent(CODIGO);
   return `<div class="card aviso" style="margin-top:12px;"><h4>✍️ Treinar o traçado</h4>
-    <p class="nota" style="margin-top:0;">A mão aprende repetindo: traça na tela, passa ao papel e depois de memória.</p>
+    <p class="nota" style="margin-top:0;">A mão aprende repetindo: traça no ecrã, passa ao papel e depois de memória.</p>
     ${ids.map(id => `<a class="leve" style="display:inline-block;margin:8px 8px 0 0;text-decoration:none;" href="${base}#${id}">${esc(SIMBOLOS[id].nome)}</a>`).join('')}</div>`;
 }
 

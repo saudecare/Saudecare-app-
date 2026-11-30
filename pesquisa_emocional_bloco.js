@@ -3050,7 +3050,7 @@ async function peEmitirRelatorio() {
   peIrPasso('relatorio');
 }
 
-// ─── SOLICITAR ACESSO (tela de termos) ───────────────────────────
+// ─── SOLICITAR ACESSO (ecrã de termos) ───────────────────────────
 
 async function renderSolicitarPE(main) {
   if (!main) main=document.querySelector('main,#main,.main-content')||document.body;

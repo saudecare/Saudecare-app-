@@ -142,7 +142,7 @@ function inicio(d){
   return m ? [Number(m[1]), Number(m[2])] : [0, 0];
 }
 
-/* Caixa de visualização com margem (a mesma no SVG e na tela de desenho). */
+/* Caixa de visualização com margem (a mesma no SVG e no ecrã de desenho). */
 export function vbSimbolo(id){
   const [x, y, w, h] = SIMBOLOS[id].vb;
   const pad = Math.max(w, h) * 0.07;

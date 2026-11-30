@@ -10515,7 +10515,7 @@ async function renderProfileSection(main, section){
 
     inner = `
       <h2>🗓️ Disponibilidade & Marcação</h2>
-      ${hintBox('Defina os dias e horas em que atende. Isto aparece na sua página pública, e quem visitar pode pedir uma marcação dentro desses horários — a marcação só fica confirmada depois de você aceitar, para nunca haver reservas automáticas por engano.')}
+      ${hintBox('Defina os dias e horas em que atende. Isto aparece na sua página pública, e quem visitar pode pedir uma marcação dentro desses horários — a marcação só fica confirmada depois de aceitar, para nunca haver reservas automáticas por engano.')}
       <div class="row" style="margin-bottom:14px;flex-wrap:wrap;">
         <button class="ghost" onclick="openProfileSection('calendar')">📅 Google Calendar</button>
         <button class="ghost" onclick="openProfileSection('salas')">🚪 Salas e Profissionais</button>
@@ -21769,11 +21769,11 @@ Esta funcionalidade é de acesso exclusivo à sua conta de subscritor(a) — mai
 
 Tudo o que inserir aqui (texto, fotos, PDFs, ou rascunhos gerados por pesquisa com IA) é da sua exclusiva responsabilidade. A Vindora não verifica, valida nem garante a veracidade, atualidade ou segurança clínica desta informação, e isenta-se de qualquer responsabilidade pelo uso que fizer dela.
 
-O assistente virtual apenas devolve o que você escreveu — nunca cria, deduz ou avalia interações, doses ou segurança por conta própria.
+O assistente virtual apenas devolve o que escreveu — nunca cria, deduz ou avalia interações, doses ou segurança por conta própria.
 
 Como profissional, é sempre sua a decisão de aconselhar (ou não) um paciente com base nesta informação. Nunca envie ou sugira qualquer conteúdo daqui a um paciente sem que ele o tenha pedido ou sem que seja diretamente relevante para a consulta em curso — e, antes de aconselhar qualquer suplemento, óleo essencial, erva ou produto natural a alguém que esteja a tomar medicação, oriente-o(a) sempre a confirmar com o médico que o acompanha se existe alguma contraindicação.`;
 
-const KB_ANSWER_DISCLAIMER = '\n\n⚠️ Isto é conteúdo que você inseriu — não é uma avaliação clínica automática. A decisão de partilhar (ou não) com o paciente é sempre sua, e deve orientá-lo a confirmar com o médico responsável antes de seguir qualquer conselho.';
+const KB_ANSWER_DISCLAIMER = '\n\n⚠️ Isto é conteúdo que inseriu — não é uma avaliação clínica automática. A decisão de partilhar (ou não) com o paciente é sempre sua, e deve orientá-lo a confirmar com o médico responsável antes de seguir qualquer conselho.';
 
 // ── Planos e limites ─────────────────────────────────────────────────
 // O campo tenants.plan já existe no painel de admin (start/grow/pro/
@@ -22914,7 +22914,7 @@ window.openNewKnowledgeEntry = function(entry){
         Organizar como receita/protocolo (Ingredientes, Como Fazer, Como Tomar, Cuidados)
       </label>
       <div id="kbStructuredFields" class="${isEdit && entry.structured ? '' : 'hidden'}" style="margin-top:6px;">
-        ${hintBox('Estes campos são só para si organizar melhor a sua própria receita. Ao guardar, o assistente virtual mostra-os já formatados assim, na íntegra, sem cortar — mas continua a ser sempre o que você escreveu aqui, nunca inventado pela app.')}
+        ${hintBox('Estes campos são só para si organizar melhor a sua própria receita. Ao guardar, o assistente virtual mostra-os já formatados assim, na íntegra, sem cortar — mas continua a ser sempre o que escreveu aqui, nunca inventado pela app.')}
         <label>Ingredientes & Medidas</label>
         <textarea id="kbIngredientes" rows="2" placeholder="ex: 1 colher de sopa de flores de alfazema; 200ml de água">${isEdit ? escapeHtml(entry.structured?.ingredientes||'') : ''}</textarea>
         <label>Como Fazer (passo a passo)</label>
@@ -23095,7 +23095,7 @@ function formatStructuredKnowledgeAnswer(e){
   if (s.comoFazer)    out += `\n🔥 *Como Fazer*\n${s.comoFazer}\n`;
   if (s.comoTomar)    out += `\n💧 *Como Tomar / Aplicar & Frequência*\n${s.comoTomar}\n`;
   if (s.cuidados)      out += `\n⚠️ *Contraindicações & Cuidados de Segurança*\n${s.cuidados}\n`;
-  return out + `\n(Isto é o que você escreveu nesta ficha — não é gerado automaticamente.)${KB_ANSWER_DISCLAIMER}`;
+  return out + `\n(Isto é o que escreveu nesta ficha — não é gerado automaticamente.)${KB_ANSWER_DISCLAIMER}`;
 }
 
 async function tryChatbotKnowledgeSearch(text){
