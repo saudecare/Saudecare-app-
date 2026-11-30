@@ -318,6 +318,9 @@
   };
   window.psCopiar = function(){ try { navigator.clipboard.writeText(textoFinal()).then(() => toast('Relatório copiado.'), () => toast('Não foi possível copiar.', true)); } catch (_) { toast('Não foi possível copiar.', true); } };
   window.psGuardar = async function(){
+    if (S.aGuardar) return; // evita guardar duas vezes com toques repetidos
+    S.aGuardar = true;
+    try {
     const texto = textoFinal();
     const dados = { escudo:S.escudo, idade:S.idade, epoca:S.epoca, formato:S.formato, chakras:S.chakras, pontosAlterados: alterados().map(p => ({ id:p.id, nome:p.nome, nivel:S.pontos[p.id] })), data: hoje() };
     if (S.formato === 'pack4'){
@@ -330,5 +333,6 @@
     const ok = window.guardarNaFicha ? await window.guardarNaFicha(S.patientId, { tipo:'pesquisa_sistemas', titulo:'Pesquisa por escudos e sistemas — ' + hoje(), texto, dados, reportHtml: (window.relatorioPessoalDeSeccoes ? window.relatorioPessoalDeSeccoes({ titulo:'A sua pesquisa por escudos', nome:S.nome, nome1:String(S.nome||'').split(/\s+/)[0], oQueFiz:'a pesquisa por escudos e sistemas', pedido:(S.queixas||S.motivo||'') }, S.secoes.filter(x => !/internas/.test(x.titulo))) : '') }) : false;
     if (ok && window.anexarNotasClinicas) await window.anexarNotasClinicas(S.patientId, 'Pesquisa por escudos e sistemas', [{ rotulo:'Queixas', valor:S.queixas }, { rotulo:'Notas clínicas', valor:S.notas }]);
     toast(ok ? 'Guardado na ficha do paciente.' : 'Não foi possível guardar.', !ok);
+    } finally { S.aGuardar = false; }
   };
 })();

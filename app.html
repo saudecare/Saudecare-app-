@@ -15801,7 +15801,8 @@ window.reikiAdicionarPergunta = function(testeId){
   __reikiRascunho.perguntas.push({ texto:'', opcoes:['','','',''], correta:0 });
   reikiDesenharEditorTeste(testeId);
 };
-window.reikiRemoverPergunta = function(i, testeId){
+window.reikiRemoverPergunta = async function(i, testeId){
+  if (!(await reikiConfirmar('Apagar pergunta', 'Apagar esta pergunta do teste? Não dá para desfazer.', 'Apagar'))) return;
   __reikiRascunho.perguntas.splice(i, 1);
   reikiDesenharEditorTeste(testeId);
 };
@@ -16207,7 +16208,8 @@ window.reikiLicMoverBloco = function(i, dir){
   [l[i], l[j]] = [l[j], l[i]];
   reikiLicDesenhar();
 };
-window.reikiLicRemoverBloco = function(i){
+window.reikiLicRemoverBloco = async function(i){
+  if (!(await reikiConfirmar('Apagar bloco', 'Apagar este bloco da lição? Não dá para desfazer.', 'Apagar'))) return;
   __reikiLicRasc.ler.splice(i, 1);
   if (!__reikiLicRasc.ler.length) __reikiLicRasc.ler.push({ tipo: 'texto', conteudo: '' });
   reikiLicDesenhar();
@@ -16218,7 +16220,8 @@ window.reikiLicAddPergunta = function(lista){
   __reikiLicRasc[lista].push({ pergunta: '', opcoes: ['', '', '', ''], correta: 0, feedback: '' });
   reikiLicDesenhar();
 };
-window.reikiLicRemoverPergunta = function(lista, i){
+window.reikiLicRemoverPergunta = async function(lista, i){
+  if (!(await reikiConfirmar('Apagar pergunta', 'Apagar esta pergunta? Não dá para desfazer.', 'Apagar'))) return;
   __reikiLicRasc[lista].splice(i, 1);
   reikiLicDesenhar();
 };
@@ -22080,12 +22083,14 @@ async function farmPacGuardar(){
 window.farmPacAdicionar = async function(){
   const v = document.getElementById('medNovo').value.trim(); if (!v) return;
   const st = window.__medPat;
+  const antes = [...st.meds];
   if (!st.meds.some(m => farmNorm(m) === farmNorm(v))) st.meds.push(v);
-  try{ await farmPacGuardar(); }catch(e){ console.error(e); toast('Não foi possível guardar.', true); }
+  try{ await farmPacGuardar(); }catch(e){ console.error(e); st.meds = antes; farmPainelDesenhar(); toast('Não foi possível guardar. A lista voltou ao que estava.', true); }
 };
 window.farmPacRemover = async function(i){
+  const antes = [...window.__medPat.meds];
   window.__medPat.meds.splice(i,1);
-  try{ await farmPacGuardar(); }catch(e){ console.error(e); toast('Não foi possível guardar.', true); }
+  try{ await farmPacGuardar(); }catch(e){ console.error(e); window.__medPat.meds = antes; farmPainelDesenhar(); toast('Não foi possível guardar. A lista voltou ao que estava.', true); }
 };
 window.farmPacQueixa = function(){
   const st = window.__medPat, q = document.getElementById('medQueixa').value.trim(), out = document.getElementById('medQueixaRes');

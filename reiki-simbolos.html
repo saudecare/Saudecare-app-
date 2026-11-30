@@ -128,13 +128,21 @@ function estadoPassos(id){
     memoria: (p.memoriaTela || 0) >= 1 && !!p.memoriaPapel
   };
 }
+function avisarFalhaGravar(){
+  try {
+    const d = document.createElement('div');
+    d.textContent = 'Não consegui guardar agora. Verifica a internet e tenta outra vez.';
+    d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:18px;z-index:99999;background:#7a2e2e;color:#fff;padding:12px 14px;border-radius:12px;font:600 14px system-ui;text-align:center;';
+    document.body.appendChild(d); setTimeout(() => d.remove(), 4500);
+  } catch (_) {}
+}
 async function gravar(id, patch){
   const p = Object.assign({}, PROG[id] || {}, patch, { ult: new Date().toISOString() });
   PROG[id] = p;
   try {
     if (!PREVIEW) await setDoc(doc(db, 'tenants', TENANT, 'reikiThreads', CODIGO),
       { codigo: CODIGO, alunoNome: ALUNO.nome || '', simbolos: { [id]: p } }, { merge: true });
-  } catch(e){ console.warn('não consegui gravar', e); }
+  } catch(e){ console.warn('não consegui gravar', e); avisarFalhaGravar(); }
 }
 
 /* ─── Arranque ─── */

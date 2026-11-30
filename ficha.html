@@ -189,6 +189,9 @@ window.__submitForm = async function(){
   }
   const answers = fcRespostas(formData.questions, answersState);
 
+  // Um só envio de cada vez: toques repetidos não criam respostas duplicadas.
+  if (window.__aEnviarFicha) return;
+  window.__aEnviarFicha = true;
   try{
     await addDoc(collection(db, 'public_form_responses'), {
       tenantId,
@@ -211,6 +214,7 @@ window.__submitForm = async function(){
       </div>`;
   }catch(e){
     console.error(e);
+    window.__aEnviarFicha = false;
     toast(t('erroEnviar'), true);
   }
 };

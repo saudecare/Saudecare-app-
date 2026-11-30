@@ -202,6 +202,11 @@
       assinatura: [ter && ter.nome, negocio].filter(Boolean).join(' · '), fecho:'Obrigado/a pela confiança. Cuida bem de ti e, se quiseres, conta-me como te sentiste nos próximos dias. 🌿', aviso: AVISO });
   }
   window.rpGuardar = async function(){
+    if (S.aGuardar) return;
+    S.aGuardar = true;
+    try { await rpGuardarInterno(); } finally { S.aGuardar = false; }
+  };
+  async function rpGuardarInterno(){
     const ter = window.terapeutaDoRelatorio ? await window.terapeutaDoRelatorio() : null;
     if (window.terapeutaDoRelatorio && !ter) return;
     const texto = textoFinal();
@@ -211,6 +216,7 @@
     const ok = window.guardarNaFicha ? await window.guardarNaFicha(S.patientId, { tipo:'reflexologia_podal', titulo:'Reflexologia podal — ' + hoje(), texto, dados, reportHtml: html }) : false;
     if (ok && window.anexarNotasClinicas) await window.anexarNotasClinicas(S.patientId, 'Reflexologia podal', [{ rotulo:'Queixas', valor:S.queixas }, { rotulo:'Notas clínicas', valor:S.notas }]);
     if (!ok) {
+      if (window.toast) window.toast('Não consegui guardar na ficha. Descarreguei uma cópia em texto para não perderes nada.', true);
       try { const b = new Blob([texto], { type:'text/plain;charset=utf-8' }); const u = URL.createObjectURL(b); const l = document.createElement('a'); l.href = u; l.download = 'reflexologia-' + String(S.nome||'').replace(/\s+/g,'-') + '.txt'; document.body.appendChild(l); l.click(); l.remove(); } catch (_) {}
       return;
     }
@@ -219,7 +225,7 @@
       <div class="row" style="flex-wrap:wrap;gap:8px;margin:10px 0;"><button class="primary" onclick="window.verRelatorioHtml(window.__rpUltimoHtml,'Reflexologia podal')">🌿 Ver relatório ilustrado</button>
       <button class="primary" onclick="window.enviarRelatorioPortal('${S.patientId}')">🔗 Gerar link e enviar ao paciente</button><button class="ghost" onclick="rpFechar()">Fechar</button></div>${html || ''}`;
     $('rpCorpo').scrollTop = 0;
-  };
+  }
 
   function render(){
     if (!S) return;

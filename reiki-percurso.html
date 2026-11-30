@@ -1206,6 +1206,14 @@ window.marcarVisto = async function(){
 
 window.responder = function(i, oi){ RESPOSTAS[i] = oi; desenharModulo(); };
 
+function avisarFalhaGravar(){
+  try {
+    const d = document.createElement('div');
+    d.textContent = 'Não consegui guardar agora. Verifica a internet e tenta outra vez.';
+    d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:18px;z-index:99999;background:#7a2e2e;color:#fff;padding:12px 14px;border-radius:12px;font:600 14px system-ui;text-align:center;';
+    document.body.appendChild(d); setTimeout(() => d.remove(), 4500);
+  } catch (_) {}
+}
 async function gravar(dados, mod){
   mod = mod || ABERTO;
   const base = { codigo: CODIGO, moduloId: mod.id, nivel: String(NIVEL),
@@ -1215,7 +1223,7 @@ async function gravar(dados, mod){
   if (PREVIEW) return;
   try { await setDoc(doc(db, 'tenants', TENANT, 'reikiThreads', CODIGO),
     { codigo: CODIGO, alunoNome: ALUNO.nome || '', percurso: { [mod.id]: junto } }, { merge: true }); }
-  catch(e){ console.warn('não consegui gravar', e); }
+  catch(e){ console.warn('não consegui gravar', e); avisarFalhaGravar(); }
 }
 
 window.marcarLido = async function(){
