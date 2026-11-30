@@ -40,7 +40,11 @@ export function modeloBonitoDeDados(St, pac, plano, dataTxt) {
     }
     if (St.caminhos != null) blocos.push({ tipo: 'texto', icone: '🛤️', titulo: 'Abertura de caminhos', paras: [NIVEIS_ABERTURA[St.caminhos]] });
     const casa = plano.map((t) => TECNICAS.find((x) => x.id === t)).filter((d) => d && (d.dur === 'em casa' || ['oracao', 'meditacao'].includes(d.id)));
-    if (casa.length) blocos.push({ tipo: 'lista', icone: '🏡', titulo: 'Para fazeres em casa', marca: '✔️', itens: casa.map((d) => d.nome) });
+    if (casa.length) {
+      const gp = [];
+      casa.forEach((d) => { const ps = (d.dur === 'em casa' && (d.passos || []).length) ? d.passos : [null]; ps.forEach((x, i) => gp.push({ badge: x ? i + 1 : '🏡', titulo: x || d.nome.replace(/^\S+\s/, ''), subtitulo: x ? '' : 'Faz com calma, no teu tempo', paras: [], ...(i === 0 ? { grupo: d.nome } : {}) })); });
+      blocos.push({ tipo: 'guiado', icone: '🏡', titulo: 'Para fazeres em casa, passo a passo', intro: 'Faz um passo de cada vez. Quando acabares, toca em «Já fiz» e o passo fecha.', passos: gp });
+    }
     const dicas = [];
     tem.slice(0, 3).forEach((d) => { const t = DICAS_VIBRACAO.achados[d.id]; if (t) dicas.push(t); });
     CORPOS.filter((c) => (St.corpos[c.id] || 0) >= 2).slice(0, 2).forEach((c) => { const d = DICAS_VIBRACAO.corpos[c.id]; if (d) dicas.push(d); });

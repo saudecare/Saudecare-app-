@@ -887,12 +887,14 @@ function blocoDoc(qual, titulo, html) {
 export function cgModeloBonito(proto, resp, nomePaciente, data, marca) {
   proto = comVisiveis(proto, resp);
   const m = marca || marcaAtual();
-  const blocos = [], resumo = [], plano = [];
+  const blocos = [], resumo = [], plano = [], guia = [];
+  const gAdd = (p, primeiro, grupo) => guia.push(primeiro ? { ...p, grupo } : p);
   for (const s of proto.steps || []) {
     const r = resp[s.id] || {};
     if (s.type === 'tratpontos') {
       const its = itensEncontrados(proto, resp, (proto.steps || []).indexOf(s)).filter(temTrat);
       if (its.length) {
+        its.forEach((o, i) => gAdd({ badge: i + 1, titulo: o.label, subtitulo: o.tema || '', paras: (o.tratamento || []).map((x, k) => `${k + 1}. ${x}`), frase: o.afirmacao ? `“${o.afirmacao}”` : '' }, i === 0, '🌿 ' + s.title));
         const desc = (o) => [(o.tratamento || []).length ? o.tratamento.map((x, i) => `${i + 1}. ${x}`).join('\n') : '', o.afirmacao ? `Afirmação: “${o.afirmacao}”` : ''].filter(Boolean).join('\n');
         if (s.noRelatorio) blocos.push({ tipo: 'detalhe', icone: '🌿', titulo: s.title, intro: 'Toca em cada item para ver o que fazer.', itens: its.map(o => ({ nome: o.label, descricao: desc(o), exemplo: '' })) });
         if (s.noPlano !== false) plano.push({ rotulo: s.title, texto: its.map(o => `${o.label}: ${desc(o).replace(/\n/g, ' ')}`).join('  ') });
@@ -908,15 +910,17 @@ export function cgModeloBonito(proto, resp, nomePaciente, data, marca) {
       if (sel.length) blocos.push({ tipo: 'detalhe', icone: '🔎', titulo: s.title, intro: 'Toca em cada item para ver mais.', itens: sel.map(o => ({ nome: o.label, descricao: [o.tema ? 'Tema: ' + o.tema : '', o.pergunta ? 'Pergunta para te questionares: ' + o.pergunta : '', o.extra ? 'Para saberes mais: ' + o.extra : ''].filter(Boolean).join('\n'), exemplo: (o.exemplos || []).join(' · ') })) });
     }
     if (s.type === 'notas' && (r.incluir !== undefined ? r.incluir : s.noRelatorio) && r.valor) blocos.push({ tipo: 'texto', icone: '📝', titulo: s.title, paras: [r.valor] });
-    if (s.type === 'mapa' && s.noPlano) { const sel = selecionados(s, r); if (sel.length) plano.push({ rotulo: s.title + ' · pontos a trabalhar', texto: sel.map(o => o.label).join(', ') }); }
-    if (s.type === 'instrucao' && s.noPlano && s.texto) plano.push({ rotulo: s.title, texto: s.texto });
+    if (s.type === 'mapa' && s.noPlano) { const sel = selecionados(s, r); if (sel.length) { plano.push({ rotulo: s.title + ' · pontos a trabalhar', texto: sel.map(o => o.label).join(', ') }); gAdd({ badge: '🎯', titulo: s.title + ' · pontos a trabalhar', paras: sel.map(o => '• ' + o.label) }, true, '🎯 ' + s.title); } }
+    if (s.type === 'instrucao' && s.noPlano && s.texto) { plano.push({ rotulo: s.title, texto: s.texto }); gAdd({ badge: '📌', titulo: s.title, paras: String(s.texto).split(/\n+/).filter(Boolean) }, true, '📌 ' + s.title); }
+    if (s.type === 'tratamento' && s.noPlano && (s.passos || []).length) s.passos.forEach((x, i) => gAdd({ badge: i + 1, titulo: x, subtitulo: s.segundos > 0 ? 'cerca de ' + fmtT(s.segundos) : '', paras: [] }, i === 0, '🌿 ' + s.title));
     if (s.type === 'tratamento' && s.noPlano && (s.passos || []).length) plano.push({ rotulo: s.title, texto: s.passos.map((p, i) => `${i + 1}. ${p}`).join('  ') + (s.segundos > 0 ? ` (temporizador sugerido: ${fmtT(s.segundos)})` : '') });
   }
   const antes = resumo.length ? [{ tipo: 'lista', icone: '📋', titulo: 'O que me contou', marca: '•', itens: resumo }] : [];
   const n1 = String(nomePaciente || '').trim().split(/\s+/)[0] || '';
   return rbModeloPessoal({ tema: 'geral', cor: m.cor, emoji: '🌿', titulo: proto.name || 'A sua consulta', nome: nomePaciente, nome1: n1, data, assinatura: m.nome || '',
     oQueFiz: 'a consulta «' + (proto.name || 'a sua consulta') + '»', antes, meio: blocos,
-    proximos: plano.length ? plano.map(x => ({ rotulo: x.rotulo, texto: x.texto })) : [], aviso: AVISO });
+    proximos: guia.length ? [] : (plano.length ? plano.map(x => ({ rotulo: x.rotulo, texto: x.texto })) : []),
+    depois: guia.length ? [{ tipo: 'guiado', icone: '🧭', titulo: 'O teu plano, passo a passo', intro: 'Faz um passo de cada vez. Quando acabares, toca em «Já fiz» e o passo fecha.', passos: guia }] : [], aviso: AVISO });
 }
 window.cgBonito = () => {
   const data = new Date().toLocaleDateString('pt-PT');
