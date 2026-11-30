@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Os 72 Anjos da guarda — Hikari Fafe</title>
+<style>
+  :root{--bg:#faf6ee;--tinta:#2b2236;--suave:#6d6477;--card:#fff;--linha:#e8e3d6;--marca:#5b2a86;--ouro:#c9962b;--on:#fff}
+  @media (prefers-color-scheme:dark){:root{--bg:#1b1526;--tinta:#f1ecf7;--suave:#b6aac4;--card:#261d35;--linha:#3a2f4d;--marca:#b18cf0;--ouro:#e3b94f;--on:#1b1526}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--tinta);font-family:'Segoe UI',system-ui,sans-serif;line-height:1.5}
+  .w{max-width:620px;margin:0 auto;padding:18px 14px 50px}
+  h1{font-size:1.5rem;text-align:center;margin:6px 0 2px}
+  .sub{text-align:center;color:var(--suave);margin:0 0 14px;font-size:.95rem}
+  .barra{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0 10px}
+  input[type=search]{width:100%;padding:13px 16px;border-radius:14px;border:1.5px solid var(--linha);background:var(--card);color:var(--tinta);font-size:1rem}
+  .chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:0 0 auto;border:1.5px solid var(--linha);background:var(--card);color:var(--tinta);border-radius:99px;padding:7px 13px;font-size:.85rem;cursor:pointer}
+  .chip.on{background:var(--marca);border-color:var(--marca);color:var(--on);font-weight:600}
+  .anjo{scroll-margin-top:118px;background:var(--card);border:1px solid var(--linha);border-radius:20px;padding:14px;margin:12px 0;box-shadow:0 2px 10px rgba(60,30,90,.07)}
+  .topo{display:flex;gap:12px;align-items:center}
+  .topo img{width:78px;height:78px;border-radius:14px;object-fit:cover;background:var(--linha);flex:0 0 auto}
+  .topo .n{font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--suave)}
+  .topo h2{margin:0;font-size:1.25rem;color:var(--marca)}
+  .meta{color:var(--suave);font-size:.84rem}
+  .desc{margin:10px 0 8px;font-size:.98rem}
+  details{margin-top:6px}
+  summary{cursor:pointer;font-weight:700;color:var(--marca);padding:10px 0;list-style:none}
+  summary::-webkit-details-marker{display:none}
+  summary::before{content:'🕊️ '}
+  .oracao{white-space:pre-line;background:linear-gradient(180deg,rgba(201,150,43,.12),rgba(201,150,43,.04));border-left:4px solid var(--ouro);border-radius:12px;padding:12px 14px;font-size:1rem;line-height:1.7}
+  .acoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .acoes button,.acoes a{font:600 .88rem system-ui,sans-serif;border:0;border-radius:12px;padding:10px 14px;cursor:pointer;text-decoration:none;background:var(--marca);color:var(--on)}
+  .acoes .sec{background:var(--linha);color:var(--tinta)}
+  .vazio{text-align:center;color:var(--suave);padding:30px 0}
+  .aviso{color:var(--suave);font-size:.8rem;text-align:center;margin-top:26px}
+  @media print{.barra,.acoes{display:none}.anjo{break-inside:avoid;box-shadow:none}details{display:block}details>*{display:block}}
+</style>
+</head>
+<body>
+<div class="w">
+  <h1>🕊️ Os 72 Anjos da guarda</h1>
+  <p class="sub">Descobre o teu anjo, o que ele representa e uma oração para o teu dia.</p>
+  <div class="barra">
+    <input type="search" id="q" placeholder="Procurar por nome, número ou data (ex.: 05/05)" autocomplete="off">
+    <div class="chips" id="coros"></div>
+  </div>
+  <div id="lista"></div>
+  <p class="aviso">As orações são um apoio de fé e de bem-estar e não substituem o acompanhamento médico ou psicológico.<br>Hikari Fafe</p>
+</div>
+<script type="module">
+import { ANJOS72 } from './anjos72-oracoes.js?v=2026-11-30-1';
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const COROS = ['Todos', ...new Set(ANJOS72.map(a => a.coro))];
+let coro = 'Todos';
+const params = new URLSearchParams(location.search);
+const abrir = parseInt(params.get('n'), 10) || 0;
+const pad = n => String(n).padStart(2, '0');
+
+function cartao(a) {
+  return `<article class="anjo" id="a${a.n}">
+    <div class="topo"><img src="nomes72/${pad(a.n)}.jpg" alt="${esc(a.nome)}" loading="lazy" onerror="this.style.visibility='hidden'">
+      <div><div class="n">Anjo ${a.n}</div><h2>${esc(a.nome)}</h2><div class="meta">Coro dos ${esc(a.coro)} · ${esc(a.regente)} · ${esc(a.planeta)}</div>
+      <div class="meta">Regência: ${a.datas.map(esc).join(' · ')}</div></div></div>
+    <p class="desc">${esc(a.descricao)}</p>
+    <details${abrir === a.n ? ' open' : ''}><summary>Oração a ${esc(a.nome)}</summary>
+      <div class="oracao">${esc(a.oracao)}</div>
+      <div class="acoes"><button data-copiar="${a.n}">📋 Copiar oração</button>
+      <a class="sec" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('Oração a ' + a.nome + '\n\n' + a.oracao)}">💬 Enviar por WhatsApp</a></div></details>
+  </article>`;
+}
+function desenhar() {
+  const t = norm($('#q').value.trim());
+  const l = ANJOS72.filter(a => (coro === 'Todos' || a.coro === coro) &&
+    (!t || norm(a.nome).includes(t) || String(a.n) === t || a.datas.some(d => d.includes(t))));
+  $('#lista').innerHTML = l.length ? l.map(cartao).join('') : '<p class="vazio">Não encontrei nenhum anjo com isso. Tenta o nome ou a data de nascimento (dia/mês).</p>';
+}
+$('#coros').innerHTML = COROS.map(c => `<button class="chip${c === coro ? ' on' : ''}" data-c="${esc(c)}">${esc(c)}</button>`).join('');
+$('#coros').addEventListener('click', e => {
+  const b = e.target.closest('[data-c]'); if (!b) return;
+  coro = b.dataset.c; document.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b)); desenhar();
+});
+$('#q').addEventListener('input', desenhar);
+$('#lista').addEventListener('click', e => {
+  const b = e.target.closest('[data-copiar]'); if (!b) return;
+  const a = ANJOS72.find(x => x.n === +b.dataset.copiar);
+  const txt = 'Oração a ' + a.nome + '\n\n' + a.oracao;
+  (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => { b.textContent = '✅ Copiada'; }).catch(() => { b.textContent = 'Não foi possível copiar'; });
+});
+desenhar();
+if (abrir) setTimeout(() => { const el = document.getElementById('a' + abrir); if (el) el.scrollIntoView({ block: 'start' }); }, 200);
+</script>
+</body>
+</html>
