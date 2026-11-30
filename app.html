@@ -4970,11 +4970,11 @@ window.viewPatient = async function(patientId){
       ${customFieldsHtml}
 
       <div class="row" style="margin-top:12px;">
-        <button class="primary" onclick="startGuidedConsultation('${patientId}', '${escapeHtml(p.fullName)}')">🩺 Nova consulta</button>
+        <button class="primary" onclick="startGuidedConsultation('${patientId}', '${escapeAttrJs(p.fullName)}')">🩺 Nova consulta</button>
         ${p.altaEm ? `<button class="ghost" onclick="reabrirAcompanhamento('${patientId}','${escapeAttrJs(p.fullName||'')}')">↩️ Reabrir acompanhamento</button>` : `<button class="ghost" onclick="darAltaPaciente('${patientId}','${escapeAttrJs(p.fullName||'')}')">✅ Dar alta</button>`}
-        <button class="ghost" onclick="openSendFormToPatient('${patientId}', '${escapeHtml(p.fullName)}')">📝 Enviar ficha a este paciente</button>
-        <button class="ghost" onclick="viewPatientEvolution('${patientId}','${escapeHtml(p.fullName)}')">📈 Ver evolução</button>
-        <button class="ghost" onclick="abrirComparacao('${patientId}','${escapeHtml(p.fullName)}')">🔍 Comparar consultas</button>
+        <button class="ghost" onclick="openSendFormToPatient('${patientId}', '${escapeAttrJs(p.fullName)}')">📝 Enviar ficha a este paciente</button>
+        <button class="ghost" onclick="viewPatientEvolution('${patientId}','${escapeAttrJs(p.fullName)}')">📈 Ver evolução</button>
+        <button class="ghost" onclick="abrirComparacao('${patientId}','${escapeAttrJs(p.fullName)}')">🔍 Comparar consultas</button>
       </div>
 
       <div class="pacTabs" id="pacTabs">
@@ -6134,8 +6134,8 @@ window.viewSavedReport = async function(patientId, reportId){
       <button class="primary" style="margin-top:6px;background:#7a3d12;" onclick="window.__ilustrarDoTexto('${patientId}','${reportId}')">✨ Gerar relatório ilustrado deste texto</button>`}
       ${r.reportTextCliente ? `<details style="margin-top:8px;"><summary class="muted">🔒 Ver relatório técnico (interno)</summary><div style="white-space:pre-wrap;font-size:13px;background:#f6f8f7;border-radius:8px;padding:10px;margin-top:6px;">${escapeHtml(r.reportText||'')}</div></details>` : ''}
       <div class="row" style="margin-top:8px;">
-        <button class="primary" onclick="downloadReportPDF('${escapeHtml(r.protocolName)}', document.getElementById('savedReportText').value)">📄 Descarregar PDF</button>
-        <button class="ghost" onclick="shareReportPDF('${escapeHtml(r.protocolName)}', document.getElementById('savedReportText').value)">📤 Partilhar</button>
+        <button class="primary" onclick="downloadReportPDF('${escapeAttrJs(r.protocolName)}', document.getElementById('savedReportText').value)">📄 Descarregar PDF</button>
+        <button class="ghost" onclick="shareReportPDF('${escapeAttrJs(r.protocolName)}', document.getElementById('savedReportText').value)">📤 Partilhar</button>
       </div>
     </div>
     ${mapHtml}`);
@@ -8695,7 +8695,8 @@ function renderMapPositionPicker(){
 
 // Escapa aspas simples para uso seguro dentro de atributos onclick="..."
 function escapeAttrJs(str){
-  return escapeHtml(str).replace(/'/g, "\\'");
+  // Primeiro protege a plica para o JavaScript (\') e só depois o HTML: o browser desfaz o HTML e o JS fica certo.
+  return escapeHtml(String(str == null ? '' : str).replace(/\\/g, "\\\\").replace(/'/g, "\\'"));
 }
 
 // Mesmo conteúdo do seletor de posição, mas desenhado dentro do overlay
@@ -9258,7 +9259,7 @@ function renderGuidedPoints(patientId, patientName, area, proto){
   if (duringQuestions.length){
     html += `<h3 style="margin:16px 0 8px;">Durante a consulta</h3>` + questionsFieldsHTML(duringQuestions, 'during');
   }
-  html += `<button class="primary" onclick="startSimpleClassificationsPhase('${patientId}', '${escapeHtml(patientName)}')">Continuar</button>`;
+  html += `<button class="primary" onclick="startSimpleClassificationsPhase('${patientId}', '${escapeAttrJs(patientName)}')">Continuar</button>`;
   area.innerHTML = html;
 }
 
@@ -9391,7 +9392,7 @@ window.renderMappingZoneSelection = function(patientId, patientName, area){
         <button class="ghost" onclick="quickSelectZone('costasCompleta')">Costas completa</button>
         <button class="ghost" onclick="quickSelectZone('tudo')">Pesquisa completa</button>
       </div>
-      <button class="primary" style="margin-top:14px;" onclick="startMappingPoints('${patientId}','${escapeHtml(patientName)}')">Continuar para a pesquisa</button>
+      <button class="primary" style="margin-top:14px;" onclick="startMappingPoints('${patientId}','${escapeAttrJs(patientName)}')">Continuar para a pesquisa</button>
     </div>`;
   renderZoneButtons();
 };
@@ -9492,7 +9493,7 @@ function renderMappingPointsList(patientId, patientName, area, proto, combos){
       html += `</div>`;
     });
   });
-  html += `<button class="primary" onclick="startMappingClassificationsPhase('${patientId}','${escapeHtml(patientName)}')">Continuar</button>`;
+  html += `<button class="primary" onclick="startMappingClassificationsPhase('${patientId}','${escapeAttrJs(patientName)}')">Continuar</button>`;
 
   area.innerHTML = html;
   combos.forEach((combo, cIdx) => refreshFreePointsList(cIdx));
@@ -9880,10 +9881,10 @@ function renderHealingProtocolSection(detected, patientName){
       <input id="healingProtocolLink" placeholder="ex: link do Google Drive/YouTube com a música, áudio ou meditação para esta semana">
       <p class="muted" style="margin:4px 0 8px;">Guarde os seus áudios/músicas na sua própria nuvem (Drive, etc.) e cole aqui o link de partilha — fica incluído no PDF.</p>
       <div class="row" style="margin-top:8px;">
-        <button class="primary" onclick="downloadHealingProtocolPDF('${escapeHtml(patientName)}')">📄 Gerar Protocolo de Cura (PDF)</button>
-        <button class="ghost" onclick="shareHealingProtocolPDF('${escapeHtml(patientName)}')">📤 Partilhar</button>
+        <button class="primary" onclick="downloadHealingProtocolPDF('${escapeAttrJs(patientName)}')">📄 Gerar Protocolo de Cura (PDF)</button>
+        <button class="ghost" onclick="shareHealingProtocolPDF('${escapeAttrJs(patientName)}')">📤 Partilhar</button>
       </div>
-      <button class="ghost" style="width:100%;margin-top:6px;" onclick="saveHealingProtocolToPortal('${escapeHtml(patientName)}')">🌿 Guardar e mostrar no Portal do Paciente</button>
+      <button class="ghost" style="width:100%;margin-top:6px;" onclick="saveHealingProtocolToPortal('${escapeAttrJs(patientName)}')">🌿 Guardar e mostrar no Portal do Paciente</button>
       <p class="muted" style="margin-top:4px;">Se o paciente tiver Portal ativo, esta rotina fica visível lá, além do PDF.</p>
     </div>`;
 }
@@ -9965,8 +9966,8 @@ function renderGeneratedReportScreen(protocolName, reportText, detected, patient
       <textarea id="mainReportTextarea" rows="14" readonly>${escapeHtml(reportText)}</textarea>
       ${isPreview ? '' : `
       <div class="row" style="margin-top:8px;">
-        <button class="primary" onclick="downloadReportPDF('${escapeHtml(protocolName)}', document.getElementById('mainReportTextarea').value)">📄 Descarregar PDF</button>
-        <button class="ghost" onclick="shareReportPDF('${escapeHtml(protocolName)}', document.getElementById('mainReportTextarea').value)">📤 Partilhar</button>
+        <button class="primary" onclick="downloadReportPDF('${escapeAttrJs(protocolName)}', document.getElementById('mainReportTextarea').value)">📄 Descarregar PDF</button>
+        <button class="ghost" onclick="shareReportPDF('${escapeAttrJs(protocolName)}', document.getElementById('mainReportTextarea').value)">📤 Partilhar</button>
         ${window.__ultimoReportHtml ? '<button class="primary" onclick="window.verUltimoRelatorioIlustrado()">🌿 Ver relatório ilustrado</button>' : ''}
       </div>
       <p class="muted" style="margin-top:8px;">Guardado na ficha do paciente. "Partilhar" abre o WhatsApp, Email ou outra app, já com o PDF pronto a enviar.</p>`}
@@ -12684,7 +12685,7 @@ function calcularPinaculosDesafios(dateStr){
   const d3 = reduceSimples(d1 - d2);
   const d4 = reduceSimples(mesR - anoR);
 
-  const fim1 = 36 - cv;
+  const fim1 = 36 - reduceSimples(cv);
   const fim2 = fim1 + 9;
   const fim3 = fim2 + 9;
 
@@ -13093,9 +13094,9 @@ window.__famIr = function(i){
   F.pessoas[F.idx].snap = famSnap(); famCarregar(F.pessoas[i].snap || famVazio()); F.idx = i;
   renderTriagemPasso(document.getElementById('mainView'));
 };
-window.__famTirar = function(i){
+window.__famTirar = async function(i){
   const F = __triagem.fam; if (!F || F.pessoas.length < 2) return;
-  if (!confirm('Tirar ' + F.pessoas[i].nome + ' desta triagem de família?')) return;
+  if (!(await confirmar('Tirar ' + F.pessoas[i].nome + ' desta triagem de família?'))) return;
   F.pessoas[F.idx].snap = famSnap();
   F.pessoas.splice(i, 1); F.idx = Math.min(F.idx, F.pessoas.length - 1);
   famCarregar(F.pessoas[F.idx].snap || famVazio());
@@ -13379,7 +13380,7 @@ function famLimpezaConteudo(){
     ${L.map(t => { const n = (lf[t.tid] || []).filter(k => itens.some(i => i.key === k)).length, ok = feitoT(t);
       return `<div class="row" style="align-items:center;gap:8px;margin:6px 0;padding:8px;border-radius:10px;background:${ok ? '#eef7ee' : '#faf7ff'};border:1px solid ${ok ? '#7fae3a' : '#d9c9ee'};">
         <div style="flex:1;"><strong>${t.icone} ${escapeHtml(t.nome)}</strong><br><span class="muted">${ok ? '✅ Limpeza feita' : (n ? '⏳ ' + n + ' de ' + total + ' etiquetas' : '⏳ Por fazer')}</span></div>
-        <button class="${ok ? 'ghost' : 'primary'}" style="width:auto;" onclick="window.__famLimpar('${escapeHtml(t.tid)}')">${ok ? 'Repetir' : (n ? 'Continuar' : 'Fazer a limpeza')}</button></div>`; }).join('')}
+        <button class="${ok ? 'ghost' : 'primary'}" style="width:auto;" onclick="window.__famLimpar('${escapeAttrJs(t.tid)}')">${ok ? 'Repetir' : (n ? 'Continuar' : 'Fazer a limpeza')}</button></div>`; }).join('')}
     <p class="muted" style="margin-top:6px;">Pode parar a meio: a limpeza que falta fica registada e continua ao reabrir esta triagem.</p>`;
 }
 window.__famLimpar = async function(tid){
@@ -15435,7 +15436,7 @@ async function reikiEnviarPrivada(codigo, aluno, texto, imagem){
 window.reikiPedirFotos = async function(){
   const sem = __reikiAlunos.filter(a => !reikiFotoDoAluno(a));
   if (!sem.length){ toast('Todos os alunos já têm foto.'); return; }
-  if (!confirm('Enviar um pedido de foto a ' + sem.length + ' aluno(s) que ainda não têm?')) return;
+  if (!(await confirmar('Enviar um pedido de foto a ' + sem.length + ' aluno(s) que ainda não têm?'))) return;
   let ok = 0;
   for (const a of sem){
     try {

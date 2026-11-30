@@ -155,7 +155,8 @@ function escapeHtml(s){
 }
 
 function escapeAttrJs(str){
-  return escapeHtml(str).replace(/'/g, "\\'");
+  // Primeiro protege a plica para o JavaScript (\') e só depois o HTML: o browser desfaz o HTML e o JS fica certo.
+  return escapeHtml(String(str == null ? '' : str).replace(/\\/g, "\\\\").replace(/'/g, "\\'"));
 }
 
 window.downloadPaymentProof = function(serviceName, dateStr, price){

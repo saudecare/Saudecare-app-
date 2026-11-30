@@ -175,14 +175,14 @@ export function renderAtividades(main, ctx) {
   window.atLista = () => ecraLista();
   window.atNovo = (q) => { E = q === 'chakras' ? modeloChakras() : (q === 'workshop' ? modeloWorkshop() : modeloBranco()); ecraEditor(); };
   window.atAbrir = async (id) => { try { E = await carregarAtividade(id); ecraEditor(); } catch (e) { toast('Não consegui abrir: ' + (e.message || e), true); } };
-  window.atAplicarModelo = () => {
+  window.atAplicarModelo = async () => {
     ler();
-    if (!confirm('Substituir os textos de cada dia (resumo, descrição completa, guião e imagem) pelos do modelo dos 7 chakras? As datas e os links de áudio/vídeo ficam como estão.')) return;
+    if (!(window.confirmar ? await window.confirmar('Substituir os textos de cada dia (resumo, descrição completa, guião e imagem) pelos do modelo dos 7 chakras? As datas e os links de áudio/vídeo ficam como estão.') : confirm('Substituir os textos de cada dia (resumo, descrição completa, guião e imagem) pelos do modelo dos 7 chakras? As datas e os links de áudio/vídeo ficam como estão.'))) return;
     E.ses.forEach((x, i) => { const g = MODELO_GUIOES[i]; if (!g) return; x.titulo = g.titulo; x.resumo = g.resumo; x.detalhe = g.detalhe || ''; x.guiao = g.guiao; x.imagem = 'img/chakras/' + (i + 1) + '.jpg'; });
     ecraEditor(); toast('Textos atualizados. Carregue em Guardar.');
   };
   window.atMaisSessao = () => { ler(); const ult = E.ses[E.ses.length - 1], t = ult ? ult.libertaEm + 864e5 : Date.now() + 864e5; E.ses.push({ id: 's' + (Math.max(0, ...E.ses.map((s) => s.n)) + 1), n: Math.max(0, ...E.ses.map((s) => s.n)) + 1, titulo: 'Dia ' + (E.ses.length + 1), resumo: '', libertaEm: t, url: '', guiao: '' }); ecraEditor(); };
-  window.atTirarSessao = (i) => { if (!confirm('Tirar esta sessão?')) return; ler(); E.ses.splice(i, 1); ecraEditor(); };
+  window.atTirarSessao = async (i) => { if (!(window.confirmar ? await window.confirmar('Tirar esta sessão?') : confirm('Tirar esta sessão?'))) return; ler(); E.ses.splice(i, 1); ecraEditor(); };
   window.atGerarDatas = () => { ler(); const dia = $('gDia').value, hora = $('gHora').value; if (!dia || !hora) { toast('Escolha o primeiro dia e a hora.', true); return; } const [y, m, d] = dia.split('-').map(Number), [hh, mm] = hora.split(':').map(Number); E.ses.forEach((s, i) => { s.libertaEm = new Date(y, m - 1, d + i, hh, mm).getTime(); }); ecraEditor(); toast('Datas atualizadas. Falta guardar.'); };
   window.atGuardar = async () => {
     ler();
@@ -210,7 +210,7 @@ export function renderAtividades(main, ctx) {
   };
   window.atApagar = async () => {
     if (!E || !E.id) return;
-    if (!confirm('Apagar esta atividade inteira, com todas as sessões e inscritos? Não dá para desfazer.')) return;
+    if (!(window.confirmar ? await window.confirmar('Apagar esta atividade inteira, com todas as sessões e inscritos? Não dá para desfazer.') : confirm('Apagar esta atividade inteira, com todas as sessões e inscritos? Não dá para desfazer.'))) return;
     try {
       for (const sub of ['sessoes', 'conteudos', 'inscricoes']) {
         const sn = await fs.getDocs(fs.collection(db, 'public_atividades', E.id, sub));

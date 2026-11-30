@@ -200,7 +200,7 @@ function calcularPinaculosDesafios(dateStr){
   const d3 = reduceSimples(d1 - d2);
   const d4 = reduceSimples(mesR - anoR);
 
-  const fim1 = 36 - cv;
+  const fim1 = 36 - reduceSimples(cv);
   const fim2 = fim1 + 9;
   const fim3 = fim2 + 9;
 

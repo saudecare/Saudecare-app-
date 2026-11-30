@@ -319,7 +319,7 @@ function calcularPinaculosDesafios(dateStr){
   const d3 = reduceSimples(d1 - d2);
   const d4 = reduceSimples(mesR - anoR);
 
-  const fim1 = 36 - cv;
+  const fim1 = 36 - reduceSimples(cv);
   const fim2 = fim1 + 9;
   const fim3 = fim2 + 9;
 
@@ -1863,13 +1863,15 @@ async function startCheckout(leadId, extra, metodo){
     });
     const data = await res.json();
     if (!res.ok || !data.ok) throw new Error(data.error || 'Erro desconhecido');
+    if (data.jaPago) { window.location.href = 'mapa-da-alma.html?mapa=' + encodeURIComponent(leadId); return; }
     if (data.checkoutUrl) window.location.href = data.checkoutUrl;
     else { __checkoutEmCurso = false; renderManualPayment(leadId, data.paymentInfo || {}); }
   }catch(e){
     console.error(e);
     __checkoutEmCurso = false;
     main.innerHTML = `<div class="card"><div class="errorbox">Não foi possível preparar o pagamento. (${escapeHtml(e.message)})</div></div>
-      <button class="btn btn-ghost" style="margin-top:10px;" onclick="renderPaymentChoice('${leadId}', ${JSON.stringify(extra)})">← Tentar outra vez</button>`;
+      <button class="btn btn-ghost" id="btnTentarOutraVez" style="margin-top:10px;">← Tentar outra vez</button>`;
+    document.getElementById('btnTentarOutraVez')?.addEventListener('click', () => renderPaymentChoice(leadId, extra));
   }
 }
 

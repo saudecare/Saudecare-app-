@@ -70,7 +70,7 @@ Este regulamento rege-se pela lei portuguesa. Livro de Reclamações disponível
     const pr = s.premio || 'o prémio';
     const gratis = (s.semCompra !== false && !((Number(s.precoReflexologia) || 0) + (Number(s.precoTriagem) || 0))) ? 'Participação gratuita.' : '';
     const nR = s.lugaresReflexologia || 0, nT = s.lugaresTriagem || 0;
-    const of = (nR || nT) ? `\n🎁 ${nR ? nR + ' reflexologias podais de 40 min, presenciais, a ${s.precoReflexologia != null ? s.precoReflexologia : 15} € ' : ''}${nR && nT ? 'e ' : ''}${nT ? nT + ' triagens energéticas com pêndulo hebraico, online ou à distância, a ${s.precoTriagem != null ? s.precoTriagem : 15} € ' : ''}— preço especial, por ordem de reserva! Reservas por WhatsApp: reflexologia com a Natália (934 744 633), triagem com o Ricardo (928 122 918).\n🦶 Reflexologia: massagem nos pés para relaxar e perceber onde o corpo anda sensível.\n🔮 Triagem: pesquisa com o pêndulo das energias que pesam, dos teus chakras e dos teus caminhos, com relatório pessoal.\n` : '';
+    const of = (nR || nT) ? `\n🎁 ${nR ? nR + ` reflexologias podais de 40 min, presenciais, a ${s.precoReflexologia != null ? s.precoReflexologia : 15} € ` : ''}${nR && nT ? 'e ' : ''}${nT ? nT + ` triagens energéticas com pêndulo hebraico, online ou à distância, a ${s.precoTriagem != null ? s.precoTriagem : 15} € ` : ''}— preço especial, por ordem de reserva! Reservas por WhatsApp: reflexologia com a Natália (934 744 633), triagem com o Ricardo (928 122 918).\n🦶 Reflexologia: massagem nos pés para relaxar e perceber onde o corpo anda sensível.\n🔮 Triagem: pesquisa com o pêndulo das energias que pesam, dos teus chakras e dos teus caminhos, com relatório pessoal.\n` : '';
     const sort = 'Quem marcar triagem ou reflexologia entra ainda no sorteio de um Mapa da Alma Diamante completo! 💎\n🔮 E o Mapa da Alma Espelho é GRÁTIS para todos: https://vindora.pt/mapa-da-alma.html';
     return [
       ['📸 Instagram / Facebook — lançamento', `🖤 BLACK FRIDAY · ${s.titulo || ''}\n${of}\n${sort}\n\nComo reservar:\n1️⃣ Entra no link da bio (ou ${LINK})\n2️⃣ Escolhe a oferta e deixa o teu nome e contacto\n3️⃣ Aceita o regulamento\n\n${gratis} Reservas até ${fim}.\nO resultado sai ${res}, sorteado automaticamente na página. ✨\n\nMarca alguém que também ia adorar! 👇\n\n${tags}`],
@@ -237,7 +237,7 @@ Este regulamento rege-se pela lei portuguesa. Livro de Reclamações disponível
     catch (e) { toast('Não consegui: ' + (e.message || e), true); }
   };
   window.soExcluir = async (pid) => {
-    if (!confirm('Excluir esta participação do sorteio? A vaga que ocupava fica livre outra vez.')) return;
+    if (!(window.confirmar ? await window.confirmar('Excluir esta participação do sorteio? A vaga que ocupava fica livre outra vez.') : confirm('Excluir esta participação do sorteio? A vaga que ocupava fica livre outra vez.'))) return;
     try {
       const p = parts.find((x) => x.id === pid);
       await fs.updateDoc(fs.doc(db, 'public_sorteios', atual.id, 'participantes', pid), { excluido: true });
@@ -258,7 +258,7 @@ Este regulamento rege-se pela lei portuguesa. Livro de Reclamações disponível
     await carregarParts();
     const validos = parts.filter((p) => !p.excluido);
     if (!validos.length) { toast('Não há participações.', true); return; }
-    if (!confirm(`Sortear agora entre ${validos.length} participações? Esta ação não se pode desfazer.`)) return;
+    if (!(window.confirmar ? await window.confirmar(`Sortear agora entre ${validos.length} participações? Esta ação não se pode desfazer.`) : confirm(`Sortear agora entre ${validos.length} participações? Esta ação não se pode desfazer.`))) return;
     const a = validos.slice();
     for (let i = a.length - 1; i > 0; i--) { const j = aleatorio(i + 1); [a[i], a[j]] = [a[j], a[i]]; }
     try {
