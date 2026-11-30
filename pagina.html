@@ -294,11 +294,11 @@ async function load(){
   }
 
   const [categoriesSnap, servicesSnap, teamSnap, trainingsSnap, testimonialsSnap] = await Promise.all([
-    getDocs(collection(db, 'tenants', tenantId, 'serviceCategories')),
-    getDocs(collection(db, 'tenants', tenantId, 'services')),
-    getDocs(collection(db, 'tenants', tenantId, 'teamMembers')),
-    getDocs(collection(db, 'tenants', tenantId, 'trainings')),
-    getDocs(collection(db, 'tenants', tenantId, 'testimonials'))
+    lerSeguro(getDocs(collection(db, 'tenants', tenantId, 'serviceCategories'))),
+    lerSeguro(getDocs(collection(db, 'tenants', tenantId, 'services'))),
+    lerSeguro(getDocs(collection(db, 'tenants', tenantId, 'teamMembers'))),
+    lerSeguro(getDocs(collection(db, 'tenants', tenantId, 'trainings'))),
+    lerSeguro(getDocs(collection(db, 'tenants', tenantId, 'testimonials')))
   ]);
 
   renderServices(categoriesSnap, servicesSnap, tenantSlug);
@@ -311,6 +311,8 @@ async function load(){
   renderQuickNav();
 }
 
+var __vazio = { forEach(){}, docs: [], empty: true, size: 0 };
+function lerSeguro(p){ return p.catch(function(e){ console.warn('Leitura indisponível', e); return __vazio; }); }
 async function renderEscolaReiki(){
   const alvo = document.getElementById('escolaReikiSection');
   if (!alvo) return;

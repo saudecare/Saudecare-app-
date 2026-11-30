@@ -117,6 +117,8 @@ function desenharHero(){
   ligarIdioma();
 }
 
+var __vazio = { forEach(){}, docs: [], empty: true, size: 0 };
+function lerSeguro(p){ return p.catch(function(e){ console.warn('Leitura indisponível', e); return __vazio; }); }
 async function load(){
   if (!tenantSlug){
     document.getElementById('hero').innerHTML = seletorIdiomaHtml() + '<h1>' + t('invalido') + '</h1>'; ligarIdioma();
@@ -135,8 +137,8 @@ async function load(){
   desenharHero();
 
   const [catSnap, svcSnap] = await Promise.all([
-    getDocs(collection(db, 'tenants', tenantId, 'serviceCategories')),
-    getDocs(collection(db, 'tenants', tenantId, 'services'))
+    lerSeguro(getDocs(collection(db, 'tenants', tenantId, 'serviceCategories'))),
+    lerSeguro(getDocs(collection(db, 'tenants', tenantId, 'services')))
   ]);
   catSnap.forEach(d => categories.push({ id: d.id, ...d.data() }));
   svcSnap.forEach(d => { if (d.data().active !== false) services.push({ id: d.id, ...d.data() }); });

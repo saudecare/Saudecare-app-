@@ -90,6 +90,13 @@ function escapeHtml(str){
 }
 
 async function loadForm(){
+  try { await loadFormInterno(); } catch (e) {
+    console.error(e);
+    const t0 = document.getElementById('formTitle');
+    if (t0) t0.textContent = 'Não foi possível abrir esta ficha. Verifica a ligação e tenta outra vez.';
+  }
+}
+async function loadFormInterno(){
   if (!tenantSlug || !formId){
     document.getElementById('formTitle').textContent = t('linkInv');
     document.getElementById('formDesc').textContent = t('linkInvTxt');
