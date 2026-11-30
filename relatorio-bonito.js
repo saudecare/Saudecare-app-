@@ -117,6 +117,27 @@ const CSS = `
 .rbx .pilha .ok{background:#2e9d57}.rbx .pilha .de{background:#e8a317}.rbx .pilha .bl{background:#d0453b}
 .rbx .leg2{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-top:4px}
 .rbx .leg2 i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.rbx .gd{counter-reset:gf}
+.rbx .gd .gi{font-size:14px;color:var(--mut);margin:0 0 6px}
+.rbx .gd .gg{background:linear-gradient(135deg,var(--a),var(--b));color:#fff;border-radius:12px;padding:9px 12px;margin:16px 0 8px;font-weight:700;font-size:14px}
+.rbx .gd .gp{position:relative;border:1px solid #eadff3;border-radius:14px;background:#fff;margin:8px 0;padding:10px 12px}
+.rbx .gd .gc{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.rbx .gd .gc:checked{counter-increment:gf}
+.rbx .gd .gcab{display:flex;align-items:center;gap:10px}
+.rbx .gd .gn{flex:0 0 auto;min-width:30px;height:30px;border-radius:99px;background:var(--a);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;padding:0 4px}
+.rbx .gd .gt{flex:1;min-width:0}.rbx .gd .gt b{display:block;font-size:15px;color:var(--a)}.rbx .gd .gt small{display:block;color:var(--mut);font-size:12.5px;line-height:1.35}
+.rbx .gd .gbtn{flex:0 0 auto;cursor:pointer;border-radius:99px;padding:8px 13px;font-size:13px;font-weight:700;background:var(--fundo);color:var(--a);border:2px solid var(--a);user-select:none}
+.rbx .gd .gbtn .s1{display:none}
+.rbx .gd .gc:checked ~ .gcab .gbtn{background:#2e9d57;border-color:#2e9d57;color:#fff}
+.rbx .gd .gc:checked ~ .gcab .gbtn .s0{display:none}.rbx .gd .gc:checked ~ .gcab .gbtn .s1{display:inline}
+.rbx .gd .gc:checked ~ .gcab .gn{background:#2e9d57}
+.rbx .gd .gc:checked ~ .gcorpo{display:none}
+.rbx .gd .gcorpo{margin:8px 0 0 40px}.rbx .gd .gcorpo p{margin:5px 0;font-size:14px}
+.rbx .gd .gcorpo .gq{background:var(--fundo);border-radius:10px;padding:7px 10px;font-style:italic}
+.rbx .gd .gcorpo .gf{background:#f3ecfb;border-left:4px solid var(--b);border-radius:10px;padding:8px 10px;font-weight:600}
+.rbx .gd .gm{margin-top:6px}.rbx .gd .gm summary{cursor:pointer;color:var(--b);font-size:13px;font-weight:600}.rbx .gd .gm>div{text-align:center;padding-top:6px}
+.rbx .gd .gprog{background:#e3f4e9;color:#1f7a42;border-radius:12px;padding:9px 12px;margin:12px 0 2px;font-weight:700;font-size:14px;text-align:center}
+.rbx .gd .gprog::before{content:"✅ " counter(gf) " de " attr(data-n) " passos feitos"}
 @keyframes rbfloat{50%{transform:translateY(-7px)}}
 @keyframes rbsobe{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @keyframes rbvira{from{opacity:0;transform:rotateY(90deg)}to{opacity:1;transform:none}}
@@ -124,7 +145,7 @@ const CSS = `
 @keyframes rbenche{from{width:0}}
 @keyframes rbfade{from{opacity:0}}
 @keyframes rbpulso{50%{box-shadow:0 0 0 7px rgba(192,57,139,.18)}}
-@media print{.rbx{box-shadow:none;border-radius:0}.rbx *{animation:none!important}.rbx .arco{stroke-dashoffset:0!important}.rbx .bloco{break-inside:avoid}.rbx details.det .in{display:block}}
+@media print{.rbx{box-shadow:none;border-radius:0}.rbx *{animation:none!important}.rbx .arco{stroke-dashoffset:0!important}.rbx .bloco{break-inside:avoid}.rbx details.det .in{display:block}.rbx .gd .gc:checked ~ .gcorpo{display:block}.rbx .gd .gbtn,.rbx .gd .gprog{display:none}}
 `;
 
 // ---------- Ilustrações ----------
@@ -247,6 +268,16 @@ function bloco(b, T) {
       return `<section class="bloco">${tit}${b.intro ? `<p class="mut">${nl(b.intro)}</p>` : ''}<div class="qd" style="${grid}"><div></div>${cols.map(c => `<div class="h">${esc(c)}</div>`).join('')}${(b.linhas || []).map(l => `<div class="n">${esc(l.nome)}</div>${l.estados.map(e => `<div class="c ${LB[e] ? e : 'na'}">${LB[e] || '—'}</div>`).join('')}`).join('')}</div>
         <p style="margin-top:14px;font-weight:700;color:var(--a);font-size:14px">Quantos centros em cada estado</p>${cols.map((c, i) => `<div style="font-size:12px;color:var(--mut)">${esc(c)}</div><div class="pilha">${['ok', 'de', 'bl'].map(k => cont[i][k] ? `<span class="${k}" style="flex:${cont[i][k]}">${cont[i][k]}</span>` : '').join('')}</div>`).join('')}
         <div class="leg2"><span><i style="background:#2e9d57"></i>Equilibrado</span><span><i style="background:#e8a317"></i>Em desarmonia</span><span><i style="background:#d0453b"></i>Bloqueado</span></div>${b.nota ? `<p class="mut" style="font-size:12px">${nl(b.nota)}</p>` : ''}</section>`;
+    }
+    case 'guiado': {
+      const ps = (b.passos || []).filter(p => p && p.titulo), idg = 'g' + Math.random().toString(36).slice(2, 7);
+      let n = 0, h = '';
+      ps.forEach((p, i) => {
+        if (p.grupo) { if (i) h += `<div class="gprog" data-n="${ps.length}"></div>`; h += `<div class="gg">${esc(p.grupo)}</div>`; }
+        n++; const cid = idg + '-' + n;
+        h += `<div class="gp"><input type="checkbox" class="gc" id="${cid}"><div class="gcab"><span class="gn">${esc(p.badge != null ? p.badge : n)}</span><div class="gt"><b>${esc(p.titulo)}</b>${p.subtitulo ? `<small>${esc(p.subtitulo)}</small>` : ''}</div><label class="gbtn" for="${cid}"><span class="s0">Já fiz</span><span class="s1">Feito ✓</span></label></div><div class="gcorpo">${(p.paras || []).filter(Boolean).map(x => `<p>${nl(x)}</p>`).join('')}${p.pergunta ? `<p class="gq">💭 ${nl(p.pergunta)}</p>` : ''}${p.frase ? `<p class="gf">${nl(p.frase)}</p>` : ''}${p.mapa ? `<details class="gm"><summary>🗺️ Ver o mapa</summary><div>${p.mapa}</div></details>` : ''}</div></div>`;
+      });
+      return ps.length ? `<section class="bloco gd">${tit}${b.intro ? `<p class="gi">${nl(b.intro)}</p>` : ''}${h}<div class="gprog" data-n="${ps.length}"></div></section>` : '';
     }
     case 'mapa':
       return b.html ? `<section class="bloco">${tit}<div style="text-align:center">${b.html}</div><p class="mut" style="font-size:12px;text-align:center">Os pontos encontrados estão em destaque.</p></section>` : '';

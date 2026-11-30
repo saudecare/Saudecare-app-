@@ -2787,6 +2787,7 @@ function peMostrarDocumento(deHistorico) {
     <div style="font-size:0.78rem;color:#64748b;text-align:center;">O PDF fica pronto a enviar: no telemóvel abre a partilha (WhatsApp, e-mail…); no computador é descarregado.</div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;margin-top:18px;padding-top:14px;border-top:1px solid #e2e8f0;">
       <button onclick="window.peVoltarAoPaciente()" style="background:white;border:1px solid #e2e8f0;padding:12px 16px;border-radius:8px;font-weight:600;cursor:pointer;">👤 Voltar ao paciente</button>
+      ${podeTratar ? `<button onclick="window.peGerarIlustradoGuiado()" style="background:#7c3aed;color:white;padding:12px 18px;border:none;border-radius:8px;font-weight:700;cursor:pointer;">✨ Ilustrado com passo a passo</button>` : ''}
       ${podeTratar ? `<button onclick="window.peIniciarTratamentoAtual()" style="background:#16a34a;color:white;padding:12px 18px;border:none;border-radius:8px;font-weight:700;cursor:pointer;">▶ Iniciar tratamento</button>` : ''}</div></div>`;
   peIrPasso('relatorio');
 }
@@ -2907,6 +2908,87 @@ async function peEmitirPaciente(relatorioTec, escudo, data) {
   peState.historico.mapeamentos.push({ docId:'novo-' + mapId, t:Date.now(), texto:doc.texto, dados });
   peState.docAtual = { html:doc.html, texto:doc.texto, dados };
   peMostrarDocumento(false);
+}
+
+// ─── RELATÓRIO ILUSTRADO COM PASSO A PASSO GUIADO (acrescento: não altera o relatório nem o plano aprovados) ───
+function peGuiadoPassos() {
+  const pts = peColetarPontos();
+  const escudo = peEscudoFinal();
+  const af = peAfinidade(escudo);
+  const lista = peTxt('passos'), dica = peTxt('dica');
+  const P = [];
+  P.push({ grupo:'🌬️ Antes de começares', badge:'🌬️', titulo:'Prepara-te', subtitulo:'1 minuto', paras:['Procura um sítio sossegado, põe o telemóvel em silêncio e respira fundo 3 vezes.', 'Faz um passo de cada vez. Quando acabares um passo, toca em «Já fiz» e passa ao seguinte.'] });
+  P.push({ badge:'👆', titulo:'Como se massaja cada ponto', subtitulo:'Lê uma vez: é igual em todos os pontos', paras:(lista.length > 2 ? lista.slice(1) : lista).map((x, i) => (i + 1) + '. ' + x).concat(dica ? ['💡 ' + dica] : []) });
+  const SIST = { superior:'Eixo Superior', central:'Eixo Central', inferior:'Eixo Inferior' };
+  ['Frente', 'Costas'].forEach(fase => {
+    if (!['Direito', 'Esquerdo'].some(l => pts.some(p => p.zona === `${fase} - Lado ${l}`))) return;
+    ['Direito', 'Esquerdo'].forEach(lado => {
+      const z = `${fase} - Lado ${lado}`;
+      const doLado = peUnicos(pts.filter(p => p.zona === z));
+      if (!doLado.length) return;
+      const lbl = lado === 'Direito' ? 'direita' : 'esquerda';
+      P.push({ grupo:`${fase === 'Frente' ? '🧍 Frente do corpo' : '🔙 Costas'} · lado ${lado.toLowerCase()}`, badge:'✋', titulo:`Mão na têmpora ${lbl}`, subtitulo:'Mantém-na até acabares este lado', paras:[`Pousa uma mão na têmpora ${lbl} e deixa-a ali enquanto tratas os pontos deste lado. Com a outra mão, massaja os pontos pela ordem em baixo.`] });
+      const mapas = peMapasZona(z, pts);
+      ['superior', 'central', 'inferior'].forEach(cat => {
+        doLado.filter(p => p.cat === cat).sort((a, b) => peNumPonto(a) - peNumPonto(b)).forEach((p, i) => {
+          const m = i === 0 ? mapas.find(x => x.sistema === SIST[cat]) : null;
+          P.push({ badge:peNumPonto(p), titulo:p.nome, subtitulo:peLocalDoPonto(p, peLadoDe(z)).replace(' (ver imagem ampliada)', ''), paras:[p.desc ? 'Pode estar ligado a: ' + p.desc : '', 'Massaja com 3 dedos juntos, durante 3 respirações profundas. Bate duas vezes, roda duas vezes e empurra suavemente para baixo, a libertar o sentimento. Diz o nome do ponto em voz alta.'], pergunta:p.r || '', mapa:m ? `<div style="font-size:12px;color:#6d6477;margin-bottom:4px;">${m.sistema} · os pontos a vermelho são os teus</div>${m.svg}` : '' });
+        });
+      });
+      const outros = doLado.filter(p => p.cat === 'vital' || p.cat === 'impact');
+      if (outros.length) P.push({ badge:'🎯', titulo:'Centros vitais e zonas de entrada', subtitulo:outros.map(p => p.nome).join(' · '), paras:['Massaja cada local da mesma maneira, diretamente no sítio indicado no mapa da consulta.'] });
+    });
+    const cmd = af ? `«Liberto agora o sentimento de ${escudo.toUpperCase()}: ${af.libera}, que ficou retido no meu corpo. Deixo ir também tudo o que não me ajuda a crescer; fica só o que preciso de aprender, e o resto entrego com gratidão.»` : '';
+    P.push({ badge:'🤗', titulo:fase === 'Frente' ? 'Fecho da frente do corpo' : 'Fecho das costas', subtitulo:'Só depois de tratares os dois lados', paras:['Dá um autoabraço, respira fundo e repete em voz alta:'].concat(af ? [] : ['Agradece ao teu corpo e deixa ir o que já não precisas de carregar.']), frase:cmd });
+    if (af) { const u = P[P.length - 1]; u.paras = u.paras.concat(['Bate no peito esquerdo 3 vezes: «Está feito. Fica selado.»', 'Afirmação de reforço: ' + af.afi + ' «Que assim seja.»']); }
+  });
+  if (P.length <= 2) return [];
+  if (escudo && escudo !== 'Não Especificado') P.push({ grupo:'🎧 Nos próximos 7 dias', badge:'🎧', titulo:'Música do teu padrão', subtitulo:'Ao deitar, 7 dias seguidos', paras:[`Põe a música do teu padrão (${escudo}) e ouve a modulação neuroplástica ao deitar, durante 7 dias contínuos.`] });
+  P.push({ ...(escudo && escudo !== 'Não Especificado' ? {} : { grupo:'🌙 Para acabar' }), badge:'💧', titulo:'Bebe água e descansa', subtitulo:'Nos próximos dias é normal sentires mais sono ou emoção', paras:['Bebe um copo de água e dá-te tempo. Se sentires mais sono, emoção ou cansaço leve, acolhe isso sem julgar: o corpo está a arrumar.'] });
+  return P;
+}
+
+function peSeccoesIlustrado(d) {
+  const un = peUnicos(peColetarPontos());
+  const escudo = peEscudoFinal();
+  const ep = { epoca:d.epoca || '', tempo:d.tempo || '' };
+  const sec = [];
+  if (escudo && escudo !== 'Não Especificado') {
+    const e = peEscudoTxt(escudo), origem = peTextoOrigem(ep);
+    const frases = e && e.desc ? String(e.desc).split(/(?<=\.)\s+/).slice(0, 3).join(' ') : '';
+    const t = [frases, origem ? '⏳ ' + origem : ''].filter(Boolean).join('\n');
+    if (t) sec.push({ id:'padrao', titulo:'O teu padrão: ' + escudo, texto:t });
+  }
+  const eventos = []; for (let n = 0; n < 3 && eventos.length < 6; n++) un.forEach(p => { const x = peExemplosDe(p.id)[n]; if (x && !eventos.includes(x) && eventos.length < 6) eventos.push(x); });
+  if (eventos.length) sec.push({ id:'sit', titulo:'Situações que podem ter marcado', texto:eventos.map(x => '• ' + x).join('\n') });
+  const perg = []; un.forEach(p => { if (p.r && !perg.includes(p.r) && perg.length < 5) perg.push(p.r); });
+  const refl = perg.concat(peTxt('refl'));
+  if (refl.length) sec.push({ id:'refl', titulo:'Para refletires esta semana', texto:refl.map(x => '• ' + x).join('\n') });
+  return sec;
+}
+
+function peGerarIlustradoHtml(d, nome) {
+  if (!d || !d.mapa || !window.relatorioPessoalDeSeccoes) return '';
+  peCarregarMapaGuardado(d);
+  const passos = peGuiadoPassos();
+  const n = nome || peState.patientName || '';
+  return window.relatorioPessoalDeSeccoes({
+    titulo:'O teu mapa emocional', subtitulo:'Pesquisa Emocional', nome:n, nome1:String(n).trim().split(/\s+/)[0] || '', oQueFiz:'a tua pesquisa emocional',
+    depois: passos.length ? [{ tipo:'guiado', icone:'🧭', titulo:'O teu tratamento, passo a passo', intro:'Faz um passo de cada vez. Quando acabares, toca em «Já fiz» e o passo fecha. Podes parar e continuar noutro dia.', passos }] : []
+  }, peSeccoesIlustrado(d));
+}
+
+async function peGerarIlustradoGuiado() {
+  const D = peState.docAtual, d = D && D.dados;
+  if (!d || !d.mapa) { mostrarAviso('⚠️ Este registo é antigo e não tem os pontos guardados. Faça uma nova consulta de pesquisa.'); return; }
+  try {
+    const html = peGerarIlustradoHtml(d);
+    if (!html || html.indexOf('rbx') < 0) { mostrarAviso('Não consegui gerar o relatório ilustrado.'); return; }
+    let ok = true;
+    if (peState.patientId && window.guardarNaFicha) ok = await window.guardarNaFicha(peState.patientId, { tipo:'pesquisa_emocional_ilustrado', titulo:`Pesquisa Emocional — ilustrado com passo a passo — ${d.data || ''}`, texto:D.texto || '', dados:{ mapId:d.mapId, data:d.data, origem:'ilustrado' }, reportHtml:html });
+    mostrarAviso(ok ? '✅ Relatório ilustrado guardado na ficha (já está no portal do paciente).' : '⚠️ Gerei o relatório mas não o consegui gravar na ficha.');
+    if (window.verRelatorioHtml) window.verRelatorioHtml(html, 'O teu mapa emocional');
+  } catch (e) { console.error(e); mostrarAviso('Não consegui gerar o relatório ilustrado. ' + (e.message || '')); }
 }
 
 function peIniciarTratamentoAtual() {
@@ -3920,6 +4002,8 @@ window.peRenderPrevia = peRenderPrevia;
 window.peNovaConsultaDoHub = peNovaConsultaDoHub;
 window.peIniciarTratamento = peIniciarTratamento;
 window.peIniciarTratamentoAtual = peIniciarTratamentoAtual;
+window.peGerarIlustradoGuiado = peGerarIlustradoGuiado;
+window.peIlustradoDeDados = peGerarIlustradoHtml;
 window.peGravarTratamento = peGravarTratamento;
 window.peVerRegisto = peVerRegisto;
 window.peVoltarAoPaciente = peVoltarAoPaciente;

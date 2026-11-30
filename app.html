@@ -6061,6 +6061,20 @@ window.__ilustrarDoTexto = async function(patientId, reportId){
   try {
     const snap = await getDoc(doc(db, 'tenants', tenantId, 'patients', patientId, 'reports', reportId));
     const r = snap.data() || {};
+    if (r.tipo === 'pesquisa_emocional' && r.dados && r.dados.mapa){
+      // Pesquisa Emocional: gera o ilustrado a sério (com mapas e passo a passo guiado), não a partir do texto.
+      try {
+        if (window.carregarPE) await window.carregarPE();
+        const pd = (await getDoc(doc(db, 'tenants', tenantId, 'patients', patientId))).data() || {};
+        const h2 = window.peIlustradoDeDados ? window.peIlustradoDeDados(r.dados, pd.fullName || '') : '';
+        if (h2 && h2.indexOf('rbx') >= 0){
+          await addDoc(collection(db, 'tenants', tenantId, 'patients', patientId, 'reports'), { tipo:'pesquisa_emocional_ilustrado', protocolName:'Pesquisa Emocional — ilustrado com passo a passo — ' + (r.dados.data || ''), reportText: r.reportText || '', reportHtml: h2, dados:{ mapId: r.dados.mapId || null, data: r.dados.data || '', origem:'ilustrado' }, editadoDe: reportId, generatedAt: serverTimestamp() });
+          toast('Relatório ilustrado com passo a passo criado ✓ Está na lista, com Link e PDF.');
+          try { window.verRelatorioHtml(h2, 'O teu mapa emocional'); } catch(_) {}
+          return;
+        }
+      } catch(e){ console.warn('Ilustrado da Pesquisa Emocional falhou, uso o texto:', e); }
+    }
     const blocos = String(ta.value || '').split(/\n{2,}/).map(b => b.trim()).filter(Boolean);
     const secoes = []; let nome = '';
     blocos.forEach((b, i) => {
