@@ -196,7 +196,7 @@ async function callPortal(action, extra){
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ tenantId, patientId, token, action, ...extra })
   });
-  const data = await res.json();
+  const data = await res.json().catch(() => ({}));
   if (!res.ok || !data.ok) throw new Error(data.error || T('erroDesc'));
   return data;
 }

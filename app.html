@@ -1031,7 +1031,13 @@ window.toast = toast;
 // para nunca mais ficarmos sem saber o que realmente aconteceu.
 window.addEventListener('unhandledrejection', function(e){
   console.error('Erro não tratado:', e.reason);
-  const msg = (e.reason && e.reason.message) ? e.reason.message : String(e.reason || 'Ocorreu um erro inesperado.');
+  const bruto = (e.reason && e.reason.message) ? e.reason.message : String(e.reason || '');
+  const codigo = (e.reason && e.reason.code) || '';
+  // Mensagem técnica em inglês não ajuda ninguém: traduz os casos comuns.
+  let msg = bruto;
+  if (/permission|insufficient/i.test(bruto) || codigo === 'permission-denied') msg = 'Não tens permissão para esta ação.';
+  else if (/network|fetch|offline|unavailable/i.test(bruto) || codigo === 'unavailable') msg = 'Sem ligação. Verifica a internet e tenta outra vez.';
+  else if (!bruto) msg = 'Ocorreu um erro inesperado. Tenta outra vez.';
   toast('⚠️ ' + msg, true);
 });
 
@@ -1967,9 +1973,15 @@ window.acceptDpaGate = async function(){
     errEl.textContent = 'Marque a confirmação antes de continuar.';
     return;
   }
-  await updateDoc(doc(db, 'tenants', tenantId), { dpaAcceptedAt: serverTimestamp(), dpaVersion: DPA_VERSION });
-  const snap = await getDoc(doc(db, 'tenants', tenantId));
-  currentTenantDoc = snap.data();
+  try {
+    await updateDoc(doc(db, 'tenants', tenantId), { dpaAcceptedAt: serverTimestamp(), dpaVersion: DPA_VERSION });
+    const snap = await getDoc(doc(db, 'tenants', tenantId));
+    currentTenantDoc = snap.data();
+  } catch (e) {
+    console.error(e);
+    errEl.textContent = 'Não foi possível guardar. Verifica a ligação e tenta outra vez.';
+    return;
+  }
   document.getElementById('dpaGateOverlay')?.remove();
   toast('Acordo aceite. Obrigada!');
 };
@@ -5904,7 +5916,7 @@ window.viewSavedFormResponse = async function(patientId, responseId){
   // Suporta tanto 'respostas' (novo) como 'answers' (legado)
   const respostas = r.respostas || r.answers || [];
   let answersHtml = respostas.map(a => `
-    <div class="appt-item"><strong>${escapeHtml(a.label||a.q||'')}</strong><div class="muted">${escapeHtml(String(a.value||a.resposta||''))}</div></div>
+    <div class="appt-item"><strong>${escapeHtml(a.label||a.q||'')}</strong><div class="muted">${escapeHtml(String(a.value ?? a.resposta ?? ''))}</div></div>
   `).join('');
   if (!answersHtml) answersHtml = '<p class="muted">Sem respostas registadas.</p>';
   const somaHtml = resumoSomaBlocos(r, respostas) + (window.chakraLeituraHtml ? window.chakraLeituraHtml(respostas) : '');
@@ -21476,7 +21488,7 @@ function kbSplitSentences(text){
 
 const CHATBOT_KB = [
   { keywords: ['ola','oi','bom dia','boa tarde','boa noite'],
-    answer: 'Olá! 👋 Sou o assistente do Vindora. Posso ajudar a perceber como usar a app, ou dar-lhe informação geral sobre as áreas terapêuticas que apoiamos. O que gostaria de saber?' },
+    answer: 'Olá! 👋 Sou o assistente da Vindora. Posso ajudar a perceber como usar a app, ou dar-lhe informação geral sobre as áreas terapêuticas que apoiamos. O que gostaria de saber?' },
   { keywords: ['marcacao','marcar','agenda','calendario','sobrepos','sala ocupada'],
     answer: 'Para criar uma marcação: vá a "Agenda" → escolha o dia → "Nova marcação" → selecione paciente e serviço. A app impede automaticamente sobreposições: uma marcação "Presencial" bloqueia a sala para qualquer profissional nesse horário; "Online" só bloqueia a agenda de quem a faz.' },
   { keywords: ['google calendar','sincroniz'],
@@ -21512,7 +21524,7 @@ const CHATBOT_KB = [
   { keywords: ['mensagem','whatsapp','lembrete','confirmacao','lembrete automatico','envio automatico'],
     answer: 'Em Perfil → "Modelos de mensagens" pode editar os textos de confirmação, lembrete e cancelamento, com marcadores como {{nome}} e {{data}}. O WhatsApp continua manual (copiar e enviar); o lembrete por email pode ser enviado automaticamente 24h antes da consulta, ativando a opção no mesmo sítio — funciona para pacientes com email registado.' },
   { keywords: ['teste','trial','experimentar','quanto custa','preco da vindora','subscricao','plano'],
-    answer: 'O Vindora tem um período de teste gratuito de 14 dias. Para saber mais sobre os planos disponíveis, contacte-nos através da página pública ou do email de suporte.' }
+    answer: 'A Vindora tem um período de teste gratuito de 14 dias. Para saber mais sobre os planos disponíveis, contacte-nos através da página pública ou do email de suporte.' }
 ];
 
 const CHATBOT_FALLBACK = 'Não tenho uma resposta pronta para isso. Pode reformular a pergunta, ou contactar diretamente o profissional/suporte para mais detalhes.';
@@ -21601,7 +21613,7 @@ window.toggleChatbot = function(){
   if (voiceBtn) voiceBtn.textContent = window.__chatbotVoiceOut ? '🔊' : '🔇';
   if (opening && !window.__chatbotStarted){
     window.__chatbotStarted = true;
-    chatbotAppendMessage('Olá! 👋 Sou o assistente do Vindora. Posso ajudar a perceber como usar a app, ou dar-lhe informação geral sobre as áreas terapêuticas que apoiamos. O que gostaria de saber?', 'bot');
+    chatbotAppendMessage('Olá! 👋 Sou o assistente da Vindora. Posso ajudar a perceber como usar a app, ou dar-lhe informação geral sobre as áreas terapêuticas que apoiamos. O que gostaria de saber?', 'bot');
     const sugg = document.getElementById('chatbotSuggestions');
     sugg.innerHTML = CHATBOT_SUGGESTIONS.map(s => `<button onclick="sendChatbotSuggestion('${escapeAttrJs(s)}')">${escapeHtml(s)}</button>`).join('');
   }
@@ -21752,7 +21764,7 @@ const KB_DISCLAIMER_TEXT = `TERMO DE RESPONSABILIDADE — BIBLIOTECA DE CONHECIM
 
 Esta funcionalidade é de acesso exclusivo à sua conta de subscritor(a) — mais ninguém, além de si e da sua equipa autorizada, pode adicionar, editar ou consultar aqui informação sobre medicamentos, óleos, ervas ou qualquer produto químico ou natural.
 
-Tudo o que inserir aqui (texto, fotos, PDFs, ou rascunhos gerados por pesquisa com IA) é da sua exclusiva responsabilidade. O Vindora não verifica, valida nem garante a veracidade, atualidade ou segurança clínica desta informação, e isenta-se de qualquer responsabilidade pelo uso que fizer dela.
+Tudo o que inserir aqui (texto, fotos, PDFs, ou rascunhos gerados por pesquisa com IA) é da sua exclusiva responsabilidade. A Vindora não verifica, valida nem garante a veracidade, atualidade ou segurança clínica desta informação, e isenta-se de qualquer responsabilidade pelo uso que fizer dela.
 
 O assistente virtual apenas devolve o que você escreveu — nunca cria, deduz ou avalia interações, doses ou segurança por conta própria.
 

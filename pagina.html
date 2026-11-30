@@ -327,18 +327,20 @@ async function renderEscolaReiki(){
   const aviso = O.NIVEIS.some(n => O.temPromo(n, agora))
     ? '<div class="escola-aviso"><b>Preço de lançamento</b> até ' + escapeHtml(O.PRAZO_TEXTO) + ', com o <b>manual em papel oferecido</b> (só pagas os portes de envio, para Portugal).</div>' : '';
   const noites = O.WORKSHOP.noites;
+  // O cartão do workshop só aparece enquanto a última noite ainda não passou.
+  const workshopAtivo = noites.length && Date.parse(noites[noites.length - 1].fimUTC) > Date.now();
   alvo.innerHTML = `
     <div class="escola-hero">
       <span class="escola-selo">Hikari Fafe · Escola de Reiki</span>
       <h2>Aprende Reiki, ao teu ritmo</h2>
       <p>Formação online e presencial, com aulas ao vivo, app de estudo e acompanhamento do Mestre.</p>
     </div>
-    <a class="escola-workshop" href="reiki-workshop.html">
+    ${workshopAtivo ? `    <a class="escola-workshop" href="reiki-workshop.html">
       <div class="datas">${noites.map(n => n.curto.split(' ')[1].split('/')[0]).join(' · ')} OUTUBRO · ${escapeHtml(O.WORKSHOP.hora.toUpperCase())}</div>
       <b>Workshop gratuito de Reiki</b>
       <div class="sub">3 noites online para sentires o Reiki e descobrires o teu chakra dominante</div>
       <span class="escola-btn">Reservar o meu lugar</span>
-    </a>
+    </a>` : ''}
     <div class="card escola-formacao" style="margin-top:14px;">
       <h3>Formação de Reiki</h3>
       <p class="muted">Online ou presencial, ao mesmo preço.</p>

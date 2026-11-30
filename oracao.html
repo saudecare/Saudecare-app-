@@ -315,7 +315,7 @@ function desenharCaminho() {
   $('grelha').onclick = (e) => { const b = e.target.closest('button[data-d]'); if (!b) return; ver = +b.dataset.d; desenharCaminho(); };
   $('marcar').onclick = () => {
     const i = est.feitos.indexOf(ver);
-    if (i < 0 && jaFezHoje()) { alert('Já fizeste o dia de hoje. Volta amanhã para o próximo.'); return; }
+    if (i < 0 && jaFezHoje()) return;
     if (i >= 0) { est.feitos.splice(i, 1); delete est.feitosEm[ver]; } else { est.feitos.push(ver); est.feitos.sort((a, b) => a - b); est.feitosEm[ver] = new Date().toISOString(); const p = proximo(); if (p) ver = p; }
     guardarEst(); desenharCaminho();
   };

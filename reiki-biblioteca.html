@@ -500,7 +500,7 @@ window.__quererContinuar = async function(){
       { codigo: C.codigo, alunoNome: (C.aluno && C.aluno.nome) || '', pedidoContinuar: { nivel: C.proxN, em: new Date().toISOString() } }, { merge: true });
     C.pedido = { nivel: C.proxN };
     mostrar('inicio');
-  } catch(e){ alert('Não consegui enviar o pedido. Tenta outra vez.'); }
+  } catch(e){ aviso('Não consegui enviar o pedido. Tenta outra vez.'); }
 };
 window.__trocarFoto = async function(){
   const f = await escolherAvatar();
@@ -510,7 +510,7 @@ window.__trocarFoto = async function(){
       { codigo: C.codigo, alunoNome: (C.aluno && C.aluno.nome) || '', foto: f, fotoEm: new Date().toISOString() }, { merge: true });
     C.foto = f;
     mostrar('inicio');
-  } catch(e){ alert('Não consegui guardar a foto. Tenta outra vez.'); }
+  } catch(e){ aviso('Não consegui guardar a foto. Tenta outra vez.'); }
 };
 window.__mostrar = mostrar;
 
@@ -1345,6 +1345,7 @@ async function entregarTeste(testeId){
   });
   if (faltam){ aviso('Faltam ' + faltam + ' pergunta(s) por responder.'); return; }
 
+  if (!qs.length){ aviso('Este teste ainda não tem perguntas.'); return; }
   const pct = Math.round(certas / qs.length * 100);
   const aprovado = pct >= (t.notaMinima || 70);
   const registo = { testeId: testeId, titulo: t.titulo || '', percentagem: pct,
