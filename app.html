@@ -447,7 +447,7 @@ import {
 // a escrever. Só mostra uma barra discreta; a pessoa escolhe quando.
 // Nomes que não podem ser usados como endereço de página (já são páginas da app).
 const SLUGS_RESERVADOS = ['app','pagina','marcar','inscricao','ficha','portal','index','cartomancia','form-publica','mapa-da-alma','pe-questionario','poemas-meiji','politica-privacidade','reiki-biblioteca','reiki-guia-nivel2','reiki-percurso','termos-utilizacao','triagem-baixa-vibracao','saudecare-admin','admin','login','api','manifest'];
-const APP_VERSION = '2026-12-01-2';
+const APP_VERSION = '2026-12-01-3';
 let __latestKnownVersion = APP_VERSION;
 (async function checkForAppUpdate(){
   try {
@@ -4975,7 +4975,7 @@ window.viewPatient = async function(patientId){
         <strong style="color:#7a5b00;">🕓 Triagem por tratar</strong>
         <p class="muted" style="margin:4px 0 8px;">Foi feita a triagem, mas a limpeza (protocolo de cura) ainda não foi aplicada.</p>
         <button class="primary" onclick="triagemRetomarPaciente('${patientId}','${escapeAttrJs(p.fullName||'')}')">▶ Aplicar a limpeza desta triagem</button>
-        <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap;"><button class="ghost" style="width:auto;" onclick="triagemVerRelatorio('${patientId}')">📄 Ver o relatório</button><button class="ghost" style="width:auto;" onclick="triagemEnviarRelatorio('${patientId}')">📲 Enviar link ao paciente</button></div>
+        <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap;"><button class="ghost" style="width:auto;" onclick="triagemVerRelatorio('${patientId}')">📄 Ver o relatório</button><button class="ghost" style="width:auto;" onclick="triagemEnviarRelatorio('${patientId}')">📲 Enviar link ao paciente</button><button class="ghost" style="width:auto;" onclick="linkOracoesPaciente('${patientId}')">🙏 Link de orações</button></div>
       </div>` : ''}
       ${temModulo('cartomancia') ? `<div style="margin-top:10px;"><button class="ghost" onclick="consultarCartas('${patientId}')">🃏 Consultar as cartas para ${escapeHtml((p.fullName||'').split(/\s+/)[0])}</button></div>` : ''}
       ${acompHtml}
@@ -19424,6 +19424,19 @@ window.verRelatorioIlustrado = async function(pid, rid){
 };
 window.triagemVerRelatorio = async function(pid){ const id = await _triagemRelatorioPronto(pid); if (id) verRelatorioIlustrado(pid, id); };
 window.triagemEnviarRelatorio = async function(pid){ const id = await _triagemRelatorioPronto(pid); if (id) enviarRelatorioPortal(pid); };
+
+window.linkOracoesPaciente = async function(pid){
+  try{
+    toast('A criar o link de orações…');
+    const snap = await getDoc(doc(db, 'tenants', tenantId, 'patients', pid)); const p = snap.data() || {};
+    const nome = p.name || p.nome || p.fullName || 'Paciente';
+    const lo = await __linkOracaoTratamento({ patientId: pid, nomePac: nome, terc: false });
+    if (!lo.link){ toast('Não consegui criar o link (só disponível na conta principal).', true); return; }
+    const n1 = String(nome).split(/\s+/)[0];
+    const msg = `Olá, ${n1}! 🙏 Aqui tens a tua página de orações, com tudo escrito e por ordem, uma oração de cada vez. Reza uma vez por dia durante 7 dias seguidos e, no fim de cada dia, toca em «Já fiz o dia».\n${lo.link}`;
+    await window.copiarTexto(msg, 'Mensagem com o link copiada. Cola no WhatsApp ✓');
+  }catch(e){ console.error(e); toast('Não consegui: ' + (e.message || e), true); }
+};
 window.pesquisaRegerarIlustrado = async function(pid, rid){
   try{
     const sn = await getDoc(doc(db, 'tenants', tenantId, 'patients', pid, 'reports', rid));
