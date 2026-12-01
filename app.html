@@ -447,7 +447,7 @@ import {
 // a escrever. Só mostra uma barra discreta; a pessoa escolhe quando.
 // Nomes que não podem ser usados como endereço de página (já são páginas da app).
 const SLUGS_RESERVADOS = ['app','pagina','marcar','inscricao','ficha','portal','index','cartomancia','form-publica','mapa-da-alma','pe-questionario','poemas-meiji','politica-privacidade','reiki-biblioteca','reiki-guia-nivel2','reiki-percurso','termos-utilizacao','triagem-baixa-vibracao','saudecare-admin','admin','login','api','manifest'];
-const APP_VERSION = '2026-12-01-1';
+const APP_VERSION = '2026-12-01-2';
 let __latestKnownVersion = APP_VERSION;
 (async function checkForAppUpdate(){
   try {
@@ -19647,6 +19647,10 @@ function triagemModeloBonito(d, cli){
         T('Escolhi os salmos que mais combinam com o que encontrei. São uma sugestão: servem para acompanhar o dia a dia e dar força, enquanto a limpeza não é feita.', `Escolhi os salmos que mais combinam com o que encontrei em ${nome}. São uma sugestão para acompanhar o dia a dia e dar força, enquanto a limpeza não é feita.`),
         'Os textos completos estão em qualquer Bíblia. Se preferir, digo-lhe qual a ordem e envio-lhe uma página com tudo escrito.' ] });
       depois.push({ tipo:'secoes', icone:'📖', titulo:'Os salmos sugeridos', itens: ordem.map(n => ({ nome:`Salmo ${n}${SAL[n] ? ' · ' + SAL[n][0] : ''}`, paras:[ `Ajuda em: ${rbJunta(porSalmo[n].map(x => x.toLowerCase()))}.`, SAL[n] ? SAL[n][1] : '' ].filter(Boolean) })) });
+      if (d.linkOracao) depois.push({ tipo:'botao', icone:'🙏', titulo: T('Faz as orações guiada, passo a passo', `Orações guiadas para ${nome}`),
+        paras:[ 'Não precisas de saber nada de cor. Toca no botão: abre-se uma página pessoal com tudo escrito e por ordem, uma oração de cada vez (o pedido de licença, os salmos e o pedido de proteção).',
+          'Cada dia que rezares, tocas em «Já fiz o dia» e o dia fica marcado. São 7 dias seguidos; se falhares um, recomeças do Dia 1, sem problema.' ],
+        rotulo:'🙏 Abrir a minha página de orações', href: d.linkOracao, nota:'Se o botão não abrir, copia este endereço: ' + d.linkOracao });
       depois.push({ tipo:'lista', icone:'🕯️', titulo:'Como rezar', marca:'•', itens:[
         T('Escolha um momento calmo e, se puder, sempre à mesma hora.', `Escolham um momento calmo e, se puder, sempre à mesma hora para ${nome}.`),
         'Comece por pedir licença, por exemplo: «Se for para o bem e com a vontade de Deus, peço proteção, paz e libertação.»',
@@ -20209,7 +20213,13 @@ async function triagemGerarRelatorio(){
   try {
     // O perfil energético (Mapa da Alma) vai só no relatório da 1ª sessão; nas seguintes
     // não se repete, a não ser que seja pedido (botão "Incluir perfil energético").
+    let __loTri = { link: '' };
+    if (causasDetetadas.length && __triagem.patientId){
+      const __terc = (__triagem.origemPedido || 'paciente') === 'terceiro' && !!(__triagem.pedinteNome || '').trim();
+      __loTri = await __linkOracaoTratamento({ patientId: __triagem.patientId, nomePac: __triagem.patientNome, terc: __terc, pedinteNome: (__triagem.pedinteNome || '').trim(), pedinteRel: (__triagem.pedinteRel || '').trim() });
+    }
     const dadosModelo = {
+      linkOracao: __loTri.link || '',
       corpos: __triagem.corpos || {},
       primeiroNome: __triagem.patientNome.split(/\s+/)[0], causasDetetadas, chakrasTodos: chkP, aberturaNivel, comparacao,
       sessoesNecessarias: __triagem.sessoesNecessarias, temAlgumaCoisaDetetada, aplicadas: etiquetasAplicadas,
