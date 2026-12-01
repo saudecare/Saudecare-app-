@@ -447,7 +447,7 @@ import {
 // a escrever. Só mostra uma barra discreta; a pessoa escolhe quando.
 // Nomes que não podem ser usados como endereço de página (já são páginas da app).
 const SLUGS_RESERVADOS = ['app','pagina','marcar','inscricao','ficha','portal','index','cartomancia','form-publica','mapa-da-alma','pe-questionario','poemas-meiji','politica-privacidade','reiki-biblioteca','reiki-guia-nivel2','reiki-percurso','termos-utilizacao','triagem-baixa-vibracao','saudecare-admin','admin','login','api','manifest'];
-const APP_VERSION = '2026-11-27-4';
+const APP_VERSION = '2026-12-01-1';
 let __latestKnownVersion = APP_VERSION;
 (async function checkForAppUpdate(){
   try {
@@ -19636,6 +19636,28 @@ function triagemModeloBonito(d, cli){
   if (d.temAlgumaCoisaDetetada) passos.push({ rotulo:'Nos dias seguintes', texto: T('É normal sentir mais cansaço, emotividade ou sono alterado nos 1 a 3 dias a seguir. É o corpo a processar. Ajuda beber água, descansar e ter momentos calmos.', `É normal que ${nome} sinta mais cansaço, emotividade ou sono alterado nos 1 a 3 dias a seguir. É o corpo a processar. Ajuda beber água, descansar e ter momentos calmos.`) });
   passos.push({ rotulo:'Acompanhamento', texto:'Vamos fazendo o ponto da situação em cada sessão.' });
   const encontrados = causas.map(c => ({ nome: c.nome, descricao: c.descricao, notar: ficha(c) ? ficha(c).sinais : '', exemplo: c.exemplo }));
+  // Orações e salmos adequados ao que foi detetado (sugestão do terapeuta, a partir da ficha de cada energia)
+  if (causas.length){
+    const SAL = { 1:['o caminho firme','Ajuda a escolher bem os hábitos e as companhias.'], 4:['o descanso','Para adormecer em paz e largar o dia.'], 23:['a confiança','Lembra que não está sozinho(a) e que há cuidado e guia.'], 24:['abrir portas','Para abrir o coração e deixar entrar o que é bom.'], 25:['a orientação','Para pedir clareza e perdão, e recomeçar com o pé direito.'], 27:['a coragem','Para o medo perder força e ficar firme.'], 32:['o alívio da culpa','Para largar o peso do que ficou por perdoar.'], 34:['o livramento','Para as aflições aliviarem e a paz voltar.'], 35:['a defesa','Pede proteção diante de quem possa querer mal.'], 37:['a confiança','Para não se consumir com a injustiça nem com a pressa.'], 42:['o consolo','Para quando há tristeza ou um vazio por dentro.'], 51:['a purificação','Para limpar, recomeçar e sentir-se renovado(a).'], 56:['a confiança no medo','Para quando o medo aperta, lembrar que há ajuda.'], 90:['o tempo e o descanso','Traz serenidade e sabedoria para a vida.'], 91:['a proteção','O salmo mais usado para proteção e segurança.'], 100:['a gratidão','Para agradecer e abrir espaço à alegria.'], 103:['a gratidão e a cura','Para agradecer, perdoar e sentir cuidado.'], 112:['a bênção','Para uma prosperidade justa e em paz.'], 113:['o louvor','Para elevar o ânimo e agradecer.'], 121:['a guarda no caminho','Pede proteção ao sair de casa e nos caminhos.'], 127:['a casa e a família','Para a casa e a família assentarem em paz.'], 130:['o pedido do fundo','Para quando se está em baixo e se quer recomeçar.'], 139:['ser conhecido(a) por inteiro','Ajuda a aceitar-se e a sentir-se acolhido(a).'], 140:['o livramento','Pede livramento de más intenções à volta.'], 141:['guardar a boca e a mente','Para palavras e pensamentos ficarem limpos.'] };
+    const porSalmo = {};
+    causas.forEach(c => { const f = ficha(c); if (!f || !f.salmo) return; (String(f.salmo).match(/\d+/g) || []).forEach(n => { (porSalmo[n] = porSalmo[n] || []).push(c.nome); }); });
+    const ordem = Object.keys(porSalmo).sort((a, b) => porSalmo[b].length - porSalmo[a].length || a - b).slice(0, 6);
+    if (ordem.length){
+      depois.push({ tipo:'texto', icone:'🙏', titulo: T('Orações e salmos para si', `Orações e salmos para ${nome}`), paras:[
+        T('Escolhi os salmos que mais combinam com o que encontrei. São uma sugestão: servem para acompanhar o dia a dia e dar força, enquanto a limpeza não é feita.', `Escolhi os salmos que mais combinam com o que encontrei em ${nome}. São uma sugestão para acompanhar o dia a dia e dar força, enquanto a limpeza não é feita.`),
+        'Os textos completos estão em qualquer Bíblia. Se preferir, digo-lhe qual a ordem e envio-lhe uma página com tudo escrito.' ] });
+      depois.push({ tipo:'secoes', icone:'📖', titulo:'Os salmos sugeridos', itens: ordem.map(n => ({ nome:`Salmo ${n}${SAL[n] ? ' · ' + SAL[n][0] : ''}`, paras:[ `Ajuda em: ${rbJunta(porSalmo[n].map(x => x.toLowerCase()))}.`, SAL[n] ? SAL[n][1] : '' ].filter(Boolean) })) });
+      depois.push({ tipo:'lista', icone:'🕯️', titulo:'Como rezar', marca:'•', itens:[
+        T('Escolha um momento calmo e, se puder, sempre à mesma hora.', `Escolham um momento calmo e, se puder, sempre à mesma hora para ${nome}.`),
+        'Comece por pedir licença, por exemplo: «Se for para o bem e com a vontade de Deus, peço proteção, paz e libertação.»',
+        'Leia o primeiro salmo devagar, em voz alta ou em silêncio. Faça-o uma vez por dia, durante 7 dias seguidos, e depois passe ao seguinte.',
+        'Reze só para a proteção e a libertação, nunca para desejar mal a ninguém.',
+        'Se falhar um dia, recomece sem culpa. O que conta é a constância.' ] });
+      depois.push({ tipo:'texto', icone:'🤍', titulo:'Uma oração curta, com as suas palavras', paras:[
+        T('Pode dizer, no fim, algo assim: «Entrego a Deus o que me pesa. Peço proteção, paz e clareza. Que a luz entre onde havia peso. Obrigado(a).»', `Podem dizer, no fim, algo assim: «Entrego a Deus o que pesa em ${nome}. Peço proteção, paz e clareza. Que a luz entre onde havia peso. Obrigado(a).»`),
+        'Fale com as suas palavras: o que vem do coração vale mais do que decorar.' ] });
+    }
+  }
   const extraAb = [];
   const ped = (d.pedido || '').trim().replace(/[.\s]+$/, '');
   const relTxt = (d.pedinteRel || '').trim();
