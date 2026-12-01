@@ -447,7 +447,7 @@ import {
 // a escrever. Só mostra uma barra discreta; a pessoa escolhe quando.
 // Nomes que não podem ser usados como endereço de página (já são páginas da app).
 const SLUGS_RESERVADOS = ['app','pagina','marcar','inscricao','ficha','portal','index','cartomancia','form-publica','mapa-da-alma','pe-questionario','poemas-meiji','politica-privacidade','reiki-biblioteca','reiki-guia-nivel2','reiki-percurso','termos-utilizacao','triagem-baixa-vibracao','saudecare-admin','admin','login','api','manifest'];
-const APP_VERSION = '2026-12-01-4';
+const APP_VERSION = '2026-12-01-5';
 let __latestKnownVersion = APP_VERSION;
 (async function checkForAppUpdate(){
   try {
@@ -19431,7 +19431,7 @@ async function __planoOracoesTriagem(o){
   try{
     if (tenantId !== 'hikari-terapias') return { link: '', dias: 0 };
     const mod = await import('./oracoes-padrao.js?v=' + APP_VERSION);
-    const P = id => (mod.PROTECAO_PADRAO || []).find(x => x.padraoId === id);
+    const P = id => (mod.PROTECAO_PADRAO || []).concat(mod.SALMOS_PADRAO || []).find(x => x.padraoId === id);
     const partes = n => { for (const id of ['salmos-libertacao-7', 'salmo-51', 'salmo-144']){ const pd = P(id); if (!pd) continue;
       const l = (pd.seccoes || []).filter(x => x.tipo === 'oracao' && new RegExp('^Salmo ' + n + '\\b').test(x.titulo || '') && !/opcional/i.test(x.titulo)).map(x => ({ tipo:'oracao', titulo:x.titulo, texto:x.texto }));
       if (l.length) return l; } return []; };
