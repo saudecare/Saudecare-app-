@@ -334,7 +334,7 @@ function recomecar() { est.feitos = []; est.feitosEm = {}; est.inicio = hojeISO(
 // ── navegação por separadores (um ecrã de cada vez) ──
 let vista = 'inicio', passo = 0, feitoAgora = false, parte = '';
 const seccoes = () => (O.seccoes || []);
-const oracoes = () => seccoes().filter((s) => s.tipo === 'oracao' && (!O.partes || (s.parte || 'noite') === (parte || (new Date().getHours() < 15 ? 'manha' : 'noite'))));
+const oracoes = () => seccoes().filter((s) => s.tipo === 'oracao' && (!s.dias || !O.dias || s.dias.includes(ver || proximo() || 1)) && (!O.partes || (s.parte || 'noite') === (parte || (new Date().getHours() < 15 ? 'manha' : 'noite'))));
 const infos = () => seccoes().filter((s) => s.tipo !== 'oracao');
 function irPara(v) { vista = v; passo = 0; mostrar(); window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' }); }
 function corpoSeccao(s) {

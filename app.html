@@ -447,7 +447,7 @@ import {
 // a escrever. Só mostra uma barra discreta; a pessoa escolhe quando.
 // Nomes que não podem ser usados como endereço de página (já são páginas da app).
 const SLUGS_RESERVADOS = ['app','pagina','marcar','inscricao','ficha','portal','index','cartomancia','form-publica','mapa-da-alma','pe-questionario','poemas-meiji','politica-privacidade','reiki-biblioteca','reiki-guia-nivel2','reiki-percurso','termos-utilizacao','triagem-baixa-vibracao','saudecare-admin','admin','login','api','manifest'];
-const APP_VERSION = '2026-12-01-3';
+const APP_VERSION = '2026-12-01-4';
 let __latestKnownVersion = APP_VERSION;
 (async function checkForAppUpdate(){
   try {
@@ -4975,7 +4975,8 @@ window.viewPatient = async function(patientId){
         <strong style="color:#7a5b00;">🕓 Triagem por tratar</strong>
         <p class="muted" style="margin:4px 0 8px;">Foi feita a triagem, mas a limpeza (protocolo de cura) ainda não foi aplicada.</p>
         <button class="primary" onclick="triagemRetomarPaciente('${patientId}','${escapeAttrJs(p.fullName||'')}')">▶ Aplicar a limpeza desta triagem</button>
-        <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap;"><button class="ghost" style="width:auto;" onclick="triagemVerRelatorio('${patientId}')">📄 Ver o relatório</button><button class="ghost" style="width:auto;" onclick="triagemEnviarRelatorio('${patientId}')">📲 Enviar link ao paciente</button><button class="ghost" style="width:auto;" onclick="linkOracoesPaciente('${patientId}')">🙏 Link de orações</button></div>
+        <button class="ghost" style="margin-top:8px;" onclick="linkOracoesPaciente('${patientId}','${(p.triagemPendente && p.triagemPendente.reportId) || ''}')">🙏 Gerar link de orações</button>
+        <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap;"><button class="ghost" style="width:auto;" onclick="triagemVerRelatorio('${patientId}')">📄 Ver o relatório</button><button class="ghost" style="width:auto;" onclick="triagemEnviarRelatorio('${patientId}')">📲 Enviar link ao paciente</button></div>
       </div>` : ''}
       ${temModulo('cartomancia') ? `<div style="margin-top:10px;"><button class="ghost" onclick="consultarCartas('${patientId}')">🃏 Consultar as cartas para ${escapeHtml((p.fullName||'').split(/\s+/)[0])}</button></div>` : ''}
       ${acompHtml}
@@ -19425,18 +19426,62 @@ window.verRelatorioIlustrado = async function(pid, rid){
 window.triagemVerRelatorio = async function(pid){ const id = await _triagemRelatorioPronto(pid); if (id) verRelatorioIlustrado(pid, id); };
 window.triagemEnviarRelatorio = async function(pid){ const id = await _triagemRelatorioPronto(pid); if (id) enviarRelatorioPortal(pid); };
 
-window.linkOracoesPaciente = async function(pid){
+// Plano de orações à medida do que foi detetado na triagem: um salmo por dia (7, 14 ou 21 dias), com os textos já escritos.
+async function __planoOracoesTriagem(o){
   try{
-    toast('A criar o link de orações…');
-    const snap = await getDoc(doc(db, 'tenants', tenantId, 'patients', pid)); const p = snap.data() || {};
-    const nome = p.name || p.nome || p.fullName || 'Paciente';
-    const lo = await __linkOracaoTratamento({ patientId: pid, nomePac: nome, terc: false });
+    if (tenantId !== 'hikari-terapias') return { link: '', dias: 0 };
+    const mod = await import('./oracoes-padrao.js?v=' + APP_VERSION);
+    const P = id => (mod.PROTECAO_PADRAO || []).find(x => x.padraoId === id);
+    const partes = n => { for (const id of ['salmos-libertacao-7', 'salmo-51', 'salmo-144']){ const pd = P(id); if (!pd) continue;
+      const l = (pd.seccoes || []).filter(x => x.tipo === 'oracao' && new RegExp('^Salmo ' + n + '\\b').test(x.titulo || '') && !/opcional/i.test(x.titulo)).map(x => ({ tipo:'oracao', titulo:x.titulo, texto:x.texto }));
+      if (l.length) return l; } return []; };
+    const MAPA = { 91:91, 90:91, 23:91, 27:91, 34:91, 56:91, 35:140, 140:140, 141:140, 37:140, 121:121, 127:121, 1:121, 4:121, 24:144, 100:144, 112:144, 113:144, 25:51, 32:51, 42:51, 51:51, 103:51, 130:51, 139:51 };
+    const ROT = { 91:['a proteção','Peço proteção para mim, para a minha casa e para os meus.'], 51:['a purificação','Peço um coração limpo e a força de largar o que pesa.'], 140:['o livramento','Peço livramento de tudo o que me quer mal e de más intenções à volta.'], 121:['a guarda no caminho','Peço que me guardem em todos os caminhos e que a minha casa fique em paz.'], 144:['a abertura de caminhos','Peço força e que os meus caminhos se abram, limpos e em paz.'] };
+    const peso = {}; (o.causas || []).forEach(c => { const f = window.CAUSA_FICHA && window.CAUSA_FICHA[c.n]; if (!f || !f.salmo) return; (String(f.salmo).match(/\d+/g) || []).forEach(n => { const k = MAPA[n] || 91; peso[k] = (peso[k] || 0) + 1; }); });
+    let lista = Object.keys(peso).map(Number).filter(n => partes(n).length).sort((a, b) => peso[b] - peso[a]);
+    lista = [91].concat(lista.filter(n => n !== 91)); if (lista.length < 3 && lista.indexOf(121) < 0) lista.push(121); if (lista.length < 3 && lista.indexOf(51) < 0) lista.push(51);
+    lista = lista.filter(n => partes(n).length);
+    const nc = (o.causas || []).length, dias = nc <= 2 ? 7 : nc <= 5 ? 14 : 21;
+    const doDia = {}; const tema = [];
+    for (let d = 1; d <= dias; d++){ const n = lista[(d - 1) % lista.length]; (doDia[n] = doDia[n] || []).push(d); tema.push({ titulo: `Salmo ${n} · ${ROT[n][0]}`, intencao: ROT[n][1], acao: d === dias ? 'Hoje fecha o caminho: agradece e deixa uma linha escrita sobre como te sentes agora.' : 'Depois de rezares, bebe um copo de água e respira fundo três vezes.' }); }
+    const lib = P('salmos-libertacao-7'); const sec = (t) => (lib && lib.seccoes || []).find(x => x.tipo === 'oracao' && x.titulo === t);
+    const seccoes = [
+      { tipo:'aviso', titulo:`Regra: ${dias} dias seguidos`, texto:`Reza uma vez por dia, durante ${dias} dias seguidos. Se te esqueceres de um dia, recomeças do Dia 1, sem culpa. Esta página avisa-te e ajuda-te a recomeçar.` },
+      { tipo:'texto', titulo:'Para que serve', texto:'Esta é uma prática de fé e de bem-estar. Os salmos foram escolhidos a pensar no que foi encontrado na tua triagem, um por dia, para te darem proteção, paz e força enquanto fazes o teu caminho.\n\nAs orações ajudam, mas não fazem milagres sozinhas: o que mantém o bem-estar são os teus hábitos, a tua constância e aprenderes a lidar com o que sentes.' },
+      { tipo:'passos', titulo:'Como fazer', itens:['Escolhe uma hora fixa e um sítio calmo. Põe o telemóvel em silêncio.','Respira fundo três vezes, devagar.','Lê a «Abertura» e depois o salmo do dia, em voz alta ou em silêncio.','Lê o «Encerramento» e agradece.','Toca em «Já fiz o dia» para o dia ficar marcado.'] },
+      { tipo:'aviso', titulo:'Cuidados importantes', texto:'Esta prática é espiritual e de bem-estar. Não substitui o acompanhamento médico nem psicológico. Reza só para a proteção e a libertação, nunca para desejar mal a ninguém. Se sentires angústia muito forte, fala com o teu terapeuta e com o teu médico.' }
+    ];
+    if (sec('Abertura')) seccoes.push({ ...sec('Abertura') });
+    lista.forEach(n => partes(n).forEach(x => seccoes.push({ ...x, dias: doDia[n] || [] })));
+    if (sec('Encerramento')) seccoes.push({ ...sec('Encerramento') });
+    const padraoId = 'plano-triagem-' + o.patientId + '-' + (o.reportId || 'x');
+    const doc1 = { padraoId, versaoPadrao: 1, regra:'seguidos', tipo:'ciclo', icone:'escudo', emoji:'🙏', titulo:`Orações e salmos · ${dias} dias`, subtitulo:'Salmos escolhidos para o que foi detetado', dias, seccoes, temasDias: tema };
+    const snap = await getDocs(query(collection(db, 'oracoes'), where('tenantId', '==', tenantId)));
+    let oid = ''; snap.forEach(x => { if (!oid && (x.data() || {}).padraoId === padraoId) oid = x.id; });
+    if (oid) await updateDoc(doc(db, 'oracoes', oid), { ...JSON.parse(JSON.stringify(doc1)), atualizadoEm: serverTimestamp() });
+    else { const r = await addDoc(collection(db, 'oracoes'), { ...JSON.parse(JSON.stringify(doc1)), tenantId, atualizadoEm: serverTimestamp(), criadoEm: serverTimestamp() }); oid = r.id; }
+    const es = await getDocs(query(collection(db, 'oracoes_envios'), where('tenantId', '==', tenantId)));
+    let eid = ''; es.forEach(x => { const v = x.data() || {}; if (!eid && v.oracaoId === oid && v.patientId === o.patientId) eid = x.id; });
+    if (!eid){ const r = await addDoc(collection(db, 'oracoes_envios'), { oracaoId: oid, titulo: doc1.titulo, patientId: o.patientId, patientNome: o.nomePac || 'Paciente', emNomeDe: '', tenantId, feitos: [], feitosEm: {}, vezes: 0, abertoEm: '', ultimaAtividade: '', criadoEmIso: new Date().toISOString(), criadoEm: serverTimestamp() }); eid = r.id; }
+    return { link: 'https://vindora.pt/oracao.html?e=' + eid, dias };
+  }catch(e){ console.warn('Plano de orações falhou:', e); return { link: '', dias: 0 }; }
+}
+window.linkOracoesPaciente = async function(pid, rid){
+  try{
+    toast('A criar o plano de orações…');
+    const ps = await getDoc(doc(db, 'tenants', tenantId, 'patients', pid)); const p = ps.data() || {};
+    const nome = p.fullName || p.name || 'Paciente';
+    let causas = [];
+    if (rid){ try{ const rs = await getDoc(doc(db, 'tenants', tenantId, 'patients', pid, 'reports', rid)); const r = rs.data() || {}; causas = TRIAGEM_BAIXA_VIBRACAO.filter(c => (r.baixaVibracaoDetetada || []).indexOf(c.nome) >= 0); }catch(_){} }
+    let lo = causas.length ? await __planoOracoesTriagem({ patientId: pid, nomePac: nome, causas, reportId: rid }) : { link: '' };
+    if (!lo.link) lo = await __linkOracaoTratamento({ patientId: pid, nomePac: nome, terc: false });
     if (!lo.link){ toast('Não consegui criar o link (só disponível na conta principal).', true); return; }
     const n1 = String(nome).split(/\s+/)[0];
-    const msg = `Olá, ${n1}! 🙏 Aqui tens a tua página de orações, com tudo escrito e por ordem, uma oração de cada vez. Reza uma vez por dia durante 7 dias seguidos e, no fim de cada dia, toca em «Já fiz o dia».\n${lo.link}`;
+    const msg = `Olá, ${n1}! 🙏 Aqui tens a tua página de orações${lo.dias ? ` (${lo.dias} dias, um salmo por dia)` : ''}, com tudo escrito e por ordem. Reza uma vez por dia, de seguida, e no fim de cada dia toca em «Já fiz o dia».\n${lo.link}`;
     await window.copiarTexto(msg, 'Mensagem com o link copiada. Cola no WhatsApp ✓');
   }catch(e){ console.error(e); toast('Não consegui: ' + (e.message || e), true); }
 };
+
 window.pesquisaRegerarIlustrado = async function(pid, rid){
   try{
     const sn = await getDoc(doc(db, 'tenants', tenantId, 'patients', pid, 'reports', rid));
