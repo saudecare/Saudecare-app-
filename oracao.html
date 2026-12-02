@@ -336,7 +336,7 @@ let vista = 'inicio', passo = 0, feitoAgora = false, parte = '';
 const seccoes = () => (O.seccoes || []);
 const oracoes = () => seccoes().filter((s) => s.tipo === 'oracao' && (!s.dias || !O.dias || s.dias.includes(ver || proximo() || 1)) && (!O.partes || (s.parte || 'noite') === (parte || (new Date().getHours() < 15 ? 'manha' : 'noite'))));
 const infos = () => seccoes().filter((s) => s.tipo !== 'oracao');
-function irPara(v) { vista = v; passo = 0; mostrar(); window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' }); }
+function irPara(v) { vozAuto = false; try { speechSynthesis.cancel(); } catch (_) {} vista = v; passo = 0; mostrar(); window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' }); }
 function corpoSeccao(s) {
   if (s.tipo === 'passos') return `<ol class="passos">${(s.itens || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ol>`;
   if (s.tipo === 'oracao') return blocoOracao(s.texto);
@@ -363,12 +363,43 @@ function ecraInicio() {
   if (infos().length) h += `<button class="btn sec" id="bSaber">📖 Saber mais: para que serve e como fazer</button>`;
   return h;
 }
+// ── Voz (narração com a voz do telemóvel/navegador, ex.: a voz do Google em português) ──
+let vozAuto = false, vozTocar = false;
+const temVoz = () => 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
+function vozPT() {
+  const vs = speechSynthesis.getVoices() || [], lc = (v) => String(v.lang || '').toLowerCase().replace('_', '-');
+  return vs.find((v) => lc(v) === 'pt-pt' && /google|natural|online/i.test(v.name)) || vs.find((v) => lc(v) === 'pt-pt') || vs.find((v) => lc(v).startsWith('pt')) || null;
+}
+function pararVoz() { vozTocar = false; try { speechSynthesis.cancel(); } catch (_) {} }
+function textoLer(s) {
+  let tx = ((s.titulo ? s.titulo + '.\n\n' : '') + (s.texto || '')).replace(/—[^—]*—/g, '').replace(/\(Quando terminares[^)]*\)/g, '');
+  return tx.split(/\n+/).map((x) => x.trim()).filter(Boolean);
+}
+function falar(linhas, fim) {
+  pararVoz(); if (!linhas.length) { if (fim) fim(); return; }
+  vozTocar = true; let i = 0;
+  const seg = () => {
+    if (!vozTocar) return;
+    if (i >= linhas.length) { vozTocar = false; atualizarBtnVoz(); if (fim) fim(); return; }
+    const u = new SpeechSynthesisUtterance(linhas[i++]); const v = vozPT();
+    u.lang = v ? v.lang : 'pt-PT'; if (v) u.voice = v; u.rate = 0.85; u.pitch = 1;
+    u.onend = () => setTimeout(seg, 450); u.onerror = () => { vozTocar = false; atualizarBtnVoz(); };
+    speechSynthesis.speak(u);
+  };
+  atualizarBtnVoz(); seg();
+}
+function atualizarBtnVoz() { const b = $('bVoz'); if (b) b.textContent = vozTocar ? '⏹ Parar a voz' : '🔊 Ouvir esta oração'; }
+function lerPasso() {
+  const ps = passosRezar(), p = ps[passo]; if (!p || p.t !== 'oracao') return;
+  falar(textoLer(p.s), () => { if (vozAuto && passo < ps.length - 1) { passo++; mostrar(); window.scrollTo(0, 0); } else vozAuto = false; });
+}
 function ecraRezar() {
   const ps = passosRezar(), n = ps.length; passo = Math.min(passo, n - 1);
   const p = ps[passo];
   let h = `<div class="pontos" aria-label="Passo ${passo + 1} de ${n}">${ps.map((_, k) => `<i class="${k === passo ? 'ac' : k < passo ? 'ok' : ''}"></i>`).join('')}</div>`;
   if (p.t === 'oracao') {
     h += `<section class="oracao passo">${ORNA}${p.s.titulo ? `<h2>${esc(p.s.titulo)}</h2>` : ''}<div class="corpo">${corpoSeccao(p.s)}</div></section>`;
+    if (temVoz()) h += `<button class="btn sec" id="bVoz">🔊 Ouvir esta oração</button><button class="btn sec" id="bVozTudo">▶ Ouvir a oração toda, seguida</button>`;
   } else if (O.partes && (parte || (new Date().getHours() < 15 ? 'manha' : 'noite')) === 'manha') {
     h += `<section class="oracao passo fim">${ORNA}<h2>☀️ Bom dia. Está feito.</h2><div class="corpo"><p>Respira fundo e começa o dia com confiança.</p><p>À noite, volta aqui para a oração da noite${O.dias ? ' e marca o dia ' + ver : ''}.</p></div></section>`;
   } else {
@@ -388,6 +419,7 @@ function ecraSaber() {
   return `<h1 class="tit2">📖 Saber mais</h1>` + l.map((s, k) => `<details class="ac ${s.tipo === 'aviso' ? 'aviso' : ''}" ${k === 0 ? 'open' : ''}><summary>${s.tipo === 'aviso' ? '⚠️ ' : ''}${esc(s.titulo || 'Texto')}</summary><div class="corpo">${corpoSeccao(s)}</div></details>`).join('');
 }
 function mostrar() {
+  if (!vozAuto) pararVoz();
   const temC = !!O.dias, temS = infos().length > 0;
   let h;
   if (vista === 'caminho' && temC) h = '<section id="caminho"></section>';
@@ -402,8 +434,11 @@ function mostrar() {
   const on = (id, f) => { const e = $(id); if (e) e.onclick = f; };
   on('bManha', () => { parte = 'manha'; irPara('rezar'); }); on('bNoite', () => { parte = 'noite'; irPara('rezar'); });
   on('bRezar', () => irPara('rezar')); on('bRecomecar', () => { recomecar(); irPara('inicio'); }); on('bCam', () => irPara('caminho')); on('bSaber', () => irPara('saber'));
-  on('bSeg', () => { passo++; mostrar(); window.scrollTo(0, 0); }); on('bAnt', () => { passo = Math.max(0, passo - 1); mostrar(); window.scrollTo(0, 0); });
+  on('bSeg', () => { vozAuto = false; pararVoz(); passo++; mostrar(); window.scrollTo(0, 0); }); on('bAnt', () => { vozAuto = false; pararVoz(); passo = Math.max(0, passo - 1); mostrar(); window.scrollTo(0, 0); });
   on('bIni', () => irPara('inicio'));
+  on('bVoz', () => { if (vozTocar) { vozAuto = false; pararVoz(); atualizarBtnVoz(); } else { vozAuto = false; lerPasso(); } });
+  on('bVozTudo', () => { if (vozTocar) { vozAuto = false; pararVoz(); atualizarBtnVoz(); } else { vozAuto = true; lerPasso(); } });
+  if (vista === 'rezar' && vozAuto && !vozTocar) setTimeout(lerPasso, 400);
   on('bRezei', () => { if (feitoAgora) return; est.vezes = (est.vezes || 0) + 1; feitoAgora = true; guardarEst(); mostrar(); });
   on('bFeito', () => {
     if (!est.inicio) est.inicio = hojeISO();
