@@ -66,6 +66,7 @@
   .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border:none;border-radius:14px;background:var(--marca);color:var(--on);font-size:1.02rem;font-weight:700;cursor:pointer;padding:12px 16px;text-decoration:none;}
   .btn.sec{background:transparent;color:var(--marca);border:2px solid var(--marca);}
   .btn + .btn{margin-top:10px;}
+  .vozFrase{margin:14px 0;padding:16px;border-radius:16px;background:rgba(255,255,255,.75);border:2px solid var(--marca);font-size:1.18rem;line-height:1.5;text-align:center;} .vozFrase small{display:block;margin-bottom:6px;color:var(--suave);font-weight:700;letter-spacing:.02em;} .vozFrase.rep{background:var(--marca);color:var(--on);} .vozFrase.rep small{color:var(--on);opacity:.9;}
   .final{text-align:center;padding:10px 4px;font-size:1.05rem;}
   .estado{text-align:center;padding:70px 20px;color:var(--suave);}
   footer{max-width:40rem;margin:24px auto 0;padding:0 18px;text-align:center;color:var(--suave);font-size:.78rem;line-height:1.55;}
@@ -336,7 +337,7 @@ let vista = 'inicio', passo = 0, feitoAgora = false, parte = '';
 const seccoes = () => (O.seccoes || []);
 const oracoes = () => seccoes().filter((s) => s.tipo === 'oracao' && (!s.dias || !O.dias || s.dias.includes(ver || proximo() || 1)) && (!O.partes || (s.parte || 'noite') === (parte || (new Date().getHours() < 15 ? 'manha' : 'noite'))));
 const infos = () => seccoes().filter((s) => s.tipo !== 'oracao');
-function irPara(v) { vozAuto = false; try { speechSynthesis.cancel(); } catch (_) {} vista = v; passo = 0; mostrar(); window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' }); }
+function irPara(v) { vozAuto = false; vozRepete = false; try { speechSynthesis.cancel(); } catch (_) {} vista = v; passo = 0; mostrar(); window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' }); }
 function corpoSeccao(s) {
   if (s.tipo === 'passos') return `<ol class="passos">${(s.itens || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ol>`;
   if (s.tipo === 'oracao') return blocoOracao(s.texto);
@@ -364,34 +365,62 @@ function ecraInicio() {
   return h;
 }
 // ── Voz (narração com a voz do telemóvel/navegador, ex.: a voz do Google em português) ──
-let vozAuto = false, vozTocar = false;
+let vozAuto = false, vozTocar = false, vozRepete = false, vozTimer = 0;
 const temVoz = () => 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
 function vozPT() {
   const vs = speechSynthesis.getVoices() || [], lc = (v) => String(v.lang || '').toLowerCase().replace('_', '-');
   return vs.find((v) => lc(v) === 'pt-pt' && /google|natural|online/i.test(v.name)) || vs.find((v) => lc(v) === 'pt-pt') || vs.find((v) => lc(v).startsWith('pt')) || null;
 }
-function pararVoz() { vozTocar = false; try { speechSynthesis.cancel(); } catch (_) {} }
+function pararVoz() { vozTocar = false; clearTimeout(vozTimer); try { speechSynthesis.cancel(); } catch (_) {} const f = $('vozFrase'); if (f) f.hidden = true; }
 function textoLer(s) {
-  let tx = ((s.titulo ? s.titulo + '.\n\n' : '') + (s.texto || '')).replace(/—[^—]*—/g, '').replace(/\(Quando terminares[^)]*\)/g, '');
+  const tx = ((s.titulo ? s.titulo + '.\n\n' : '') + (s.texto || '')).replace(/—[^—]*—/g, '').replace(/\(Quando terminares[^)]*\)/g, '');
   return tx.split(/\n+/).map((x) => x.trim()).filter(Boolean);
 }
-function falar(linhas, fim) {
-  pararVoz(); if (!linhas.length) { if (fim) fim(); return; }
+// parte em frases curtas, fáceis de repetir
+function frasesCurtas(linhas) {
+  const out = [];
+  linhas.forEach((l) => {
+    if (l.length <= 80) { out.push(l); return; }
+    let cur = '';
+    l.split(/(?<=[,;:.!?])\s+/).forEach((p) => { if ((cur + ' ' + p).trim().length > 80 && cur) { out.push(cur.trim()); cur = p; } else cur = (cur + ' ' + p).trim(); });
+    if (cur) out.push(cur);
+  });
+  return out;
+}
+function dizer(txt, fim) {
+  const u = new SpeechSynthesisUtterance(txt); const v = vozPT();
+  u.lang = v ? v.lang : 'pt-PT'; if (v) u.voice = v; u.rate = 0.82; u.pitch = 1;
+  u.onend = fim; u.onerror = () => { vozTocar = false; atualizarBtnVoz(); };
+  speechSynthesis.speak(u);
+}
+function mostrarFrase(txt, rep) { const f = $('vozFrase'); if (!f) return; f.hidden = !txt; f.className = 'vozFrase' + (rep ? ' rep' : ''); f.innerHTML = txt ? `<small>${rep ? '🙏 Agora repete, com calma' : '🔊 A ouvir'}</small>${esc(txt)}` : ''; }
+function falar(s, fim, repete) {
+  pararVoz(); const titulo = s.titulo ? [s.titulo] : []; const corpo = textoLer({ texto: s.texto });
+  const itens = titulo.map((x) => ({ x, rep: false })).concat((repete ? frasesCurtas(corpo) : corpo).map((x) => ({ x, rep: !!repete })));
+  if (!itens.length) { if (fim) fim(); return; }
   vozTocar = true; let i = 0;
   const seg = () => {
     if (!vozTocar) return;
-    if (i >= linhas.length) { vozTocar = false; atualizarBtnVoz(); if (fim) fim(); return; }
-    const u = new SpeechSynthesisUtterance(linhas[i++]); const v = vozPT();
-    u.lang = v ? v.lang : 'pt-PT'; if (v) u.voice = v; u.rate = 0.85; u.pitch = 1;
-    u.onend = () => setTimeout(seg, 450); u.onerror = () => { vozTocar = false; atualizarBtnVoz(); };
-    speechSynthesis.speak(u);
+    if (i >= itens.length) { vozTocar = false; mostrarFrase(''); atualizarBtnVoz(); if (fim) fim(); return; }
+    const it = itens[i++]; mostrarFrase(it.x, false);
+    dizer(it.x, () => {
+      if (!vozTocar) return;
+      if (it.rep) { mostrarFrase(it.x, true); const palavras = it.x.split(/\s+/).length; vozTimer = setTimeout(seg, Math.max(2600, palavras * 560 + 1200)); }
+      else vozTimer = setTimeout(seg, 450);
+    });
   };
   atualizarBtnVoz(); seg();
 }
-function atualizarBtnVoz() { const b = $('bVoz'); if (b) b.textContent = vozTocar ? '⏹ Parar a voz' : '🔊 Ouvir esta oração'; }
+function atualizarBtnVoz() {
+  const a = $('bVoz'), b = $('bVozTudo'), c = $('bVozRep');
+  if (a) a.textContent = vozTocar && !vozAuto ? '⏹ Parar a voz' : '🔊 Ouvir esta oração';
+  if (b) b.textContent = vozTocar && vozAuto && !vozRepete ? '⏹ Parar a voz' : '▶ Ouvir a oração toda, seguida';
+  if (c) c.textContent = vozTocar && vozRepete ? '⏹ Parar' : '🗣️ Rezar comigo (repete depois de mim)';
+}
 function lerPasso() {
-  const ps = passosRezar(), p = ps[passo]; if (!p || p.t !== 'oracao') return;
-  falar(textoLer(p.s), () => { if (vozAuto && passo < ps.length - 1) { passo++; mostrar(); window.scrollTo(0, 0); } else vozAuto = false; });
+  const ps = passosRezar(), p = ps[passo]; if (!p || p.t !== 'oracao') { vozAuto = false; return; }
+  try { if (!musica.on && iniciarMusica()) marcarMusica(); } catch (_) {}
+  falar(p.s, () => { if (vozAuto && passo < ps.length - 1) { passo++; mostrar(); window.scrollTo(0, 0); } else { vozAuto = false; vozRepete = false; atualizarBtnVoz(); } }, vozRepete);
 }
 function ecraRezar() {
   const ps = passosRezar(), n = ps.length; passo = Math.min(passo, n - 1);
@@ -399,7 +428,8 @@ function ecraRezar() {
   let h = `<div class="pontos" aria-label="Passo ${passo + 1} de ${n}">${ps.map((_, k) => `<i class="${k === passo ? 'ac' : k < passo ? 'ok' : ''}"></i>`).join('')}</div>`;
   if (p.t === 'oracao') {
     h += `<section class="oracao passo">${ORNA}${p.s.titulo ? `<h2>${esc(p.s.titulo)}</h2>` : ''}<div class="corpo">${corpoSeccao(p.s)}</div></section>`;
-    if (temVoz()) h += `<button class="btn sec" id="bVoz">🔊 Ouvir esta oração</button><button class="btn sec" id="bVozTudo">▶ Ouvir a oração toda, seguida</button>`;
+    h += `<div id="vozFrase" class="vozFrase" hidden></div>`;
+    if (temVoz()) h += `<button class="btn" id="bVozRep">🗣️ Rezar comigo (repete depois de mim)</button><button class="btn sec" id="bVoz">🔊 Ouvir esta oração</button><button class="btn sec" id="bVozTudo">▶ Ouvir a oração toda, seguida</button>`;
   } else if (O.partes && (parte || (new Date().getHours() < 15 ? 'manha' : 'noite')) === 'manha') {
     h += `<section class="oracao passo fim">${ORNA}<h2>☀️ Bom dia. Está feito.</h2><div class="corpo"><p>Respira fundo e começa o dia com confiança.</p><p>À noite, volta aqui para a oração da noite${O.dias ? ' e marca o dia ' + ver : ''}.</p></div></section>`;
   } else {
@@ -434,10 +464,13 @@ function mostrar() {
   const on = (id, f) => { const e = $(id); if (e) e.onclick = f; };
   on('bManha', () => { parte = 'manha'; irPara('rezar'); }); on('bNoite', () => { parte = 'noite'; irPara('rezar'); });
   on('bRezar', () => irPara('rezar')); on('bRecomecar', () => { recomecar(); irPara('inicio'); }); on('bCam', () => irPara('caminho')); on('bSaber', () => irPara('saber'));
-  on('bSeg', () => { vozAuto = false; pararVoz(); passo++; mostrar(); window.scrollTo(0, 0); }); on('bAnt', () => { vozAuto = false; pararVoz(); passo = Math.max(0, passo - 1); mostrar(); window.scrollTo(0, 0); });
+  on('bSeg', () => { vozAuto = false; vozRepete = false; pararVoz(); passo++; mostrar(); window.scrollTo(0, 0); }); on('bAnt', () => { vozAuto = false; vozRepete = false; pararVoz(); passo = Math.max(0, passo - 1); mostrar(); window.scrollTo(0, 0); });
   on('bIni', () => irPara('inicio'));
-  on('bVoz', () => { if (vozTocar) { vozAuto = false; pararVoz(); atualizarBtnVoz(); } else { vozAuto = false; lerPasso(); } });
-  on('bVozTudo', () => { if (vozTocar) { vozAuto = false; pararVoz(); atualizarBtnVoz(); } else { vozAuto = true; lerPasso(); } });
+  const parar = () => { vozAuto = false; vozRepete = false; pararVoz(); atualizarBtnVoz(); };
+  on('bVoz', () => { if (vozTocar) parar(); else { vozAuto = false; vozRepete = false; lerPasso(); } });
+  on('bVozTudo', () => { if (vozTocar) parar(); else { vozAuto = true; vozRepete = false; lerPasso(); } });
+  on('bVozRep', () => { if (vozTocar) parar(); else { vozAuto = true; vozRepete = true; lerPasso(); } });
+  atualizarBtnVoz();
   if (vista === 'rezar' && vozAuto && !vozTocar) setTimeout(lerPasso, 400);
   on('bRezei', () => { if (feitoAgora) return; est.vezes = (est.vezes || 0) + 1; feitoAgora = true; guardarEst(); mostrar(); });
   on('bFeito', () => {
