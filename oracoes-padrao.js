@@ -3467,3 +3467,63 @@ export const METATRON_PADRAO = {
  ]
 };
 PROTECAO_PADRAO.push(ARCANJOS_UNIVERSAL_PADRAO, METATRON_PADRAO);
+
+/* Salmo 91 com invocação ao Arcanjo São Miguel · 33 dias.
+   Forma de rezar indicada pelo Ricardo: ler o Salmo 91 e, no versículo «dará ordens aos seus anjos a teu respeito, para que
+   te guardem em todos os teus caminhos», fazer uma pausa, pedir ao Deus do Pleroma que envie o Arcanjo São Miguel e depois
+   continuar o salmo até ao fim. O texto do salmo é o mesmo do «Salmo 91 · Proteção»; a invocação é editável na app. */
+(function () {
+  const base = SALMOS_PADRAO.find((o) => o.padraoId === 'salmo-91');
+  if (!base) return;
+  const sec = (t) => base.seccoes.find((x) => x.titulo === t);
+  const p3 = (sec('Salmo 91 · parte 3 de 4') || { texto: '' }).texto.split('\n\n');
+  const antes = p3.slice(0, 3).join('\n\n'), depois = p3.slice(3).join('\n\n');
+  const fase = (d) => (d <= 11 ? 0 : d <= 22 ? 1 : 2);
+  const FASES = [
+    { nome: 'Proteger', t: 'Fase 1 · Proteger (dias 1 a 11)', i: 'Estou sob a proteção do Altíssimo. Peço que o Arcanjo São Miguel me guarde em todos os meus caminhos.' },
+    { nome: 'Fortalecer', t: 'Fase 2 · Fortalecer (dias 12 a 22)', i: 'Sinto o escudo de luz à minha volta. Fico firme na fé e na confiança, e deixo o medo para trás.' },
+    { nome: 'Selar', t: 'Fase 3 · Selar (dias 23 a 33)', i: 'Agradeço a proteção que já chegou. Seguro o que ficou limpo e caminho com confiança.' }
+  ];
+  const ACOES = [
+    ['Antes de rezares, escreve no caderno porque decidiste fazer estes 33 dias e do que precisas de proteção.', 'Abre as janelas uns minutos e deixa entrar ar fresco em casa.', 'Bebe um copo de água devagar, com a intenção de limpar o dia.', 'Arruma um canto da casa que andas a adiar.', 'Hoje, afasta-te com calma de uma conversa ou de uma notícia que te pesa.', 'Diz em voz alta, ao deitar: «Estou em segurança.»', 'Escreve uma coisa pela qual és grato/a hoje.', 'Faz uma caminhada curta, a respirar fundo.', 'Põe um limite pequeno e claro a algo que te cansa.', 'Dorme hoje sem o telemóvel ao lado da cama, se puderes.', 'Reparar: o que mudou em ti nestes primeiros dias? Escreve uma linha.'],
+    ['Reza com a coluna direita e os ombros soltos, devagar.', 'Hoje, repara em quando a tua cabeça foge para o pior cenário e escolhe um passo pequeno.', 'Faz algo simples que te dê alegria, nem que seja só dez minutos.', 'Fala com alguém de confiança sobre como te sentes.', 'Faz um duche com a intenção de «lavar» o dia.', 'Perdoa-te por um erro antigo: «Fiz o que sabia e podia na altura.»', 'Cuida do corpo: come com calma e dorme a horas.', 'Devolve em pensamento o que não é teu: culpas e cargas dos outros.', 'Escreve três coisas que já estão mais leves.', 'Passa um tempo em silêncio, sem ecrãs, antes de rezar.', 'Hoje, diz «não» a uma coisa que não queres fazer.'],
+    ['Agradece em voz alta o caminho já feito.', 'Escreve como te sentes hoje, comparado com o Dia 1.', 'Faz algo de bom por ti e algo de bom por alguém.', 'Mantém os hábitos que mais te ajudaram nestes dias.', 'Repara no que continua a pesar e decide um passo concreto.', 'Relê o que escreveste no caderno ao longo do caminho.', 'Bebe água e respira fundo antes de rezar, como no primeiro dia.', 'Hoje, não carregues nada que não seja teu.', 'Diz a ti mesmo/a: «Eu mereço paz.»', 'Reza com gratidão e sem pressa.', 'No último dia: depois de rezares, põe a mão no peito e diz «Está feito. Fica selado. Que a luz me proteja e me guie.» Agradece.']
+  ];
+  const temasDias = [];
+  for (let d = 1; d <= 33; d++) { const f = fase(d); temasDias.push({ titulo: d === 1 ? 'O começo' : d === 33 ? 'O último dia · selar' : FASES[f].t.split(' (')[0], intencao: FASES[f].i, acao: ACOES[f][(d - 1) % 11] }); }
+  SALMOS_PADRAO.push({
+    padraoId: 'salmo-91-miguel-33',
+    versaoPadrao: 1,
+    regra: 'seguidos',
+    tipo: 'ciclo',
+    icone: 'escudo',
+    emoji: '🛡️',
+    titulo: 'Salmo 91 e Arcanjo São Miguel · 33 dias',
+    subtitulo: 'Salmo 91, com pausa para invocar São Miguel, durante 33 dias seguidos',
+    dias: 33,
+    ordem: 3,
+    seccoes: [
+      { tipo: 'aviso', titulo: 'Regra: 33 dias seguidos', texto: 'Esta prática faz-se durante 33 dias seguidos, sem interrupção. Se te esqueceres de algum dia, recomeças do Dia 1. Esta página avisa-te e deixa-te recomeçar com um toque.' },
+      { tipo: 'texto', titulo: 'Para que serve', texto: 'É uma prática de fé para pedir proteção e orientação. Lês o Salmo 91 e, no momento em que ele fala dos anjos que guardam os teus caminhos, fazes uma pausa para pedir ao Deus do Pleroma que envie o Arcanjo São Miguel. Depois continuas o salmo até ao fim.\n\nSão 33 dias, em três fases de 11: proteger, fortalecer e selar. Cada dia tem uma intenção e um pequeno gesto para fazeres.\n\nÉ um tempo diário de silêncio, fé e confiança. Não é magia nem promessa de resultados.' },
+      { tipo: 'passos', titulo: 'Como fazer, passo a passo', itens: [
+        'Escolhe uma hora fixa, de manhã ou à noite, e um sítio calmo onde ninguém te interrompa. Põe o telemóvel em silêncio.',
+        'Se quiseres, acende uma vela branca (num sítio seguro) e põe ao lado um copo de água.',
+        'Respira fundo três vezes, devagar, e lê a «Abertura».',
+        'Lê o Salmo 91 em voz alta, devagar, até ao ponto em que diz «dará ordens aos seus anjos a teu respeito, para que te guardem em todos os teus caminhos».',
+        'Pára aí. Esta página mostra-te a «Pausa» com a invocação: pede ao Deus do Pleroma que envie o Arcanjo São Miguel. Fica uns instantes em silêncio.',
+        'Continua o salmo, a partir de onde paraste, até ao final.',
+        'Lê o «Encerramento», agradece e marca o dia como feito.' ] },
+      { tipo: 'aviso', titulo: 'Cuidados importantes', texto: 'Esta prática é espiritual e de fé. Não substitui o acompanhamento médico, psicológico, jurídico ou financeiro, nem a toma de medicação.\n\nSe sentires angústia muito forte, tristeza que não passa ou pensamentos de te fazeres mal, não esperes: fala com o teu médico ou com alguém de confiança.\n\nReza para a tua proteção e libertação, nunca para desejar mal a ninguém. Se acenderes uma vela, fá-lo com segurança e nunca a deixes sozinha acesa.' },
+      { tipo: 'texto', titulo: 'No último dia: selar', texto: 'No dia 33, depois de rezares, fica um pouco mais em silêncio e agradece o caminho que fizeste. Põe a mão no peito e diz: «Está feito. Fica selado. Que a luz me proteja e me guie.»' },
+      { tipo: 'oracao', titulo: 'Abertura', texto: 'Respiro fundo, três vezes.\nEstou em segurança.\nEste momento é meu e é sagrado.\n\nPeço que este tempo seja abençoado e protegido.' },
+      { tipo: 'oracao', titulo: 'Salmo 91 · parte 1 de 5', texto: (sec('Salmo 91 · parte 1 de 4') || {}).texto },
+      { tipo: 'oracao', titulo: 'Salmo 91 · parte 2 de 5', texto: (sec('Salmo 91 · parte 2 de 4') || {}).texto },
+      { tipo: 'oracao', titulo: 'Salmo 91 · parte 3 de 5 (até aos anjos)', texto: antes + '\n\n— Pára aqui. Passa à Pausa. —' },
+      { tipo: 'oracao', titulo: 'Pausa · Invocação a São Miguel Arcanjo', texto: 'Faz aqui uma pausa. Respira fundo e diz com calma e com fé:\n\nDeus do Pleroma, Deus da plenitude e da luz, eu peço-te: envia o Arcanjo São Miguel para junto de mim.\nQue ele me guarde em todos os meus caminhos, me cubra com o seu escudo de luz e afaste de mim todo o mal.\nProtege-me a mim, à minha casa e aos meus.\nQue seja feita a tua vontade. Obrigado/a.\n\nFica uns instantes em silêncio, a sentir a proteção. Depois continua o salmo até ao fim.' },
+      { tipo: 'oracao', titulo: 'Salmo 91 · parte 4 de 5 (continuação)', texto: depois },
+      { tipo: 'oracao', titulo: 'Salmo 91 · parte 5 de 5 (até ao final)', texto: (sec('Salmo 91 · parte 4 de 4') || {}).texto },
+      { tipo: 'oracao', titulo: 'Encerramento', texto: 'Obrigado/a.\nFecho agora este momento\ncom paz e com confiança.\nA luz fica comigo,\nem mim e à minha volta.\nÁmen.' }
+    ],
+    temasDias
+  });
+})();
