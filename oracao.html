@@ -424,10 +424,13 @@ function lerTudo() {
   const segs = [{ itens: [{ x: 'Vamos rezar com calma. Respira fundo e começamos.', k: idx[0] }], depois: 900 }];
   let atual = { itens: [], depois: 0 };
   idx.forEach((k) => {
-    const s = ps[k].s; const linhas = textoLer({ texto: s.texto }).filter((x) => !/^Faz aqui uma pausa/i.test(x) && !/^Fica uns instantes/i.test(x));
+    const s = ps[k].s; const linhas = textoLer({ texto: s.texto });
     const ePausa = /^Pausa/i.test(s.titulo || '');
-    linhas.forEach((x) => atual.itens.push({ x, k }));
-    if (ePausa) { atual.depois = 7000; segs.push(atual); atual = { itens: [], depois: 0 }; }
+    linhas.forEach((x) => {
+      if (ePausa && /^Fica uns instantes/i.test(x)) { atual.depois = 6000; segs.push(atual); atual = { itens: [], depois: 0 }; }
+      atual.itens.push({ x, k });
+    });
+    if (ePausa) { atual.depois = 5000; segs.push(atual); atual = { itens: [], depois: 0 }; }
   });
   if (atual.itens.length) segs.push(atual);
   pararVoz(); vozTocar = true; vozAuto = true; vozRepete = false; passo = idx[0]; mostrar(); atualizarBtnVoz();
