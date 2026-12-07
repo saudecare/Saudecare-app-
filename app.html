@@ -418,6 +418,7 @@
 <script type="module" src="cg-imagens.js?v=2026-11-15-8"></script>
 <script src="chakras-leitura.js?v=2026-11-20-2"></script>
 <script src="pesquisa-sistemas.js?v=2026-11-21-20"></script>
+<script src="ritual-atendimento.js?v=2026-12-07-1"></script>
 <script src="causas-ficha.js?v=2026-11-21-7"></script>
 <script src="reflexologia-podal.js?v=2026-11-26-3"></script>
 <script type="module" src="consulta-guiada.js?v=2026-11-21-20"></script>
@@ -447,7 +448,7 @@ import {
 // a escrever. Só mostra uma barra discreta; a pessoa escolhe quando.
 // Nomes que não podem ser usados como endereço de página (já são páginas da app).
 const SLUGS_RESERVADOS = ['app','pagina','marcar','inscricao','ficha','portal','index','cartomancia','form-publica','mapa-da-alma','pe-questionario','poemas-meiji','politica-privacidade','reiki-biblioteca','reiki-guia-nivel2','reiki-percurso','termos-utilizacao','triagem-baixa-vibracao','saudecare-admin','admin','login','api','manifest'];
-const APP_VERSION = '2026-12-02-2';
+const APP_VERSION = '2026-12-07-1';
 let __latestKnownVersion = APP_VERSION;
 (async function checkForAppUpdate(){
   try {
@@ -2222,6 +2223,7 @@ function renderView(view, opts){
   else if (view.startsWith('group_')) renderGroupMenu(main, view.replace('group_',''));
   highlightActiveNavGroup(view);
   renderOnboardingBanner(view);
+  try { ritualFab(view); } catch (e) {}
 }
 
 // ── TUTORIAL DE BOAS-VINDAS ──────────────────────────────────────────
@@ -13602,6 +13604,20 @@ function triagemCartaoContinuar(){
 }
 /* ✨ Protocolo por texto: abre o assistente de Casos e Alvos (escreve o que pretendes e sai a pesquisa, as etiquetas e a limpeza) a partir de qualquer ferramenta do método */
 window.abrirProtocoloPorTexto = function(){ window.__casosAbrirAssistente = true; renderView('casosEnergeticos'); };
+/* ── Ritual de abertura, tratamento e fecho (só Hikari Fafe) ── */
+window.__ritualTextos = () => (currentTenantDoc && currentTenantDoc.ritualTextos) || {};
+window.__ritualGravar = async (t) => { await updateDoc(doc(db, 'tenants', tenantId), { ritualTextos: t }); if (currentTenantDoc) currentTenantDoc.ritualTextos = t; };
+const RITUAL_VISTAS = ['triagemBaixaVibracao', 'pesqIntegrada', 'casosEnergeticos', 'apometria', 'etiquetasEtericas', 'metodoHikari'];
+function ritualFab(view){
+  let b = document.getElementById('ritual-fab');
+  if (tenantId !== 'hikari-terapias' || !window.Ritual || !RITUAL_VISTAS.includes(view)){ if (b) b.remove(); return; }
+  if (!b){
+    b = document.createElement('button'); b.id = 'ritual-fab'; b.textContent = '🕯️'; b.title = 'Ritual de abertura, tratamento e fecho';
+    b.style.cssText = 'position:fixed;right:14px;bottom:88px;z-index:9000;width:52px;height:52px;border-radius:50%;border:2px solid #d4a94b;background:#1b1038;color:#fff;font-size:1.5rem;box-shadow:0 4px 14px rgba(0,0,0,.35);cursor:pointer;';
+    document.body.appendChild(b);
+  }
+  b.onclick = () => window.Ritual.menu({ nome: (view === 'triagemBaixaVibracao' && __triagem && __triagem.patientNome) || '' });
+}
 const BTN_PROTOCOLO_TEXTO = '<button id="btn-prot-texto" class="ghost" onclick="abrirProtocoloPorTexto()" style="margin:0 0 8px 6px;">✨ Criar protocolo por texto</button>';
 function renderTriagemPasso(main){
   const m = main || document.getElementById('mainView');
@@ -13615,6 +13631,14 @@ function renderTriagemPasso0(main){
   famSincronizar();
   if (__triagem.passo === 1 && triagemPodePularData()){ __triagem.passo = (__triagem._ultimo > 1) ? 0 : 2; }
   __triagem._ultimo = __triagem.passo;
+  // Ritual guiado, com o nome do paciente já escrito: abertura antes da pesquisa e antes da limpeza/tratamento.
+  try {
+    if (tenantId === 'hikari-terapias' && window.Ritual && __triagem.patientId && __triagem.passo >= 1){
+      window.__ritualNome = __triagem.patientNome;
+      if (__triagem.passo < 6 && __triagem._ritualAb !== __triagem.patientId){ __triagem._ritualAb = __triagem.patientId; window.Ritual.abrir('abertura', { nome: __triagem.patientNome }); }
+      else if (__triagem.passo === 6 && !triagemSoTriagemAtual() && __triagem._ritualTr !== __triagem.patientId){ __triagem._ritualTr = __triagem.patientId; window.Ritual.abrir('tratamento', { nome: __triagem.patientNome }); }
+    }
+  } catch (e) { console.warn('Ritual', e); }
   if (__triagem.passo === 0) return triagemPasso0Paciente(m);
   if (__triagem.passo === 1) return triagemPasso1Data(m);
   if (__triagem.passo === 2) return triagemPassoBovis(m, 'ini');
@@ -14446,7 +14470,11 @@ function triagemPassoSessoesPreco(main){
   mostrarMotivo();
   document.getElementById('triagemPreco').addEventListener('input', e => __triagem.preco = e.target.value);
   window.__triagemVoltar = function(){ __triagem.passo--; renderTriagemPasso(main); };
-  window.__triagemGerarRelatorio = () => famAtiva() ? triagemGerarFamilia() : triagemGerarRelatorio();
+  window.__triagemGerarRelatorio = () => {
+    const gerar = () => famAtiva() ? triagemGerarFamilia() : triagemGerarRelatorio();
+    if (tenantId === 'hikari-terapias' && window.Ritual && __triagem._ritualFe !== __triagem.patientId){ __triagem._ritualFe = __triagem.patientId; window.Ritual.abrir('fecho', { nome: __triagem.patientNome, aoConcluir: gerar }); }
+    else gerar();
+  };
 }
 
 /* ─── Motor final + gravação na ficha do paciente ──────────────────────── */
