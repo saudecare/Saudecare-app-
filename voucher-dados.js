@@ -7,19 +7,45 @@ export const FIREBASE_CFG = {
 export const SITE = 'https://vindora.pt/';
 export const MBWAY = '928 122 918';
 export const WA = { ricardo: '351928122918', natalia: '351934744633' };
-export const PRECO_UNICA = 40, PRECO_PACK = 35, VALIDADE_DIAS = 180;
+// Valores por defeito. O dono pode mudá-los no painel (vouchers-admin.html); ficam em tenants/{TENANT}/voucherConfig/geral.
+export const CFG = { tema: { nome: 'Natal', emoji: '🎄', titulo: 'Oferece uma prenda que ninguém espera', texto: 'Um voucher para o corpo, a mente e a alma. Bonito, pessoal e com código único.' }, precoUnica: 35, precoPack: 90, validade: 180 };
 export const TERAPIAS = {
-  reiki: { nome: 'Reiki', emoji: '🌿', sessao: 'Sessão de Reiki', desc: 'Uma sessão de relaxamento e equilíbrio energético, para acalmar o corpo e a mente.', wa: 'ricardo' },
-  reflexologia: { nome: 'Reflexologia podal', emoji: '🦶', sessao: 'Sessão de Reflexologia podal', desc: 'Massagem nos pés que ajuda a descontrair, aliviar o cansaço e sentir o corpo mais leve.', wa: 'natalia' },
-  apoio: { nome: 'Apoio à ansiedade e ao estado de espírito', emoji: '💙', sessao: 'Sessão de apoio à ansiedade e ao estado de espírito (consulta e tratamento)', desc: 'Consulta e tratamento energético numa só sessão, para acalmar a ansiedade e apoiar o bem-estar emocional. Complementar, não substitui acompanhamento médico ou psicológico.', wa: 'ricardo' },
-  pendulo: { nome: 'Avaliação energética com pêndulo', emoji: '🔮', sessao: 'Avaliação energética com pêndulo e limpeza (triagem e limpeza)', desc: 'Triagem energética para perceber o que pesa, e limpeza na mesma sessão.', wa: 'ricardo' }
+  reiki: { nome: 'Reiki', emoji: '🌿', sessao: 'Sessão de Reiki', ativa: true, modo: 'Presencial ou online', desc: 'Uma sessão de relaxamento e equilíbrio energético, para acalmar o corpo e a mente.', wa: 'ricardo' },
+  reflexologia: { nome: 'Reflexologia podal', emoji: '🦶', sessao: 'Sessão de Reflexologia podal', ativa: true, modo: 'Só presencial', desc: 'Massagem nos pés que ajuda a descontrair, aliviar o cansaço e sentir o corpo mais leve.', wa: 'natalia' },
+  apoio: { nome: 'Apoio à ansiedade e ao estado de espírito', emoji: '💙', sessao: 'Sessão de apoio à ansiedade e ao estado de espírito (consulta e tratamento)', ativa: true, modo: '', desc: 'Consulta e tratamento energético numa só sessão, para acalmar a ansiedade e apoiar o bem-estar emocional. Complementar, não substitui acompanhamento médico ou psicológico.', wa: 'ricardo' },
+  pendulo: { nome: 'Avaliação energética com pêndulo', emoji: '🔮', sessao: 'Avaliação energética com pêndulo e limpeza (triagem e limpeza)', ativa: true, modo: 'Presencial ou online', desc: 'Triagem energética para perceber o que pesa, e limpeza na mesma sessão.', wa: 'ricardo' }
 };
 export const PRENDA = ['pendulo', 'reflexologia', 'reiki'];
 export const PACOTES = {
-  unica: { nome: 'Sessão única', emoji: '🎁', valor: PRECO_UNICA, texto: 'Uma sessão à escolha.' },
-  pack3: { nome: 'Pack de 3 sessões', emoji: '🎄', valor: PRECO_PACK * 3, texto: 'Três sessões da mesma terapia, a 35 € cada.' },
-  prenda: { nome: 'Prenda completa · corpo, mente e alma', emoji: '✨', valor: PRECO_PACK * 3, texto: 'Três sessões, por esta ordem: avaliação energética e limpeza, reflexologia podal e Reiki para harmonizar. 35 € cada.' }
+  unica: { nome: 'Sessão única', emoji: '🎁', valor: 0, texto: '' },
+  pack3: { nome: 'Pack de 3 sessões', emoji: '🎄', valor: 0, texto: '' },
+  prenda: { nome: 'Prenda completa · corpo, mente e alma', emoji: '✨', valor: 0, texto: '' }
 };
+const euro = (n) => String(n).replace('.', ',') + ' €';
+function atualizaPacotes() {
+  PACOTES.unica.valor = CFG.precoUnica; PACOTES.unica.texto = 'Uma sessão à escolha.';
+  PACOTES.pack3.valor = CFG.precoPack; PACOTES.pack3.emoji = CFG.tema.emoji || '🎄'; PACOTES.pack3.texto = 'Três sessões da mesma terapia por ' + euro(CFG.precoPack) + '.';
+  PACOTES.prenda.valor = CFG.precoPack; PACOTES.prenda.texto = 'Três sessões, por esta ordem: avaliação energética e limpeza, reflexologia podal e Reiki para harmonizar. ' + euro(CFG.precoPack) + ' no total.';
+}
+atualizaPacotes();
+export function aplicaConfig(c) {
+  if (!c) return;
+  const n = (x) => { x = Number(x); return isFinite(x) && x > 0 ? x : 0; };
+  if (n(c.precoUnica)) CFG.precoUnica = n(c.precoUnica);
+  if (n(c.precoPack)) CFG.precoPack = n(c.precoPack);
+  if (n(c.validade)) CFG.validade = Math.round(n(c.validade));
+  if (c.tema) for (const k of ['nome', 'emoji', 'titulo', 'texto']) if (typeof c.tema[k] === 'string' && c.tema[k].trim()) CFG.tema[k] = c.tema[k].trim().slice(0, 200);
+  if (c.terapias) for (const k of Object.keys(TERAPIAS)) { const t = c.terapias[k]; if (!t) continue; if (typeof t.ativa === 'boolean') TERAPIAS[k].ativa = t.ativa; if (typeof t.modo === 'string') TERAPIAS[k].modo = t.modo.trim().slice(0, 60); }
+  atualizaPacotes();
+}
+export const terapiasAtivas = () => Object.entries(TERAPIAS).filter(([, t]) => t.ativa !== false);
+// Lê a configuração do dono (com limite de tempo, para a página abrir sempre).
+export async function carregaConfig(db, getDoc, doc) {
+  try {
+    const s = await Promise.race([getDoc(doc(db, 'tenants', TENANT, 'voucherConfig', 'geral')), new Promise((_, rej) => setTimeout(() => rej(new Error('tempo')), 4000))]);
+    if (s.exists()) aplicaConfig(s.data());
+  } catch (e) { console.warn('Configuração dos vouchers: a usar valores por defeito', e); }
+}
 export function sessoesDe(pacote, terapia) {
   if (pacote === 'unica') return [terapia];
   if (pacote === 'pack3') return [terapia, terapia, terapia];

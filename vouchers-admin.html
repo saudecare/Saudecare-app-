@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Vouchers de Natal · painel</title>
+<title>Vouchers · painel</title>
 <style id="cssb"></style>
 <style>
 .n4{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px}.n4 div{background:#fff;border-radius:14px;padding:12px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.06)}
@@ -16,7 +16,7 @@ h2{font-family:Georgia,serif;margin:6px 0 10px}
 </style>
 </head>
 <body>
-<div class="hero"><img src="logo-hikari-fafe.png" alt=""><h1>🎁 Vouchers de Natal</h1><p>Painel da Hikari Fafe</p></div>
+<div class="hero"><img src="logo-hikari-fafe.png" alt=""><h1>🎁 Vouchers</h1><p>Painel da Hikari Fafe</p></div>
 <div class="w">
   <div class="card hidden" id="login"><b>Entrar</b><p class="muted">Usa o mesmo email e palavra-passe da tua conta Vindora.</p>
     <label>Email</label><input id="em" type="email" autocomplete="username"><label>Palavra-passe</label><input id="pw" type="password" autocomplete="current-password">
@@ -24,6 +24,14 @@ h2{font-family:Georgia,serif;margin:6px 0 10px}
   <div id="painel" class="hidden">
     <div class="n4" id="contas"></div>
     <div class="card"><div class="l" style="display:flex;justify-content:space-between"><h2>⏳ Pedidos por confirmar</h2></div><p class="muted" style="margin-bottom:8px">Quando vires o MB WAY, toca em «Pagamento recebido» para criar o voucher.</p><div id="pedidos"></div></div>
+    <div class="card"><h2>⚙️ Preços e ocasião</h2><p class="muted">Muda aqui os preços e o tema (Natal, Dia da Mãe, Páscoa…). Ao guardar, a página pública atualiza logo.</p>
+      <label>Ocasião</label><input id="cNome" maxlength="40"><label>Emoji</label><input id="cEmoji" maxlength="4">
+      <label>Título da página</label><input id="cTitulo" maxlength="90"><label>Texto de apoio</label><textarea id="cTexto" rows="2" maxlength="200"></textarea>
+      <label>Preço de 1 sessão (€)</label><input id="cUnica" type="number" min="1" step="0.5" inputmode="decimal">
+      <label>Preço de 3 sessões (€)</label><input id="cPack" type="number" min="1" step="0.5" inputmode="decimal">
+      <label>Validade do voucher (dias)</label><input id="cVal" type="number" min="30" step="1" inputmode="numeric">
+      <label>Terapias e modalidade</label><div id="cTer"></div>
+      <button class="btn v" id="bCfg">💾 Guardar preços e ocasião</button><p class="muted" id="cMsg" style="margin-top:8px"></p></div>
     <div class="card"><h2>🎫 Vouchers emitidos</h2><div id="vouchers"></div></div>
     <p class="aviso"><a href="#" id="sair">Sair</a> · Link do público: <b>vindora.pt/voucher-natal.html</b></p>
   </div>
@@ -31,9 +39,9 @@ h2{font-family:Georgia,serif;margin:6px 0 10px}
 </div>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getFirestore, collection, doc, getDocs, setDoc, updateDoc, deleteDoc, serverTimestamp, Timestamp, query, orderBy } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getFirestore, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, serverTimestamp, Timestamp, query, orderBy } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { FIREBASE_CFG, TENANT, SITE, VALIDADE_DIAS, PACOTES, TERAPIAS, sessoesDe, descreve, novoCodigo, waNumero, esc, fmtData, CSS_BASE } from './voucher-dados.js?v=2026-11-27-5';
+import { FIREBASE_CFG, TENANT, SITE, CFG, PACOTES, TERAPIAS, aplicaConfig, carregaConfig, sessoesDe, descreve, novoCodigo, waNumero, esc, fmtData, CSS_BASE } from './voucher-dados.js?v=2026-12-07-1';
 document.getElementById('cssb').textContent = CSS_BASE;
 const app = initializeApp(FIREBASE_CFG), db = getFirestore(app), auth = getAuth(app);
 const $ = (i) => document.getElementById(i);
@@ -47,6 +55,7 @@ $('bEntrar').onclick = async () => { $('lerro').textContent = ''; try { await si
 $('sair').onclick = (e) => { e.preventDefault(); signOut(auth); };
 async function carrega() {
   $('msg').textContent = 'A carregar…';
+  await carregaConfig(db, getDoc, doc); formCfg();
   try {
     const [p, v] = await Promise.all([getDocs(query(col('voucherPedidos'), orderBy('criadoEm', 'desc'))), getDocs(query(col('vouchers'), orderBy('emitidoEm', 'desc')))]);
     PEDIDOS = p.docs.map((d) => Object.assign({ id: d.id }, d.data())); VOUCHERS = v.docs.map((d) => Object.assign({ id: d.id }, d.data()));
@@ -66,15 +75,29 @@ function desenha() {
   $('vouchers').innerHTML = VOUCHERS.length ? VOUCHERS.map((v) => { const tag = v.estado === 'cancelado' ? '<span class="tag x">cancelado</span>' : v.estado === 'usado' ? '<span class="tag u">usado</span>' : '<span class="tag a">ativo</span>';
     return `<div class="it"><div class="l"><b>${esc(v.pacoteNome)}</b>${tag}</div><div class="muted" style="font-family:ui-monospace,monospace">${esc(v.id)}</div>
     <div class="muted">Para ${esc(v.destinatario)} · de ${esc(v.comprador)} · ${v.valor} € · ${v.usadas || 0}/${v.total} sessões · até ${fmt(v.validadeEm)}</div>${v.ultimaMarcacao ? `<div class="muted">Última marcação: ${esc(v.ultimaMarcacao)}</div>` : ''}
-    <div class="bt"><button data-cp="${v.id}">📋 Copiar link</button><a class="g" target="_blank" href="https://wa.me/${waNumero(v.contacto)}?text=${encodeURIComponent('🎁 O teu voucher de Natal da Hikari Fafe está pronto! Abre aqui: ' + linkDe(v.id))}">💬 Enviar ao comprador</a>${v.estado === 'ativo' ? `<button data-baixa="${v.id}">Dar baixa a 1 sessão</button><button class="r" data-canc="${v.id}">Cancelar</button>` : ''}</div></div>`; }).join('') : '<p class="muted">Ainda não há vouchers.</p>';
+    <div class="bt"><button data-cp="${v.id}">📋 Copiar link</button><a class="g" target="_blank" href="https://wa.me/${waNumero(v.contacto)}?text=${encodeURIComponent('🎁 O teu voucher da Hikari Fafe está pronto! Abre aqui: ' + linkDe(v.id))}">💬 Enviar ao comprador</a>${v.estado === 'ativo' ? `<button data-baixa="${v.id}">Dar baixa a 1 sessão</button><button class="r" data-canc="${v.id}">Cancelar</button>` : ''}</div></div>`; }).join('') : '<p class="muted">Ainda não há vouchers.</p>';
 }
+function formCfg() {
+  const T = CFG.tema; $('cNome').value = T.nome; $('cEmoji').value = T.emoji; $('cTitulo').value = T.titulo; $('cTexto').value = T.texto;
+  $('cUnica').value = CFG.precoUnica; $('cPack').value = CFG.precoPack; $('cVal').value = CFG.validade;
+  $('cTer').innerHTML = Object.entries(TERAPIAS).map(([k, t]) => `<div class="it"><label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" style="width:auto" data-ta="${k}" ${t.ativa !== false ? 'checked' : ''}> <b>${t.emoji} ${esc(t.nome)}</b></label><input data-tm="${k}" maxlength="60" placeholder="Ex.: Só presencial · Presencial ou online" value="${esc(t.modo || '')}"></div>`).join('');
+}
+$('bCfg').onclick = async () => {
+  const num = (i) => Number(String($(i).value).replace(',', '.')), unica = num('cUnica'), pack = num('cPack'), val = Math.round(num('cVal'));
+  if (!(unica > 0) || !(pack > 0) || !(val >= 30)) { $('cMsg').textContent = 'Confirma os preços (maiores que 0) e a validade (mínimo 30 dias).'; return; }
+  const terapias = {}; document.querySelectorAll('[data-ta]').forEach((c) => { terapias[c.dataset.ta] = { ativa: c.checked, modo: document.querySelector(`[data-tm="${c.dataset.ta}"]`).value.trim() }; });
+  if (!Object.values(terapias).some((t) => t.ativa)) { $('cMsg').textContent = 'Deixa pelo menos uma terapia ativa.'; return; }
+  const cfg = { precoUnica: unica, precoPack: pack, validade: val, tema: { nome: $('cNome').value.trim() || 'Natal', emoji: $('cEmoji').value.trim() || '🎁', titulo: $('cTitulo').value.trim() || CFG.tema.titulo, texto: $('cTexto').value.trim() || CFG.tema.texto }, terapias, atualizadoEm: serverTimestamp() };
+  try { await setDoc(doc(db, 'tenants', TENANT, 'voucherConfig', 'geral'), cfg); aplicaConfig(cfg); $('cMsg').textContent = '✅ Guardado. A página pública já mostra os novos valores.'; }
+  catch (e) { console.error(e); $('cMsg').textContent = 'Não foi possível guardar. Confirma que as regras novas já estão publicadas.'; }
+};
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   try {
     if (d.conf) {
       if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Toca outra vez para confirmar'; return; }
       const p = PEDIDOS.find((x) => x.id === d.conf), codigo = novoCodigo(), sessoes = sessoesDe(p.pacote, p.terapia);
-      const v = { codigo, pacote: p.pacote, terapia: p.terapia || '', pacoteNome: descreve(p.pacote, p.terapia), sessoes, total: sessoes.length, usadas: 0, estado: 'ativo', valor: p.valor, comprador: p.nome, contacto: p.contacto, destinatario: p.destinatario, mensagem: p.mensagem || '', pedidoId: p.id, emitidoEm: serverTimestamp(), validadeEm: Timestamp.fromDate(new Date(Date.now() + VALIDADE_DIAS * 864e5)) };
+      const v = { codigo, pacote: p.pacote, terapia: p.terapia || '', pacoteNome: descreve(p.pacote, p.terapia), sessoes, total: sessoes.length, usadas: 0, estado: 'ativo', valor: p.valor, comprador: p.nome, contacto: p.contacto, destinatario: p.destinatario, mensagem: p.mensagem || '', pedidoId: p.id, emitidoEm: serverTimestamp(), validadeEm: Timestamp.fromDate(new Date(Date.now() + CFG.validade * 864e5)) };
       await setDoc(doc(col('vouchers'), codigo), v); await updateDoc(doc(col('voucherPedidos'), p.id), { estado: 'confirmado', voucherCodigo: codigo });
       await carrega(); $('msg').textContent = '✅ Voucher criado: ' + codigo;
     } else if (d.del) { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Confirmar'; return; } await deleteDoc(doc(col('voucherPedidos'), d.del)); await carrega();

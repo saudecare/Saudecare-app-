@@ -14,6 +14,13 @@ service cloud.firestore {
         exists(/databases/$(database)/documents/platform_admins/$(request.auth.uid));
     }
 
+    // Vouchers: preços definidos pelo dono em voucherConfig/geral (por defeito 35 € e 90 €).
+    function voucherPreco(tenantId, campo, padrao) {
+      return exists(/databases/$(database)/documents/tenants/$(tenantId)/voucherConfig/geral)
+        ? get(/databases/$(database)/documents/tenants/$(tenantId)/voucherConfig/geral).data.get(campo, padrao)
+        : padrao;
+    }
+
     function tokenTenantId() {
       return request.auth.token.tenantId;
     }
@@ -191,11 +198,17 @@ service cloud.firestore {
           request.resource.data.mensagem is string && request.resource.data.mensagem.size() <= 300 &&
           request.resource.data.pacote in ['unica', 'pack3', 'prenda'] &&
           request.resource.data.terapia in ['', 'reiki', 'reflexologia', 'apoio', 'pendulo'] &&
-          ((request.resource.data.pacote == 'unica' && request.resource.data.valor == 40) ||
-           (request.resource.data.pacote != 'unica' && request.resource.data.valor == 105)) &&
+          ((request.resource.data.pacote == 'unica' && request.resource.data.valor == voucherPreco(tenantId, 'precoUnica', 35)) ||
+           (request.resource.data.pacote != 'unica' && request.resource.data.valor == voucherPreco(tenantId, 'precoPack', 90))) &&
           request.resource.data.estado == 'pendente' &&
           request.resource.data.criadoEm == request.time;
         allow read, update, delete: if isTenantOwner(tenantId) || isPlatformAdmin();
+      }
+
+      // Configuração pública dos vouchers (preços, ocasião, terapias): só o dono altera.
+      match /voucherConfig/{id} {
+        allow read: if true;
+        allow write: if isTenantOwner(tenantId) || isPlatformAdmin();
       }
 
       match /vouchers/{codigo} {

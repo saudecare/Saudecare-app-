@@ -38,12 +38,12 @@ html{background:#0a1f17}body{background:radial-gradient(1200px 500px at 50% -100
 </style>
 </head>
 <body>
-<div class="hero"><span class="sel">✦ Natal · Hikari Fafe ✦</span><h1>Oferece uma prenda que ninguém espera</h1><p>Um voucher para o corpo, a mente e a alma. Bonito, pessoal e com código único.</p>
+<div class="hero"><span class="sel" id="tSel">✦ Natal · Hikari Fafe ✦</span><h1 id="tH1">Oferece uma prenda que ninguém espera</h1><p id="tP">Um voucher para o corpo, a mente e a alma. Bonito, pessoal e com código único.</p>
 <div class="ex"><span class="carimbo">EXEMPLO</span>
-<div class="vc"><small>Vale presente · Natal</small><h2>Prenda completa</h2><div class="ico">🔮 🦶 🌿</div>
+<div class="vc"><small id="tVale">Vale presente · Natal</small><h2>Prenda completa</h2><div class="ico">🔮 🦶 🌿</div>
 <p>Avaliação energética e limpeza<br>Reflexologia podal · Reiki</p>
 <p style="margin-top:8px;font-size:.85rem">Para: <b>Maria</b> · Com amor, da Ana 💚</p>
-<div class="cod">HF-XXXX-XXXXX-XXXXX</div><p style="margin-top:8px;font-size:.72rem;opacity:.8">Código único e pessoal · válido 6 meses</p></div></div>
+<div class="cod">HF-XXXX-XXXXX-XXXXX</div><p id="tVal" style="margin-top:8px;font-size:.72rem;opacity:.8">Código único e pessoal · válido 6 meses</p></div></div>
 <p class="leg">É assim que o voucher chega ao teu WhatsApp. ✨</p></div>
 <div class="w">
 <h2 class="tit">As terapias que podes oferecer</h2><p class="sub">Cada sessão é pensada para acalmar, limpar e harmonizar.</p>
@@ -62,7 +62,7 @@ html{background:#0a1f17}body{background:radial-gradient(1200px 500px at 50% -100
     <label>O teu nome</label><input id="nome" maxlength="120" autocomplete="name">
     <label>O teu telemóvel (WhatsApp)</label><input id="contacto" maxlength="40" inputmode="tel" autocomplete="tel">
     <label>Para quem é o presente?</label><input id="dest" maxlength="120" placeholder="Nome de quem vai receber">
-    <label>Mensagem (opcional)</label><textarea id="msg" rows="3" maxlength="300" placeholder="Ex.: Feliz Natal! Mereces um tempo só para ti. 💚"></textarea>
+    <label>Mensagem (opcional)</label><textarea id="msg" rows="3" maxlength="300" placeholder="Ex.: Mereces um tempo só para ti. 💚"></textarea>
     <div id="resumo" class="muted" style="margin-top:12px"></div>
     <button class="btn" id="bPedir">🎁 Reservar o meu voucher</button>
     <p class="muted" id="erro" style="color:#b3262e;margin-top:8px"></p>
@@ -72,20 +72,25 @@ html{background:#0a1f17}body{background:radial-gradient(1200px 500px at 50% -100
 </div>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getFirestore, collection, addDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { FIREBASE_CFG, TENANT, MBWAY, WA, PACOTES, TERAPIAS, descreve, esc, CSS_BASE } from './voucher-dados.js?v=2026-11-27-5';
+import { getFirestore, collection, addDoc, serverTimestamp, doc, getDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { FIREBASE_CFG, TENANT, MBWAY, WA, CFG, PACOTES, TERAPIAS, terapiasAtivas, carregaConfig, descreve, esc, CSS_BASE } from './voucher-dados.js?v=2026-12-07-1';
 document.getElementById('cssb').textContent = CSS_BASE;
 const db = getFirestore(initializeApp(FIREBASE_CFG));
 const $ = (i) => document.getElementById(i);
 let pacote = '', terapia = '';
+await carregaConfig(db, getDoc, doc);
+{ const T = CFG.tema;
+  document.title = '🎁 Vouchers de ' + T.nome + ' · Hikari Fafe';
+  $('tSel').textContent = '✦ ' + T.nome + ' · Hikari Fafe ✦'; $('tH1').textContent = T.titulo; $('tP').textContent = T.texto;
+  $('tVale').textContent = 'Vale presente · ' + T.nome; $('tVal').textContent = 'Código único e pessoal · válido ' + (CFG.validade >= 60 ? Math.round(CFG.validade / 30) + ' meses' : CFG.validade + ' dias'); }
 $('pacotes').innerHTML = Object.entries(PACOTES).map(([k, p]) => `<div class="opc" data-p="${k}">${k === 'prenda' ? '<i class="fita">A MAIS OFERECIDA</i>' : ''}<span class="pr">${p.valor} €</span><b>${p.emoji} ${esc(p.nome)}</b><span>${esc(p.texto)}</span></div>`).join('');
-$('terapias').innerHTML = Object.entries(TERAPIAS).map(([k, t]) => `<div class="th" data-t="${k}"><span class="e">${t.emoji}</span><b>${esc(t.nome)}</b></div>`).join('');
-$('vitrine').innerHTML = Object.entries(TERAPIAS).map(([k, t]) => `<div><span class="e">${t.emoji}</span><b>${esc(t.nome)}</b></div>`).join('');
+$('terapias').innerHTML = terapiasAtivas().map(([k, t]) => `<div class="th" data-t="${k}"><span class="e">${t.emoji}</span><b>${esc(t.nome)}</b>${t.modo ? `<small style="display:block;font-size:.72rem;color:#6b7a73">${esc(t.modo)}</small>` : ''}</div>`).join('');
+$('vitrine').innerHTML = terapiasAtivas().map(([k, t]) => `<div><span class="e">${t.emoji}</span><b>${esc(t.nome)}</b>${t.modo ? `<span>${esc(t.modo)}</span>` : ''}</div>`).join('');
 function atualiza() {
   document.querySelectorAll('.opc').forEach((e) => e.classList.toggle('on', e.dataset.p === pacote));
   document.querySelectorAll('.th').forEach((e) => e.classList.toggle('on', e.dataset.t === terapia));
   $('terapiasBox').classList.toggle('hidden', !(pacote === 'unica' || pacote === 'pack3'));
-  $('tdesc').classList.toggle('hidden', !terapia); if (terapia) $('tdesc').textContent = TERAPIAS[terapia].desc;
+  $('tdesc').classList.toggle('hidden', !terapia); if (terapia) $('tdesc').textContent = TERAPIAS[terapia].desc + (TERAPIAS[terapia].modo ? ' · ' + TERAPIAS[terapia].modo + '.' : '');
   const pronto = pacote === 'prenda' || (pacote && terapia);
   $('c2').classList.toggle('hidden', !pronto);
   if (pronto) $('resumo').innerHTML = `<b>${esc(descreve(pacote, terapia))}</b> · <b>${PACOTES[pacote].valor} €</b>`;
@@ -101,10 +106,10 @@ $('bPedir').onclick = async () => {
     const dados = { nome, contacto, destinatario: dest, mensagem: msg, pacote, terapia: pacote === 'prenda' ? '' : terapia, valor: PACOTES[pacote].valor, estado: 'pendente', criadoEm: serverTimestamp() };
     const r = await addDoc(collection(db, 'tenants', TENANT, 'voucherPedidos'), dados);
     const ref = r.id.slice(0, 6).toUpperCase();
-    const txt = `Olá! Quero oferecer um voucher de Natal: ${descreve(pacote, terapia)} (${dados.valor} €), para ${dest}. Referência ${ref}. Vou enviar já o comprovativo do MB WAY.`;
+    const txt = `Olá! Quero oferecer um voucher de ${CFG.tema.nome}: ${descreve(pacote, terapia)} (${dados.valor} €), para ${dest}. Referência ${ref}. Vou enviar já o comprovativo do MB WAY.`;
     $('c1').classList.add('hidden'); $('c2').classList.add('hidden');
     $('c3').classList.remove('hidden');
-    $('c3').innerHTML = `<div class="g">🎄</div><h2 style="font-family:Georgia,serif;margin:6px 0">Pedido reservado!</h2>
+    $('c3').innerHTML = `<div class="g">${esc(CFG.tema.emoji)}</div><h2 style="font-family:Georgia,serif;margin:6px 0">Pedido reservado!</h2>
       <p class="muted" style="margin-bottom:12px">Falta só o pagamento. É rápido:</p>
       <div style="text-align:left;background:#f6f1e1;border-radius:14px;padding:14px;margin-bottom:6px">
       <p><b>1.</b> Paga <b>${dados.valor} €</b> por <b>MB WAY</b> para <b>${MBWAY}</b>.</p>
