@@ -1,0 +1,16 @@
+{
+  "id": "/reiki-biblioteca.html",
+  "name": "Escola de Reiki · Hikari Fafe",
+  "short_name": "Escola de Reiki",
+  "description": "A tua sala de estudo e templo de paz.",
+  "start_url": "/reiki-biblioteca.html?app=1",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#faf6ef",
+  "theme_color": "#8a5518",
+  "icons": [
+    { "src": "/sala-icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/sala-icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/sala-icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

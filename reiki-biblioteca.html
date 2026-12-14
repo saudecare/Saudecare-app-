@@ -177,7 +177,7 @@
 import { cartaoMusicaHtml, TENANT_MUSICA } from './musica-escola.js';
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { mesclarPratica, praticaId } from "./reiki-pratica.js";
-import { prepararApp, jaInstalada } from "./sala-app.js";
+import { prepararApp, jaInstalada, dentroDeOutraApp, ehIOS } from "./sala-app.js";
 import { SIMBOLOS } from "./reiki-simbolos.js";
 import { corpoMensagem, escolherFoto, escolherAvatar } from "./reiki-midia-chat.js";
 import { getFirestore, doc, getDoc, collection, getDocs, addDoc, setDoc,
@@ -304,6 +304,10 @@ function limparEscutas(){ desligar.forEach(f => { try{ f(); }catch(e){} }); desl
 
 async function arrancar(){
   const p = new URLSearchParams(location.search);
+  /* App instalada: abre sem código no link; usa o último acesso guardado neste telemóvel */
+  if (!p.get('t') || !p.get('c')){
+    try { const g = JSON.parse(localStorage.getItem('sala_ultimo') || 'null'); if (g && g.t && g.c && !p.get('preview')){ p.set('t', g.t); p.set('c', g.c); } } catch(e){}
+  }
   const tenant = p.get('t');
   const PREV = p.get('preview') === '1';
   const codigo = PREV ? 'PREVIEW' : (p.get('c') || '').trim().toUpperCase();
@@ -330,6 +334,7 @@ async function arrancar(){
     return;
   }
 
+  if (!PREV){ try { localStorage.setItem('sala_ultimo', JSON.stringify({ t: tenant, c: codigo })); } catch(e){} }
   const concluido = aluno.nivel || null;
   const proxN = concluido ? NIVEIS[NIVEIS.indexOf(String(concluido)) + 1] : null;
   const fechado = !!(proxN && aluno.proximoLiberto === false);
@@ -1056,7 +1061,19 @@ function verInicio(){
     + '<p style="font-style:italic;margin-top:6px;">Respira. Este é o teu templo de estudo e de paz.</p></div></div>';
 
   if (!jaInstalada()){
-    h += '<button class="abrir" style="width:100%;margin:0 0 10px;padding:13px;font-size:1rem;font-weight:700;" onclick="__instalarApp()">📲 Instalar a app do aluno</button>';
+    const outra = dentroDeOutraApp(), ios = ehIOS();
+    const passos = outra
+      ? ['Toca nos <b>3 pontinhos ⋮</b> (em cima, à direita).', 'Escolhe <b>«Abrir no ' + (ios ? 'Safari' : 'Chrome') + '»</b>.', 'Lá, carrega no botão <b>Instalar</b> que aparece aqui.']
+      : ios
+        ? ['Toca no botão <b>Partilhar</b> (o quadrado com a seta ⬆️, em baixo).', 'Desce e escolhe <b>«Adicionar ao ecrã principal»</b>.', 'Toca em <b>Adicionar</b>. Pronto! 🌿']
+        : ['Toca no botão <b>📲 Instalar agora</b> aqui em baixo.', 'Se não aparecer nada: toca nos <b>3 pontinhos ⋮</b> do Chrome, em cima.', 'Escolhe <b>«Instalar app»</b> ou <b>«Adicionar ao ecrã principal»</b>.'];
+    h += '<div class="cartao" style="border:2px solid var(--bronze,#8a5518);background:#fff8ea;">'
+      + '<b style="font-size:1.05rem;">📲 Instala a app da Escola de Reiki</b>'
+      + '<p style="margin:4px 0 8px;font-size:.88rem;color:var(--suave);">Fica com um ícone no ecrã do telemóvel e entras sempre direto, sem procurar o link.</p>'
+      + (outra ? '<p style="margin:0 0 8px;font-size:.88rem;"><b>⚠️ Estás a abrir dentro do WhatsApp ou do Facebook.</b> Daqui não dá para instalar.</p>' : '')
+      + '<ol style="margin:0 0 10px 18px;padding:0;font-size:.92rem;line-height:1.6;">' + passos.map(x => '<li>' + x + '</li>').join('') + '</ol>'
+      + (ios || outra ? '' : '<button class="abrir" style="width:100%;margin:0;padding:13px;font-size:1rem;font-weight:700;" onclick="__instalarApp()">📲 Instalar agora</button>')
+      + '</div>';
   }
   if (C.pratica && emEstudo){
     const hrefP = urlP('reiki-percurso.html', '&m=' + encodeURIComponent(praticaId(emEstudo)));
