@@ -128,7 +128,8 @@ export function midiaHtml(url, tipo){
   const abrir = '<p class="nota" style="margin-top:6px;"><a href="' + esc(url) + '" target="_blank" rel="noopener">Abrir noutra janela</a> se não carregar aqui.</p>';
   if (MIDIA_DIRETA.test(url)){
     return tipo === 'audio'
-      ? '<audio controls preload="none" src="' + esc(url) + '" style="width:100%;margin-top:8px;"></audio>' + abrir
+      ? '<audio controls preload="none" data-off="' + esc(url) + '" src="' + esc(url) + '" style="width:100%;margin-top:8px;"></audio>'
+        + '<button class="leve" data-offbtn="' + esc(url) + '" style="margin-top:6px;" onclick="__guardarOffline(this)">⬇️ Guardar para ouvir sem internet</button>' + abrir
       : '<video controls playsinline preload="metadata" src="' + esc(url) + '" style="width:100%;margin-top:8px;border-radius:10px;background:#000;"></video>' + abrir;
   }
   const emb = urlEmbed(url);
@@ -138,4 +139,43 @@ export function midiaHtml(url, tipo){
   }
   return '<div style="position:relative;padding-top:56.25%;margin-top:8px;"><iframe src="' + esc(emb)
     + '" allow="autoplay; fullscreen" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:10px;background:#000;"></iframe></div>' + abrir;
+}
+
+
+/* ---- Ouvir sem internet: guarda o ficheiro de áudio no telemóvel (só ficheiros diretos, ex.: .mp3) ---- */
+const CACHE_AUDIO = 'sala-audio-v1';
+async function guardado(url){
+  try { return await (await caches.open(CACHE_AUDIO)).match(url); } catch(e){ return null; }
+}
+async function prepararOffline(raiz){
+  if (typeof caches === 'undefined') return;
+  for (const au of (raiz || document).querySelectorAll('audio[data-off]:not([data-ok])')){
+    au.setAttribute('data-ok', '1');
+    const url = au.getAttribute('data-off');
+    const r = await guardado(url);
+    const b = document.querySelector('button[data-offbtn="' + CSS.escape(url) + '"]');
+    if (r){
+      try { au.src = URL.createObjectURL(await r.blob()); } catch(e){}
+      if (b){ b.textContent = '✅ Guardado: ouves sem internet'; b.disabled = true; }
+    }
+  }
+}
+window.__guardarOffline = async function(btn){
+  const url = btn.getAttribute('data-offbtn');
+  if (typeof caches === 'undefined'){ alert('Este telemóvel não permite guardar. Instala a app e tenta de novo.'); return; }
+  btn.disabled = true; btn.textContent = '⏳ A guardar…';
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('http ' + res.status);
+    await (await caches.open(CACHE_AUDIO)).put(url, res.clone());
+    const au = document.querySelector('audio[data-off="' + CSS.escape(url) + '"]');
+    if (au){ const t = au.currentTime; au.src = URL.createObjectURL(await res.blob()); au.currentTime = t; }
+    btn.textContent = '✅ Guardado: ouves sem internet';
+  } catch(e){
+    btn.disabled = false; btn.textContent = '⬇️ Tentar guardar outra vez';
+    alert('Não consegui guardar. Confirma que tens internet agora e tenta de novo.');
+  }
+};
+if (typeof document !== 'undefined' && typeof MutationObserver !== 'undefined'){
+  new MutationObserver(() => prepararOffline()).observe(document.documentElement, { childList: true, subtree: true });
 }
