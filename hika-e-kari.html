@@ -1209,7 +1209,7 @@ const ESC=(()=>{
     mk('✍️','Escrever no papel','Caderno e folha',()=>papel());
     mk('📝','Preparar teste','Revisão antes do teste',()=>testes());
     mk('🔤','Alfabeto e números','Letra escolar e letra de máquina',()=>alfa());
-    mk('🌍','Descobrir','Corpo, natureza e segurança');
+    mk('🌍','Descobrir','Estudo do Meio, o ano todo',()=>descobrir());
     mk('💛','Sentir','Medos, confiança e gentileza');
     c.append(g,btn('Painel para os pais',panel,'alt'));
     show('escola');S.screen='menu';
@@ -1255,12 +1255,12 @@ const ESC=(()=>{
     return items.length?items:['i']}
   const MUN=['Conhecer-nos','Respeitar os outros','A diferentes lugares','Cuidar de nós','Descobrir o mundo','Usar bem a tecnologia'];
   function livro(){const d=ld(),c=card();c.replaceChildren(head('Onde vai o livro?',home));
-    c.append(el('p','note','📕 VAMOS aprender Português: toca na última lição que a turma já deu. O ditado usa só o que já foi dado.'));
+    c.append(el('p','note','📕 VAMOS aprender Português: toca na última lição que a turma já deu, mesmo que vá mais à frente. O ditado usa só o que já foi dado.'));
     const box=el('div','lics');LIC.forEach((l,i)=>{const r=el('button','lic'+(i<(d.li||0)?' on':''));r.type='button';r.style.borderLeft='6px solid '+UCOL[l[2]];r.append(el('span','',l[0]),el('small','','p. '+l[1]));r.onclick=()=>{d.li=(d.li===i+1?i:i+1);sv(d);const y=box.scrollTop;livro();card().querySelector('.lics').scrollTop=y};box.append(r)});c.append(box);
     const ac=btn((d.ac?'✅ ':'⬜ ')+'Já deu acentos (á é í ó ú â ê ô)',()=>{d.ac=!d.ac;sv(d);livro()},'alt');ac.style.margin='6px 0';c.append(ac);
     c.append(btn('Treinar ditado com estas lições',()=>{if(!(d.li>0)){d.li=1;sv(d)}dictStart(0)}));
     c.append(el('p','note','📘 VAMOS aprender Matemática: em que unidade vão?'));
-    const mu=el('div','egrid');MUN.forEach((n,i)=>{const b=el('button','etile');b.type='button';b.style.borderLeft='6px solid '+UCOL[i+1];b.style.opacity=(d.mu||1)===i+1?1:.55;b.append(el('b','','Unidade '+(i+1)),el('small','',n));b.onclick=()=>{d.mu=i+1;sv(d);livro()};mu.append(b)});c.append(mu,btn('Treinar Contar com esta unidade',()=>mathStart()))}
+    const mu=el('div','egrid');MUN.forEach((n,i)=>{const b=el('button','etile');b.type='button';b.style.borderLeft='6px solid '+UCOL[i+1];b.style.opacity=(d.mu||1)===i+1?1:.55;b.append(el('b','','Unidade '+(i+1)),el('small','',n));b.onclick=()=>{d.mu=i+1;sv(d);livro()};mu.append(b)});c.append(mu,btn('Treinar Contar com esta unidade',()=>mathStart()),btn('📐 Formas, euros e horas',()=>quiz(FORMAS[2],FORMAS[3],6),'alt'))}
   /* ----- Ditado ----- */
   let D=null;
   function dictStart(lv,test){const sentL=0;const d=ld();if(lv===undefined)lv=d.lb?0:Math.min(d.dl,4);if(lv===0){d.li=d.li||1;d.lb=1;sv(d)}d.pass=d.pass||{};D={lv,q:lv===0?(test?[...new Set([...livroItems(d),...livroItems(d),...livroItems(d)])].slice(0,8):livroItems(d)):shuf(WORDS[lv]).slice(0,5),i:0,ok:0,first:true,retry:test?['x']:[],model:test?false:!(d.pass[lv]>0),test:!!test,wk:[]};dictShow()}
@@ -1351,7 +1351,7 @@ const ESC=(()=>{
     if(!o){const set=new Set([a]);while(set.size<3){const v=a+[-2,-1,1,2,10,-10][rnd(0,5)];if(v>=0)set.add(v)}o=shuf([...set])}
     return{q,a,vis,type:t,o,str}}
   function mathStart(u,test){const d=ld();u=u||d.mu||1;M={u,i:0,ok:0,n:test?10:6,test:!!test,wk:{}};mathShow()}
-  function mathPick(){const c=card();c.replaceChildren(head('Contar',home));c.append(el('p','note','Escolhe a unidade do livro:'));MUN.forEach((n,i)=>{const b=btn('Unidade '+(i+1)+' · '+n,()=>mathStart(i+1),'alt');b.style.margin='4px 0';c.append(b)})}
+  function mathPick(){const c=card();c.replaceChildren(head('Contar',home));c.append(el('p','note','Escolhe a unidade do livro:'));MUN.forEach((n,i)=>{const b=btn('Unidade '+(i+1)+' · '+n,()=>mathStart(i+1),'alt');b.style.margin='4px 0';c.append(b)});c.append(btn('📐 Formas, euros e horas',()=>quiz(FORMAS[2],FORMAS[3],6)))}
   function mathShow(){
     const c=card();if(M.i>=M.n){mathEnd();return}
     const q=qGen(M.test?rnd(1,M.u):M.u);M.cur=q.type;c.replaceChildren(head((M.test?'Teste · U1–U'+M.u:'Contar · U'+M.u)+' · '+(M.i+1)+'/'+M.n,home));
@@ -1416,9 +1416,153 @@ const ESC=(()=>{
       const tick=t=>{if(!alive||!document.body.contains(S0.cv))return;const dt=Math.min(.05,(t-last)/1000);last=t;spawn-=dt;if(spawn<=0&&drops.length<40){drops.push({x:30+Math.random()*240,y:-10,v:70+Math.random()*50,hit:false});spawn=.7}cx.clearRect(0,0,300,360);for(const d of drops){if(d.hit)continue;d.y+=d.v*dt;cx.fillStyle='rgba(255,230,140,.95)';cx.beginPath();cx.arc(d.x,d.y,14,0,7);cx.fill();cx.fillStyle='rgba(255,255,255,.5)';cx.beginPath();cx.arc(d.x-4,d.y-4,4,0,7);cx.fill()}requestAnimationFrame(tick)};
       S0.bar.textContent='Toca nas gotas de luz!';S0.G.say('Toca nas gotas de luz! Depois respira fundo e sente a chuva a cair.');requestAnimationFrame(tick);return}
   }
+  /* ----- Descobrir: Estudo do Meio do 1.º ano (Aprendizagens Essenciais), ano todo ----- */
+  const MEIO=[
+  ['eu','🧒','Eu e a minha história',[
+   ['O dia em que nasceste chama-se…','🎂 Data de nascimento','🏠 Morada','📞 Telefone'],
+   ['O que aconteceu antes de agora já é…','⏪ Passado','⏩ Futuro','⏺️ Presente'],
+   ['O que vem primeiro na tua vida?','👶 Ser bebé','🎒 Andar na escola','🚗 Conduzir'],
+   ['O lugar onde vives é a tua…','🏠 Morada','🎂 Idade','👕 Roupa'],
+   ['O dia que vem depois de hoje é…','🌅 Amanhã','🌙 Ontem','📆 O ano passado'],
+   ['Para veres como cresceste, podes usar…','🖼️ Fotografias antigas','🥄 Uma colher','🧦 Uma meia'],
+   ['O que festejas uma vez por ano, no teu dia?','🎉 Aniversário','🛁 Banho','🍽️ Jantar']]],
+  ['fam','👨‍👩‍👧','Família e profissões',[
+   ['O pai do teu pai é o teu…','👴 Avô','👦 Irmão','👨 Tio'],
+   ['A irmã da tua mãe é a tua…','👩 Tia','👵 Avó','👧 Prima'],
+   ['O filho do teu tio é o teu…','🧒 Primo','👨 Pai','👴 Avô'],
+   ['Quem apaga os fogos?','🧑‍🚒 Bombeiro','🧑‍🍳 Cozinheiro','🧑‍🌾 Agricultor'],
+   ['Quem cuida de quem está doente?','🧑‍⚕️ Médico ou enfermeiro','🧑‍✈️ Piloto','🧑‍🎨 Pintor'],
+   ['Quem cultiva os alimentos no campo?','🧑‍🌾 Agricultor','👮 Polícia','🧑‍🔧 Mecânico'],
+   ['Quem faz o pão?','🧑‍🍳 Padeiro','🧑‍🚒 Bombeiro','🧑‍🏫 Professor'],
+   ['Quem te ensina na escola?','🧑‍🏫 Professor','📮 Carteiro','🧑‍🚀 Astronauta']]],
+  ['corpo','👶','O corpo e as idades',[
+   ['Com que órgãos vês?','👀 Olhos','👂 Orelhas','👃 Nariz'],
+   ['Com que parte do corpo cheiras?','👃 Nariz','✋ Mãos','👀 Olhos'],
+   ['Com que ouves os pássaros?','👂 Ouvidos','👅 Língua','🦶 Pés'],
+   ['Com que sentes o sabor?','👅 Língua','👂 Ouvidos','🦵 Joelho'],
+   ['Qual é a ordem certa?','👶 Bebé, criança, adulto','🧓 Idoso, bebé, adulto','🧑 Adulto, bebé, criança'],
+   ['Quando cresces, os dentes de leite…','🦷 Caem e nascem outros','🌱 Viram flores','🧊 Derretem'],
+   ['O que muda quando cresces?','📏 A altura','🎂 O dia em que nasceste','🔤 O teu primeiro nome'],
+   ['Onde dobra o teu braço?','💪 No cotovelo','🦵 No joelho','👣 No tornozelo']]],
+  ['saude','🥦','Saúde e higiene',[
+   ['Antes de comer deves…','🧼 Lavar as mãos','📺 Ver televisão','👟 Calçar botas'],
+   ['Qual é a melhor bebida para a sede?','💧 Água','🥤 Refrigerante','☕ Café'],
+   ['Qual é o lanche mais saudável?','🍎 Fruta','🍬 Rebuçados','🍟 Batatas fritas'],
+   ['Quantas vezes ao dia deves lavar os dentes, pelo menos?','🪥 Duas','🚫 Nenhuma','📅 Uma por semana'],
+   ['Para o corpo descansar, precisas de…','😴 Dormir bem','📱 Ecrã até tarde','🍭 Muitos doces'],
+   ['Quando espirras, tapa a boca com…','💪 O braço','🚫 Nada','📚 O livro de um amigo'],
+   ['Brincar e correr ao ar livre…','🏃 Faz bem à saúde','🤒 Faz sempre mal','🧱 Não serve para nada'],
+   ['Quando estás triste, ajuda…','💛 Contar a um adulto de confiança','🤐 Guardar sempre só para ti','😠 Bater em alguém']]],
+  ['seg','🚦','Segurança e 112',[
+   ['Qual é o número de emergência?','📞 112','🔢 123','0️⃣ 100'],
+   ['Na passadeira, antes de atravessar…','👀 Paras e olhas para os dois lados','🏃 Corres sem olhar','🙈 Fechas os olhos'],
+   ['Com o semáforo dos peões vermelho…','✋ Esperas','🚶 Atravessas','💃 Danças na estrada'],
+   ['No carro deves usar…','💺 Cadeirinha e cinto','🎩 Um chapéu','🚫 Nada'],
+   ['Fósforos e isqueiros são para…','🧑 Só os adultos','🧒 Brincar','🧸 Os bonecos'],
+   ['Se um desconhecido te chamar para ir com ele…','🙅 Dizes não e procuras um adulto','🚗 Vais logo','🤫 Guardas segredo'],
+   ['Remédios encontrados em casa…','🚫 Não se tocam sem um adulto','🍬 Comem-se como rebuçados','🧪 Misturam-se'],
+   ['Ao ligar para o 112 deves dizer…','📍 Onde estás e o que aconteceu','🎵 Uma canção','🍕 O que almoçaste']]],
+  ['vivos','🐝','Seres vivos',[
+   ['Qual é um ser vivo?','🌳 Árvore','🪨 Pedra','🪑 Cadeira'],
+   ['Qual não é um ser vivo?','🧸 Urso de peluche','🐶 Cão','🌷 Flor'],
+   ['O que precisa uma planta para viver?','☀️ Água, luz e ar','🍫 Chocolate','📺 Televisão'],
+   ['Que parte da planta está na terra?','🌱 Raiz','🌸 Flor','🍃 Folha'],
+   ['Qual destes animais tem penas?','🐔 Galinha','🐟 Peixe','🐸 Rã'],
+   ['Onde vive o peixe?','🌊 Na água','🌳 No ninho','🏜️ Na areia seca'],
+   ['Um animal de estimação precisa de…','🥣 Comida, água e carinho','🎮 Jogos','👟 Sapatos'],
+   ['Os seres vivos…','🌱 Nascem e crescem','🧱 Nunca mudam','🔌 Ligam-se à tomada']]],
+  ['tempo','🌦️','Sol, tempo e estações',[
+   ['O que nos dá luz e calor?','☀️ Sol','🌙 Lua','🕯️ Uma nuvem'],
+   ['Num dia de chuva usas…','☂️ Guarda-chuva','🕶️ Óculos de sol','🩴 Chinelos'],
+   ['Num dia de muito sol deves…','🧢 Usar chapéu e protetor','🧣 Vestir cachecol','👀 Olhar para o Sol'],
+   ['Em que estação caem muitas folhas?','🍂 Outono','🌸 Primavera','🏖️ Verão'],
+   ['Qual é a estação mais fria?','❄️ Inverno','🏖️ Verão','🌸 Primavera'],
+   ['Em que estação nascem muitas flores?','🌸 Primavera','❄️ Inverno','🍂 Outono'],
+   ['Quantas são as estações do ano?','4️⃣ Quatro','2️⃣ Duas','7️⃣ Sete'],
+   ['Sem o Sol, as plantas…','🥀 Não conseguem viver','🌻 Crescem melhor','🍎 Dão mais fruta']]],
+  ['terra','🌍','A Terra, mapas e lugares',[
+   ['No globo há mais…','🌊 Oceano','🏔️ Terra','🏙️ Cidades'],
+   ['No globo, o azul mostra…','🌊 A água','🌳 As florestas','🛣️ As estradas'],
+   ['Um desenho de um lugar visto de cima é…','🗺️ Um mapa ou planta','📖 Um conto','🎵 Uma música'],
+   ['O caminho de casa até à escola é um…','🚶 Itinerário','🎂 Aniversário','🍲 Cozinhado'],
+   ['A forma da Terra parece…','⚽ Uma bola','📦 Uma caixa','🔺 Um triângulo'],
+   ['Qual destes é um elemento natural?','🏞️ Rio','🏢 Prédio','🚦 Semáforo'],
+   ['Qual foi feito por pessoas?','🌉 Ponte','⛰️ Montanha','🌳 Árvore'],
+   ['Onde se vai buscar um livro emprestado?','📚 Biblioteca','🏥 Hospital','⛽ Posto de combustível']]],
+  ['pais','🇵🇹','Portugal e símbolos',[
+   ['Como se chama o nosso país?','🇵🇹 Portugal','🇪🇸 Espanha','🇫🇷 França'],
+   ['Quais são as cores principais da bandeira?','🟩🟥 Verde e vermelho','🟦⬜ Azul e branco','🟨⬛ Amarelo e preto'],
+   ['Como se chama o nosso hino?','🎺 A Portuguesa','🎂 Parabéns a Você','🎄 Noite Feliz'],
+   ['Qual é a capital de Portugal?','🏛️ Lisboa','🌉 Porto','🏰 Guimarães'],
+   ['Quem nasce em Portugal é, em regra…','🇵🇹 Português ou portuguesa','🇪🇸 Espanhol','🇮🇹 Italiano'],
+   ['Os símbolos do país são a bandeira e…','🎵 O hino','⚽ Uma bola','🍕 Uma pizza']]],
+  ['mat','🧱','Materiais e objetos',[
+   ['De que é feita uma janela para se ver através?','🪟 Vidro','🪵 Madeira','🧱 Tijolo'],
+   ['Qual destes materiais é mole?','🧶 Lã','🪨 Pedra','🔩 Ferro'],
+   ['Qual vem das árvores?','🪵 Madeira','🥛 Vidro','🔩 Metal'],
+   ['Qual flutua na água?','🍾 Uma rolha','🪨 Uma pedra','🔑 Uma chave'],
+   ['Para cortar papel usas…','✂️ Tesoura','🥄 Colher','🧽 Esponja'],
+   ['O vidro pode…','💥 Partir-se','🌱 Crescer','🗣️ Falar'],
+   ['A capa da chuva deve ser…','💧 Impermeável','🧻 De papel','🧽 De esponja'],
+   ['Tesoura na mão, deves…','🚶 Andar sem correr','🏃 Correr','🤹 Atirar ao ar']]],
+  ['tec','💡','Tecnologia no dia a dia',[
+   ['O que dá luz à noite em casa?','💡 Lâmpada','🥄 Colher','🧸 Peluche'],
+   ['O que conserva os alimentos frios?','🧊 Frigorífico','📺 Televisão','🧹 Vassoura'],
+   ['A água chega à torneira por…','🚰 Canos','📡 Antenas','🪢 Cordas'],
+   ['Com as mãos molhadas, nas tomadas…','🚫 Não se mexe','👉 Mete-se o dedo','💦 Deita-se água'],
+   ['Para falar com alguém que está longe usas…','📱 Telefone','🪥 Escova','🥣 Tigela'],
+   ['O pão feito de farinha é uma…','🍞 Transformação feita por pessoas','🌧️ Coisa que cai do céu','🌱 Planta'],
+   ['Os satélites estão…','🛰️ No espaço','🌊 No fundo do mar','🛏️ Debaixo da cama']]],
+  ['amb','♻️','Ambiente e respeito',[
+   ['Onde se põe o papel para reciclar?','🟦 Ecoponto azul','🟩 Ecoponto verde','🟨 Ecoponto amarelo'],
+   ['Onde se põem as garrafas de vidro?','🟩 Ecoponto verde','🟦 Ecoponto azul','🟨 Ecoponto amarelo'],
+   ['Onde se põem as embalagens de plástico?','🟨 Ecoponto amarelo','🟦 Ecoponto azul','🟩 Ecoponto verde'],
+   ['Enquanto lavas os dentes, a torneira fica…','🚱 Fechada','🚿 Aberta','🌊 A transbordar'],
+   ['Ao sair do quarto, a luz…','🔌 Apaga-se','💡 Fica ligada','🔨 Parte-se'],
+   ['O lixo na rua deve ir para…','🗑️ O caixote','🌳 O jardim','🌊 O rio'],
+   ['Se um colega está sozinho no recreio…','🤝 Convidas para brincar','🙄 Fazes troça','🏃 Foges']]]];
+  const FORMAS=['ex','📐','Formas, euros e horas',[
+   ['Qual é o triângulo?','🔺','🟦','🔴'],
+   ['Qual é o círculo?','🔴','🟥','🔺'],
+   ['Quantos lados tem um quadrado?','4️⃣','3️⃣','5️⃣'],
+   ['Quantos lados tem um triângulo?','3️⃣','4️⃣','2️⃣'],
+   ['Uma bola tem a forma de uma…','⚽ Esfera','🎲 Cubo','🥫 Cilindro'],
+   ['Um dado tem a forma de um…','🎲 Cubo','⚽ Esfera','🍦 Cone'],
+   ['1 euro mais 1 euro são…','2 euros','1 euro','3 euros'],
+   ['2 euros mais 1 euro são…','3 euros','2 euros','4 euros'],
+   ['O relógio de ponteiros serve para ver…','🕐 As horas','⚖️ O peso','📏 O comprimento'],
+   ['Para medir o comprimento usas…','📏 Uma régua','🕐 Um relógio','🪙 Uma moeda'],
+   ['Quantos dias tem uma semana?','7️⃣','5️⃣','🔟'],
+   ['O que demora mais?','📅 Um ano','🕐 Uma hora','🌞 Um dia']]];
+  const semIc=s=>s.replace(/^[^A-Za-zÀ-ÿ0-9]+\s/,'');
+  let Q=null;
+  function descobrir(){const d=ld(),c=card();d.meio=d.meio||{};c.replaceChildren(head('Descobrir',home));
+    c.append(el('p','note','🌍 Estudo do Meio, o ano todo. Toca no tema em que a turma vai, mesmo que seja mais à frente. Nenhum está fechado.'));
+    const g=el('div','egrid');MEIO.forEach(t=>{const b=el('button','etile');b.type='button';const best=d.meio[t[0]];b.append(el('span','ic',t[1]),el('b','',t[2]),el('small','',best?'⭐'.repeat(best)+' já treinado':'Por descobrir'));b.onclick=()=>{try{audio()}catch(_){}quiz(t[2],t[3],6,t[0])};g.append(b)});c.append(g,btn('📝 Preparar teste de Estudo do Meio',meioTeste,'alt'))}
+  function meioTeste(){const d=ld(),c=card();d.msel=d.msel||[];c.replaceChildren(head('Teste · Estudo do Meio',descobrir));
+    c.append(el('p','note','Marca os temas que a turma já deu. Depois toca em começar. São 10 perguntas.'));
+    MEIO.forEach(t=>{const on=d.msel.includes(t[0]);const b=btn((on?'✅ ':'⬜ ')+t[1]+' '+t[2],()=>{const d2=ld();d2.msel=d2.msel||[];d2.msel=on?d2.msel.filter(x=>x!==t[0]):d2.msel.concat(t[0]);sv(d2);meioTeste()},'alt');b.style.cssText='display:block;width:100%;margin:5px 0;text-align:left';c.append(b)});
+    c.append(btn('▶️ Começar o teste',()=>{const s=MEIO.filter(t=>(ld().msel||[]).includes(t[0]));if(!s.length){say2('Marca primeiro um tema.');c.append(el('p','efb soft','Marca primeiro pelo menos um tema.'));return}quiz('Teste',s.flatMap(t=>t[3].map(q=>q.concat(t[2]))),10,null,true)}))}
+  function quiz(title,bank,n,key,test){Q={title,bank,key,test:!!test,n:Math.min(n,bank.length),i:0,ok:0,wk:[]};Q.q=shuf(bank).slice(0,Q.n);quizShow()}
+  function quizShow(){const c=card();const back=Q.title===FORMAS[2]?mathPick:descobrir;if(Q.i>=Q.n){quizEnd(back);return}
+    const [q,a,x,y,tema]=Q.q[Q.i];c.replaceChildren(head((Q.test?'Teste':Q.title)+' · '+(Q.i+1)+'/'+Q.n,back));
+    const h=el('h3','',q);h.style.cssText='text-align:center;font-size:21px';c.append(h,btn('🔊 Ouvir',()=>say2(q),'alt sm'));
+    const o=el('div',''),fb=el('p','efb');
+    shuf([a,x,y]).forEach(v=>{const b=btn(v,()=>{const d=ld();o.querySelectorAll('button').forEach(z=>z.disabled=true);d.n.c2=(d.n.c2||0)+1;
+      if(v===a){Q.ok++;d.luz++;b.style.outline='4px solid #8ff0b0';fb.textContent=['Muito bem!','Isso mesmo!','Certinho!'][rnd(0,2)];fb.className='efb good'}
+      else{Q.wk.push(tema||Q.title);fb.textContent='Quase! A resposta certa é: '+semIc(a)+'.';fb.className='efb soft'}
+      sv(d);say2(fb.textContent);const ft=el('div','efoot');ft.append(fb,btn('Continuar',()=>{Q.i++;quizShow()}));c.append(ft)},'alt');b.style.cssText='display:block;width:100%;margin:8px 0;font-size:19px;padding:14px';o.append(b)});
+    c.append(o);setTimeout(()=>say2(q),200)}
+  function quizEnd(back){const d=ld(),c=card();const r=Q.ok/Q.n;const st=r>=.99?3:r>=.6?2:1;c.replaceChildren(head(Q.title,back));
+    d.meio=d.meio||{};if(Q.key)d.meio[Q.key]=Math.max(d.meio[Q.key]||0,st);
+    const wk=[...new Set(Q.wk)];if(Q.test){d.tests=(d.tests||[]).slice(-9);d.tests.push({s:'Estudo do Meio',u:0,ok:Q.ok,n:Q.n,wk,t:new Date().toLocaleDateString('pt-PT')})}sv(d);
+    c.append(el('h2','',st>1?'Que luz tão bonita! ✨':'Bom trabalho! 🌟'),el('p','',`Acertaste ${Q.ok} de ${Q.n}. ${'⭐'.repeat(st)}`));
+    if(Q.test)c.append(el('p','note',wk.length?'Para rever: '+wk.join(' · ')+'.':'Não falhaste nenhuma! 🎉'));
+    const w=el('div','erow');w.append(btn('Jogar outra vez',()=>quiz(Q.title,Q.bank,Q.n,Q.key,Q.test)),btn('Voltar',back,'alt'));c.append(w);say2(st>1?'Que luz tão bonita!':'Bom trabalho!')}
+
   function testes(){const c=card();c.replaceChildren(head('Preparar teste',home));
     c.append(el('p','note','Treina como se fosse o teste. No fim vês o que rever no livro. Não sei o que a professora vai perguntar: usa a matéria que já foi dada.'));
-    c.append(el('p','note','🔢 Matemática: até que unidade?'));const g=el('div','egrid');MUN.forEach((n,i)=>{const b=el('button','etile');b.type='button';b.style.borderLeft='6px solid '+UCOL[i+1];b.append(el('b','','Até à Unidade '+(i+1)),el('small','',n));b.onclick=()=>mathStart(i+1,true);g.append(b)});c.append(g,btn('✏️ Português: ditado com as lições dadas',()=>{const d=ld();if(!(d.li>0)){d.li=1;sv(d)}dictStart(0,true)},'alt'))}
+    c.append(el('p','note','🔢 Matemática: até que unidade?'));const g=el('div','egrid');MUN.forEach((n,i)=>{const b=el('button','etile');b.type='button';b.style.borderLeft='6px solid '+UCOL[i+1];b.append(el('b','','Até à Unidade '+(i+1)),el('small','',n));b.onclick=()=>mathStart(i+1,true);g.append(b)});c.append(g,btn('✏️ Português: ditado com as lições dadas',()=>{const d=ld();if(!(d.li>0)){d.li=1;sv(d)}dictStart(0,true)},'alt'),btn('🌍 Estudo do Meio',meioTeste,'alt'))}
 
   /* ----- Escrever no papel ----- */
   function papel(){const d=ld(),c=card();c.replaceChildren(head('Escrever no papel',home));
