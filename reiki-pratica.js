@@ -5,9 +5,10 @@
    durante vários dias (21 por defeito), com calendário, plano por semana
    e, se o Mestre os juntar, áudios de meditação guiada.
 
-   Nível 1: entra a seguir ao módulo 5 (Autotratamento e Cho Ku Rei), com
-   espaço para 7 meditações guiadas.
-   Níveis 2, 3A e 3B: desafio de autoaplicação obrigatório, sem áudios.
+   Todos os níveis têm 3 meditações guiadas de autoaplicação, uma por cada
+   semana (7 dias) dos 21 dias. São mais importantes no Nível 1, que entra a
+   seguir ao módulo 5 (Autotratamento e Cho Ku Rei). Níveis 2, 3A e 3B:
+   desafio de autoaplicação obrigatório, com as mesmas 3 meditações.
 
    O Mestre pode editar tudo na app (Conteúdo → Módulos → Prática de
    autoaplicação). O que ele guardar fica em reikiModules/{nivel}-pratica
@@ -17,21 +18,27 @@
 export function praticaId(nivel){ return String(nivel) + '-pratica'; }
 
 const SEMANAS_N1 = [
-  { titulo: 'Semana 1 · Guiada',
-    texto: 'Um áudio por dia, pela ordem: no dia 1 ouves a meditação 1, no dia 2 a meditação 2, e assim até ao dia 7. Deixa-te levar. O objetivo desta semana é criar o hábito e aprender o caminho das mãos.' },
-  { titulo: 'Semana 2 · Meio guiada',
-    texto: 'Escolhe as meditações de que mais gostaste e usa-as em três ou quatro dias. Nos outros dias faz o autotratamento sozinho, começando a ouvir o que as tuas mãos pedem.' },
-  { titulo: 'Semana 3 · Por intuição',
-    texto: 'Faz o autotratamento sem áudio, seguindo a tua intuição: pousa as mãos onde sentires que é preciso e fica o tempo que te parecer certo. Se um dia te sentires perdido, volta a uma das meditações.' }
+  { titulo: 'Semana 1 · Guiada (Meditação 1)',
+    texto: 'Nos 7 primeiros dias, faz o autotratamento com a Meditação guiada 1, todos os dias. Deixa-te levar pela voz. O objetivo desta semana é criar o hábito e aprender o caminho das mãos.' },
+  { titulo: 'Semana 2 · Guiada (Meditação 2)',
+    texto: 'Nos dias 8 a 14, acompanha-te com a Meditação guiada 2. Já conheces o caminho: repara no que as tuas mãos sentem (calor, formigueiro, pulsar) e escreve uma palavra no fim.' },
+  { titulo: 'Semana 3 · Guiada (Meditação 3) e intuição',
+    texto: 'Nos dias 15 a 21, usa a Meditação guiada 3. Quando te sentires preparado, faz também sozinho, seguindo a tua intuição: pousa as mãos onde sentires que é preciso e fica o tempo que te parecer certo.' }
 ];
 
 const SEMANAS_OUTROS = [
-  { titulo: 'Semana 1 · Rotina',
-    texto: 'Escolhe a hora que consegues manter e faz o autotratamento todos os dias, com o que já sabes. Mesmo cinco minutos contam.' },
-  { titulo: 'Semana 2 · Aprofundar',
-    texto: 'Acrescenta o que fores aprendendo nos módulos deste nível. Repara no que muda em ti de um dia para o outro e escreve uma palavra.' },
-  { titulo: 'Semana 3 · Por intuição',
-    texto: 'Faz sem esquemas, seguindo a tua intuição: onde pousar as mãos, quanto tempo ficar, como terminar. A prática passa a ser tua.' }
+  { titulo: 'Semana 1 · Rotina (Meditação 1)',
+    texto: 'Escolhe a hora que consegues manter e faz o autotratamento todos os dias, com o que já sabes. Se quiseres apoio, usa a Meditação guiada 1. Mesmo cinco minutos contam.' },
+  { titulo: 'Semana 2 · Aprofundar (Meditação 2)',
+    texto: 'Acrescenta o que fores aprendendo nos módulos deste nível. A Meditação guiada 2 pode acompanhar-te. Repara no que muda em ti de um dia para o outro e escreve uma palavra.' },
+  { titulo: 'Semana 3 · Por intuição (Meditação 3)',
+    texto: 'Faz sem esquemas, seguindo a tua intuição: onde pousar as mãos, quanto tempo ficar, como terminar. A Meditação guiada 3 está lá se precisares. A prática passa a ser tua.' }
+];
+/* As 3 meditações guiadas de autoaplicação (uma por semana). O Mestre pode trocar os links na app. */
+const MEDITACOES = [
+  { titulo: 'Meditação guiada 1 · Semana 1 (dias 1 a 7)', url: 'https://youtu.be/DDTo7sHgsUY' },
+  { titulo: 'Meditação guiada 2 · Semana 2 (dias 8 a 14)', url: 'https://youtu.be/ACJlmJtdsUg' },
+  { titulo: 'Meditação guiada 3 · Semana 3 (dias 15 a 21)', url: 'https://youtu.be/K0bHBWB0Fh0' }
 ];
 
 const INTRO = {
@@ -41,7 +48,7 @@ const INTRO = {
   '3B': 'Antes de sintonizares outras pessoas, a tua própria prática tem de estar firme. Durante 21 dias, trata-te todos os dias, com a atenção e a presença de quem vai ensinar.'
 };
 
-const NOTA_N1 = 'O mais importante: assim que te sintas preparado, faz por ti e segue a tua intuição. Os áudios são um apoio para o início, não uma muleta. Se falhares um dia, retomas no seguinte, sem recomeçar a contagem.';
+const NOTA_N1 = 'O mais importante: assim que te sintas preparado, faz por ti e segue a tua intuição. As meditações são um apoio, não uma muleta. Se falhares um dia, retomas no seguinte, sem recomeçar a contagem.';
 const NOTA_OUTROS = 'Se falhares um dia, retomas no seguinte, sem recomeçar a contagem. O que conta é a regularidade, não a perfeição.';
 
 export function praticaPadrao(nivel){
@@ -56,7 +63,7 @@ export function praticaPadrao(nivel){
     intro: INTRO[n] || INTRO['2'],
     nota: n1 ? NOTA_N1 : NOTA_OUTROS,
     semanas: (n1 ? SEMANAS_N1 : SEMANAS_OUTROS).map(s => Object.assign({}, s)),
-    audios: n1 ? Array.from({ length: 7 }, (_, i) => ({ titulo: 'Meditação guiada ' + (i + 1), url: '' })) : [],
+    audios: MEDITACOES.map(a => Object.assign({}, a)),
     capa: '', video: ''
   };
 }
@@ -70,7 +77,9 @@ export function mesclarPratica(nivel, d){
   p.depoisDe = Number.isFinite(Number(p.depoisDe)) ? Number(p.depoisDe) : base.depoisDe;
   p.obrigatoria = p.obrigatoria !== false;
   p.publicado = p.publicado !== false;
-  p.audios = (Array.isArray(p.audios) ? p.audios : base.audios)
+  /* se o Mestre ainda não juntou nenhum link próprio, valem as 3 meditações de origem */
+  const guardados = Array.isArray(p.audios) ? p.audios : [];
+  p.audios = (guardados.some(a => a && a.url) ? guardados : base.audios)
     .map(a => ({ titulo: String((a && a.titulo) || ''), url: String((a && a.url) || '') }));
   p.semanas = (Array.isArray(p.semanas) && p.semanas.length ? p.semanas : base.semanas)
     .map(s => ({ titulo: String((s && s.titulo) || ''), texto: String((s && s.texto) || '') }));
@@ -79,10 +88,10 @@ export function mesclarPratica(nivel, d){
 
 export function semanaDe(dia){ return Math.max(1, Math.ceil(Number(dia) / 7)); }
 
-/* Áudio sugerido para um dia: na 1.ª semana, o do próprio dia (se existir). */
+/* Meditação sugerida para um dia: a da semana em que ele cai (1 por cada 7 dias). */
 export function audioDoDia(p, dia){
-  if (!p || !Array.isArray(p.audios) || semanaDe(dia) !== 1) return null;
-  const a = p.audios[dia - 1];
+  if (!p || !Array.isArray(p.audios)) return null;
+  const a = p.audios[Math.min(semanaDe(dia), p.audios.length) - 1];
   return a && a.url ? a : null;
 }
 
@@ -124,7 +133,7 @@ export function midiaHtml(url, tipo){
   }
   const emb = urlEmbed(url);
   if (!emb) return '<p style="margin-top:8px;"><a class="leve" style="display:inline-block;text-decoration:none;" href="' + esc(url) + '" target="_blank" rel="noopener">' + (tipo === 'audio' ? '🎧 Ouvir' : '▶️ Ver o vídeo') + '</a></p>';
-  if (tipo === 'audio'){
+  if (tipo === 'audio' && !/youtube/.test(emb)){
     return '<iframe src="' + esc(emb) + '" allow="autoplay" style="width:100%;height:150px;border:0;border-radius:10px;margin-top:8px;background:#f3ece0;"></iframe>' + abrir;
   }
   return '<div style="position:relative;padding-top:56.25%;margin-top:8px;"><iframe src="' + esc(emb)

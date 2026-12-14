@@ -1080,6 +1080,9 @@ function verInicio(){
       + '<button class="abrir" style="margin:0;" onclick="__instalarApp()">Instalar</button>'
       + '<button class="botao" style="margin:0;padding:6px 10px;" aria-label="Fechar" onclick="__fecharBannerApp()">✕</button></div>';
   }
+  if (!jaInstalada() && fechado){
+    h += '<button class="botao" style="width:100%;margin:0 0 10px;padding:12px;font-weight:700;" onclick="__instalarApp()">📲 Instalar a app do aluno no telemóvel</button>';
+  }
   h += '<h2>As tuas áreas</h2><div class="grade">';
   ['cat:estudar','cat:biblioteca','cat:oficina','cat:templo','cat:comunidade','cat:eu'].forEach(id => {
     const c = cats[id];

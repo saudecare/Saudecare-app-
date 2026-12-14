@@ -1316,7 +1316,7 @@ function desenharPratica(){
   const audios = (P.audios || []).map((a, i) => ({ ...a, i })).filter(a => a.url);
   const audioSug = audioDoDia(P, sel);
   const blocoAudios = audios.length ? `<div class="card"><h4>🎧 Meditações guiadas</h4>
-    <p class="nota" style="margin-bottom:8px;">Usa-as como apoio no início. Toca numa para a ouvires aqui.</p>
+    <p class="nota" style="margin-bottom:8px;">São 3, uma por cada semana (7 dias) da tua prática. Toca numa para a ouvires aqui.</p>
     ${audios.map(a => `<button class="leve" style="display:block;width:100%;text-align:left;margin-bottom:6px;" onclick="tocarAudio(${a.i})">▶ ${esc(a.titulo || 'Meditação ' + (a.i + 1))}</button>`).join('')}
     <div id="leitorAudio"></div></div>` : '';
 
@@ -1332,7 +1332,7 @@ function desenharPratica(){
       <p class="nota">${feitos} de ${tot} dias feitos. Toca num dia para o marcar ou para escreveres uma palavra.</p>
       <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:10px;">${celulas}</div></div>
     <div class="card"><h4>Dia ${sel}${jaFeito ? ' · ✓ feito' + (dias[sel] ? ' a ' + String(dias[sel]).split('-').reverse().join('/') : '') : ''}</h4>
-      ${audioSug ? `<p class="nota" style="margin-bottom:4px;">Hoje a sugestão é: <b>${esc(audioSug.titulo || 'Meditação ' + sel)}</b></p>${midiaHtml(audioSug.url, 'audio')}` : ''}
+      ${audioSug ? `<p class="nota" style="margin-bottom:4px;">Para esta semana, a meditação é: <b>${esc(audioSug.titulo || 'Meditação ' + sel)}</b></p>${midiaHtml(audioSug.url, 'audio')}` : ''}
       <label class="nota" style="display:block;margin:10px 0 5px;">Uma palavra sobre como te sentiste (opcional)</label>
       <textarea id="notaDia" rows="2" placeholder="Ex.: calma, cansaço, calor nas mãos…">${esc(notas[sel] || '')}</textarea>
       <button class="principal" onclick="marcarDia(${sel})">${jaFeito ? '✓ Feito — guardar nota' : 'Marcar o dia ' + sel + ' como feito'}</button></div>
