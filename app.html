@@ -448,7 +448,7 @@ import {
 // a escrever. Só mostra uma barra discreta; a pessoa escolhe quando.
 // Nomes que não podem ser usados como endereço de página (já são páginas da app).
 const SLUGS_RESERVADOS = ['app','pagina','marcar','inscricao','ficha','portal','index','cartomancia','form-publica','mapa-da-alma','pe-questionario','poemas-meiji','politica-privacidade','reiki-biblioteca','reiki-guia-nivel2','reiki-percurso','termos-utilizacao','triagem-baixa-vibracao','saudecare-admin','admin','login','api','manifest'];
-const APP_VERSION = '2026-12-14-16';
+const APP_VERSION = '2026-12-14-17';
 let __latestKnownVersion = APP_VERSION;
 (async function checkForAppUpdate(){
   try {
@@ -17800,6 +17800,8 @@ window.reikiAbrirNotas = function(alunoId){
       const S = {calor:'🔥 calor',frio:'❄️ frio',formig:'✨ formigueiro',pulsar:'💓 pulsar',vibra:'〰️ vibração',peso:'🪨 peso',dor:'🌧️ dor/desconforto',emocao:'💧 vontade de chorar',sono:'😴 sono',nada:'🌿 nada'};
       return '<div class="card" style="margin-top:8px;"><strong>🤲 O que sentiu nos 21 dias</strong>' + pr.sentidos.slice().reverse().map(x =>
         '<div style="padding:6px 0;border-bottom:1px solid #eee;font-size:.9rem;">Dia ' + escapeHtml(String(x.dia || '')) + ' · ' + escapeHtml(P[x.pos] || x.pos) + ': ' + escapeHtml(S[x.sen] || x.sen) + '</div>').join('') + '</div>'; })()}
+    ${(t && Array.isArray(t.professor) && t.professor.length) ? '<div class="card" style="margin-top:8px;"><strong>🧙‍♂️ Perguntas ao Professor Sábio</strong>' + t.professor.slice().reverse().map(x =>
+      '<div style="padding:8px 0;border-bottom:1px solid #eee;font-size:.88rem;"><b>❓ ' + escapeHtml(x.p) + '</b><br><span class="muted">' + escapeHtml(String(x.r || '').slice(0, 400)) + (String(x.r || '').length > 400 ? '…' : '') + '</span><br><span class="muted" style="font-size:.75rem;">' + escapeHtml(String(x.em || '').slice(0, 10).split('-').reverse().join('/')) + '</span></div>').join('') + '</div>' : ''}
     <div class="card" style="margin-top:8px;"><strong>Testes</strong>
       ${res.length ? res.map(linhaTeste).join('') : '<p class="muted">Ainda sem testes entregues.</p>'}
       <p class="muted" style="margin-top:12px;font-size:.82rem;">A pontuação é automática e fica guardada. Quem decide se o aluno avança és tu.</p></div>`);

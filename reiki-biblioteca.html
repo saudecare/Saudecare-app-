@@ -1114,6 +1114,10 @@ function verInicio(){
       + '<div style="font-size:2rem;">🌈</div><div style="flex:1;min-width:0;"><b>Desafio 7 Chakras · 7 Dias · 7 Minutos</b>'
       + '<div style="font-size:.82rem;color:var(--suave);">7 meditações guiadas em vídeo, já disponíveis para ti.</div></div><span style="font-size:1.3rem;">›</span></div></a>';
   }
+  h += '<a href="' + esc(urlP('reiki-professor.html')) + '" style="text-decoration:none;color:inherit;display:block;"><div class="cartao" style="display:flex;gap:12px;align-items:center;">'
+    + '<div style="font-size:2.2rem;">🧙‍♂️</div><div style="flex:1;min-width:0;"><b>Professor Sábio</b>'
+    + '<div style="font-size:.82rem;color:var(--suave);">Tira as tuas dúvidas de Reiki a qualquer hora.</div></div>'
+    + '<span class="abrir" style="margin:0;display:inline-block;">Perguntar</span></div></a>';
   h += '<h2>As tuas áreas</h2><div class="grade">';
   if (C.pratica && emEstudo){
     const hp = urlP('reiki-percurso.html', '&m=' + encodeURIComponent(praticaId(emEstudo)));

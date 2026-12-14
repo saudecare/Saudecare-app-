@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Professor Sábio · Escola de Reiki</title>
+<meta name="theme-color" content="#8a5518">
+<style>
+  :root{ --fundo:#faf6ef; --texto:#3b2f1e; --suave:#8a7a63; --bronze:#8a5518; --linha:#e6dccb; }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;background:var(--fundo);color:var(--texto);font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;}
+  .app{display:flex;flex-direction:column;height:100%;max-width:720px;margin:0 auto;}
+  header{display:flex;align-items:center;gap:10px;padding:12px 14px;background:#fff;border-bottom:1px solid var(--linha);}
+  header button{border:0;background:none;font-size:1.4rem;cursor:pointer;color:var(--bronze);}
+  header .av{font-size:2rem;}
+  header b{display:block;font-size:1.05rem;}
+  header small{color:var(--suave);}
+  #conversa{flex:1;overflow-y:auto;padding:14px;}
+  .msg{max-width:86%;padding:10px 13px;border-radius:16px;margin:0 0 10px;line-height:1.5;white-space:pre-wrap;font-size:.98rem;}
+  .prof{background:#fff;border:1px solid var(--linha);border-bottom-left-radius:4px;}
+  .aluno{background:#8a5518;color:#fff;margin-left:auto;border-bottom-right-radius:4px;}
+  .sug{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px;}
+  .sug button{border:1px solid #c9a46a;background:#fff8ea;color:var(--bronze);border-radius:16px;padding:7px 11px;font-size:.88rem;cursor:pointer;}
+  form{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--linha);}
+  textarea{flex:1;resize:none;border:1px solid var(--linha);border-radius:14px;padding:10px 12px;font:inherit;max-height:120px;}
+  form button{border:0;border-radius:14px;background:var(--bronze);color:#fff;font-weight:700;padding:0 16px;font-size:1rem;cursor:pointer;}
+  form button:disabled{opacity:.5;}
+  .pensa{color:var(--suave);font-style:italic;}
+  .aviso{font-size:.78rem;color:var(--suave);text-align:center;margin:2px 0 10px;}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <button onclick="voltar()" aria-label="Voltar">←</button>
+    <span class="av">🧙‍♂️</span>
+    <div><b>Professor Sábio</b><small>Tira as tuas dúvidas de Reiki, a qualquer hora</small></div>
+  </header>
+  <div id="conversa"></div>
+  <form id="f">
+    <textarea id="q" rows="1" placeholder="Escreve a tua pergunta…"></textarea>
+    <button id="env" type="submit">Enviar</button>
+  </form>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+const URL_FN = 'https://effortless-entremet-7de9ef.netlify.app/.netlify/functions/professorReiki';
+const p = new URLSearchParams(location.search);
+const TENANT = p.get('t') || 'hikari-terapias';
+const PREVIEW = p.get('preview') === '1';
+const NIVEL = (p.get('nivel') || '1').toUpperCase();
+const CODIGO = PREVIEW ? '' : (p.get('c') || '').trim().toUpperCase();
+const CHAVE = 'prof_conversa_' + (CODIGO || 'teste');
+
+const auth = getAuth(initializeApp({
+  apiKey: "AIzaSyDKWdXYEG6PO9KEMQMklyPGngtXuZlP7Cg",
+  authDomain: "saudecare-app.firebaseapp.com",
+  projectId: "saudecare-app",
+  storageBucket: "saudecare-app.firebasestorage.app",
+  messagingSenderId: "455466438728",
+  appId: "1:455466438728:web:61cfbf9fac85d59e18c87d"
+}));
+let user = null;
+onAuthStateChanged(auth, u => { user = u; });
+
+const caixa = document.getElementById('conversa');
+const q = document.getElementById('q'), env = document.getElementById('env');
+let hist = [];
+try { hist = JSON.parse(localStorage.getItem(CHAVE) || '[]'); } catch(e){ hist = []; }
+
+const SUGESTOES = [
+  'O que são os 5 Princípios do Reiki?',
+  'Senti muito calor nas mãos, o que significa?',
+  'Como faço o autotratamento?',
+  'Não senti nada, estou a fazer mal?',
+  'Para que servem os chakras?'
+];
+
+function esc(s){ return String(s || '').replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c])); }
+function desenhar(extra){
+  let h = '<div class="msg prof">Olá! 🙏 Sou o Professor Sábio, o apoio virtual da tua escola de Reiki.\nPergunta-me o que quiseres sobre Reiki, o autotratamento, os chakras ou o que sentes nas mãos. Estou aqui para te ajudar a aprender. 🌿</div>';
+  if (!hist.length) h += '<div class="sug">' + SUGESTOES.map(s => '<button type="button" data-s="' + esc(s) + '">' + esc(s) + '</button>').join('') + '</div>';
+  h += hist.map(m => '<div class="msg ' + (m.de === 'aluno' ? 'aluno' : 'prof') + '">' + esc(m.texto) + '</div>').join('');
+  if (extra) h += extra;
+  h += '<p class="aviso">Apoio virtual da escola. Não substitui o teu Mestre nem o médico.</p>';
+  caixa.innerHTML = h;
+  caixa.querySelectorAll('[data-s]').forEach(b => b.onclick = () => perguntar(b.dataset.s));
+  caixa.scrollTop = caixa.scrollHeight;
+}
+
+async function perguntar(texto){
+  texto = String(texto || '').trim();
+  if (!texto || env.disabled) return;
+  q.value = ''; env.disabled = true;
+  const anteriores = hist.slice(-10);
+  hist.push({ de: 'aluno', texto });
+  desenhar('<div class="msg prof pensa">O Professor está a pensar… 🌿</div>');
+  let r;
+  try {
+    const headers = { 'Content-Type': 'application/json' };
+    if (PREVIEW && !user){ try { await auth.authStateReady(); user = auth.currentUser; } catch(e){} }
+    if (PREVIEW && user) headers.Authorization = 'Bearer ' + await user.getIdToken();
+    const res = await fetch(URL_FN, { method: 'POST', headers,
+      body: JSON.stringify({ tenantId: TENANT, codigo: CODIGO, nivel: NIVEL, pergunta: texto, historico: anteriores }) });
+    r = await res.json();
+  } catch(e){ r = { ok: false, error: 'Sem ligação à internet. Tenta outra vez quando tiveres rede. 🌿' }; }
+  if (r && r.ok) hist.push({ de: 'prof', texto: r.resposta });
+  else { hist.push({ de: 'prof', texto: (r && r.error) || 'Não consegui responder agora. Tenta outra vez daqui a pouco. 🙏' }); }
+  hist = hist.slice(-40);
+  try { localStorage.setItem(CHAVE, JSON.stringify(hist)); } catch(e){}
+  env.disabled = false;
+  desenhar();
+}
+
+document.getElementById('f').onsubmit = e => { e.preventDefault(); perguntar(q.value); };
+q.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); perguntar(q.value); } });
+window.voltar = function(){
+  location.href = 'reiki-biblioteca.html?t=' + encodeURIComponent(TENANT) + (CODIGO ? '&c=' + encodeURIComponent(CODIGO) : '') + (PREVIEW ? '&preview=1&nivel=' + encodeURIComponent(NIVEL) : '');
+};
+desenhar();
+</script>
+</body>
+</html>
