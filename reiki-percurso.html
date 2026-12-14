@@ -139,7 +139,8 @@ import { getFirestore, doc, getDoc, setDoc, collection, getDocs, query, where, s
 import { svgSimbolo, simboloDeUrl, simbolosDoModulo, SIMBOLOS } from "./reiki-simbolos.js";
 import { apresentacoesDoModulo } from './reiki-apresentacoes.js';
 import { praticaId, praticaPadrao, mesclarPratica, semanaDe, audioDoDia, hojeISO, urlEmbed, midiaHtml }
-  from "./reiki-pratica.js?v=2026-12-14-15";
+  from "./reiki-pratica.js?v=2026-12-14-16";
+import { POSICOES, SENSACOES, respostaSentir } from "./reiki-sentir.js?v=2026-12-14-16";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDKWdXYEG6PO9KEMQMklyPGngtXuZlP7Cg",
@@ -1329,9 +1330,41 @@ function desenharPratica(){
       <h3>🎉 Parabéns, completaste os 21 dias!</h3>
       <p style="margin-top:8px;">Foste fiel a ti durante três semanas, e isso já é uma forma de cura. Agradece ao teu corpo e a ti por este caminho.</p>
       <p style="margin-top:8px;">O Reiki não faz milagres sozinho: o que muda em ti vem da tua constância. Continua a dar-te uns minutos de Reiki todos os dias. 🌿</p></div>` : ''}
-    ${cartoes}`;
+    ${cartoes}
+    <div class="card"><h4>🤲 Senti algo nas mãos</h4>
+      <p class="nota" style="margin-bottom:8px;">Sentiste calor, frio, formigueiro ou outra coisa numa posição? Vê aqui o que pode querer dizer.</p>
+      <button class="principal" style="width:100%;" onclick="abrirSentir()">🤲 O que significa o que senti?</button>
+      <div id="caixaSentir"></div></div>`;
   iniciarLeitoresYT();
 }
+let SENT = { p: '', s: '' };
+window.abrirSentir = function(){ SENT = { p: '', s: '' }; desenharSentir(); };
+function desenharSentir(){
+  const el = document.getElementById('caixaSentir'); if (!el) return;
+  const bt = (sel, x, fn) => '<button onclick="' + fn + '(&quot;' + x.id + '&quot;)" style="padding:10px 6px;border-radius:12px;font-size:13px;cursor:pointer;border:2px solid ' + (sel ? 'var(--bronze)' : 'var(--linha)') + ';background:' + (sel ? '#fbf3e3' : '#fff') + ';"><div style="font-size:22px;">' + x.ic + '</div>' + esc(x.nome) + '</button>';
+  let h = '<p style="margin:12px 0 6px;font-weight:700;">1. Onde tinhas as mãos?</p><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;">'
+    + POSICOES.map(x => bt(SENT.p === x.id, x, 'sentirP')).join('') + '</div>';
+  if (SENT.p) h += '<p style="margin:12px 0 6px;font-weight:700;">2. O que sentiste?</p><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;">'
+    + SENSACOES.map(x => bt(SENT.s === x.id, x, 'sentirS')).join('') + '</div>';
+  const r = SENT.p && SENT.s ? respostaSentir(SENT.p, SENT.s) : null;
+  if (r) h += '<div id="respSentir" class="bloco destaque" style="margin-top:12px;"><b>' + esc(r.titulo) + '</b>'
+    + '<p style="margin-top:8px;"><b>O que sentiste:</b> ' + esc(r.sensacao) + '</p>'
+    + '<p style="margin-top:8px;"><b>Esta zona (' + esc(r.chakra) + '):</b> ' + esc(r.posicao) + '</p>'
+    + '<p style="margin-top:8px;font-style:italic;">Cada pessoa sente à sua maneira. Isto é uma ajuda, não uma regra.</p>'
+    + '<button class="leve" style="width:100%;margin-top:10px;" onclick="enviarSentir()">💬 Partilhar com o meu Mestre</button>'
+    + '<p class="nota" id="okSentir" style="margin-top:6px;"></p></div>';
+  el.innerHTML = h;
+  if (r) document.getElementById('respSentir').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+window.sentirP = function(id){ SENT.p = id; SENT.s = ''; desenharSentir(); };
+window.sentirS = function(id){ SENT.s = id; desenharSentir(); };
+window.enviarSentir = async function(){
+  const P = PRATICA, p = PROGRESSO[P.id] || {};
+  const lista = (p.sentidos || []).slice(-60);
+  lista.push({ pos: SENT.p, sen: SENT.s, em: new Date().toISOString(), dia: Object.keys(p.dias || {}).length + 1 });
+  await gravar({ sentidos: lista }, P);
+  const o = document.getElementById('okSentir'); if (o) o.textContent = '✅ Enviado. O teu Mestre vai ver. 🌿';
+};
 window.fizHoje = async function(){
   const P = PRATICA, p = PROGRESSO[P.id] || {};
   const tot = Number(P.dias) || 21;
