@@ -1055,6 +1055,15 @@ function verInicio(){
     + (seqHoje ? '<p style="margin-top:6px;"><span class="chip" style="font-size:.8rem;">🔥 ' + seqHoje + ' dia' + (seqHoje === 1 ? '' : 's') + ' seguido' + (seqHoje === 1 ? '' : 's') + '</span></p>' : '')
     + '<p style="font-style:italic;margin-top:6px;">Respira. Este é o teu templo de estudo e de paz.</p></div></div>';
 
+  if (!jaInstalada()){
+    h += '<button class="abrir" style="width:100%;margin:0 0 10px;padding:13px;font-size:1rem;font-weight:700;" onclick="__instalarApp()">📲 Instalar a app do aluno</button>';
+  }
+  if (C.pratica && emEstudo){
+    const hrefP = urlP('reiki-percurso.html', '&m=' + encodeURIComponent(praticaId(emEstudo)));
+    h += '<a href="' + esc(hrefP) + '" style="text-decoration:none;color:inherit;display:block;"><div class="cartao seguinte"><div style="font-size:2rem;">🌿</div>'
+      + '<div style="flex:1;min-width:0;"><b>Autotratamento de 21 dias</b><div style="font-size:.82rem;color:var(--suave);">3 meditações guiadas, uma por semana.</div></div>'
+      + '<span class="abrir" style="margin:0;display:inline-block;">' + (seqHoje ? 'Continuar' : 'Iniciar') + '</span></div></a>';
+  }
   h += '<div class="slotAula">' + cartaoAulaHtml() + '</div>';
   if (porLer){
     h += '<div class="cartao" style="border-color:var(--aviso);text-align:center;"><strong>✉️ O teu Mestre deixou-te uma mensagem</strong><br>'
@@ -1086,16 +1095,6 @@ function verInicio(){
     h += '<a href="desafio-chakras.html" style="text-decoration:none;color:inherit;display:block;"><div class="cartao" style="display:flex;gap:12px;align-items:center;">'
       + '<div style="font-size:2rem;">🌈</div><div style="flex:1;min-width:0;"><b>Desafio 7 Chakras · 7 Dias · 7 Minutos</b>'
       + '<div style="font-size:.82rem;color:var(--suave);">7 meditações guiadas em vídeo, já disponíveis para ti.</div></div><span style="font-size:1.3rem;">›</span></div></a>';
-  }
-  let fechado = false; try { fechado = localStorage.getItem('sala_banner_app') === '1'; } catch(e){}
-  if (!jaInstalada() && !fechado){
-    h += '<div class="cartao" style="display:flex;gap:12px;align-items:center;"><div style="font-size:1.8rem;">📲</div>'
-      + '<div style="flex:1;min-width:0;"><b>Instala a sala como app</b><div style="font-size:.82rem;color:var(--suave);">Ícone no ecrã inicial e abre em ecrã inteiro.</div></div>'
-      + '<button class="abrir" style="margin:0;" onclick="__instalarApp()">Instalar</button>'
-      + '<button class="botao" style="margin:0;padding:6px 10px;" aria-label="Fechar" onclick="__fecharBannerApp()">✕</button></div>';
-  }
-  if (!jaInstalada() && fechado){
-    h += '<button class="botao" style="width:100%;margin:0 0 10px;padding:12px;font-weight:700;" onclick="__instalarApp()">📲 Instalar a app do aluno no telemóvel</button>';
   }
   h += '<h2>As tuas áreas</h2><div class="grade">';
   ['cat:estudar','cat:biblioteca','cat:oficina','cat:templo','cat:comunidade','cat:eu'].forEach(id => {
