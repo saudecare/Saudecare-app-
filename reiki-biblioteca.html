@@ -305,7 +305,9 @@ function limparEscutas(){ desligar.forEach(f => { try{ f(); }catch(e){} }); desl
 async function arrancar(){
   const p = new URLSearchParams(location.search);
   const tenant = p.get('t');
-  const codigo = (p.get('c') || '').trim().toUpperCase();
+  const PREV = p.get('preview') === '1';
+  const codigo = PREV ? 'PREVIEW' : (p.get('c') || '').trim().toUpperCase();
+  window.__PREV = PREV ? String(p.get('nivel') || '1').toUpperCase() : '';
 
   if (!tenant || !codigo){
     alvo.innerHTML = '<div class="cartao vazio"><strong>Link incompleto</strong>'
@@ -314,7 +316,11 @@ async function arrancar(){
   }
 
   let aluno;
-  try {
+  if (PREV){
+    /* Mestre a ver como o aluno vê: aluno de teste, sem gravar nada */
+    const ant = { '1': null, '2': '1', '3A': '2', '3B': '3A' }[window.__PREV];
+    aluno = { nome: 'Aluno de teste', nivel: ant, proximoLiberto: true, turmaNome: 'Pré-visualização' };
+  } else try {
     const s = await getDoc(doc(db, 'tenants', tenant, 'reikiAccess', codigo));
     if (!s.exists()) throw new Error('sem cartao');
     aluno = s.data();
@@ -936,7 +942,7 @@ function saudacao(){
   const h = new Date().getHours();
   return h < 6 ? 'Boa noite' : h < 13 ? 'Bom dia' : h < 20 ? 'Boa tarde' : 'Boa noite';
 }
-const urlP = (ficheiro, extra) => ficheiro + '?t=' + encodeURIComponent(C.tenant) + '&c=' + encodeURIComponent(C.codigo) + (extra || '');
+const urlP = (ficheiro, extra) => ficheiro + '?t=' + encodeURIComponent(C.tenant) + '&c=' + encodeURIComponent(C.codigo) + (window.__PREV ? '&preview=1&nivel=' + window.__PREV : '') + (extra || '');
 window.__fecharBannerApp = function(){ try { localStorage.setItem('sala_banner_app', '1'); } catch(e){} mostrar('inicio'); };
 window.__ir = function(ir){
   if (ir === 'inicio') mostrar('inicio');
