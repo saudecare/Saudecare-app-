@@ -383,6 +383,15 @@ async function arrancar(){
   }
 
   const abrirM = params.get('m');
+  /* 21 dias: abre direto as 3 meditações, sem o percurso nem bloqueios */
+  if (abrirM && /-pratica$/.test(abrirM)){
+    window.SO21 = true;
+    if (!PRATICA) PRATICA = mesclarPratica(NIVEL, null);
+    try { if (pAnt && pAnt[PRATICA.id]) PROGRESSO[PRATICA.id] = pAnt[PRATICA.id]; } catch(e){}
+    document.getElementById('barraAbas')?.classList.add('hidden');
+    abrirPratica();
+    return;
+  }
   const seqM = sequencia();
   const iM = abrirM ? seqM.findIndex(x => x.id === abrirM) : -1;
   if (iM >= 0 && (iM === 0 || liberta(seqM[iM - 1]))){
@@ -393,7 +402,7 @@ async function arrancar(){
 }
 
 window.voltarSala = function(){
-  location.href = 'reiki-biblioteca.html?t=' + encodeURIComponent(TENANT) + '&c=' + encodeURIComponent(CODIGO);
+  location.href = 'reiki-biblioteca.html?t=' + encodeURIComponent(TENANT) + '&c=' + encodeURIComponent(CODIGO) + (PREVIEW ? '&preview=1&nivel=' + encodeURIComponent(NIVEL) : '');
 };
 window.mudarAba = function(qual){
   ['Percurso','Biblioteca','Testes','Desafios','Poemas'].forEach(nome => {
@@ -1298,7 +1307,7 @@ function desenharPratica(){
       <p class="nota" style="margin-bottom:4px;">${esc(a.titulo || 'Meditação guiada ' + (w + 1))}</p>
       ${a.url ? (idYT(a.url) ? `<div style="position:relative;padding-top:56.25%;margin-top:8px;"><div id="ytp${w}" style="position:absolute;inset:0;width:100%;height:100%;"></div></div>` + `<p class="nota" id="ytst${w}" style="margin-top:6px;">${estadoMed(w)}</p>` : midiaHtml(a.url, 'video')) : '<p class="nota">Em breve.</p>'}</div>`;
   }).join('');
-  palco().innerHTML = `<button class="leve" onclick="desenharLista();window.scrollTo(0,0)">← Voltar</button>
+  palco().innerHTML = `<button class="leve" onclick="${window.SO21 ? 'voltarSala()' : 'desenharLista();window.scrollTo(0,0)'}">← Voltar</button>
     <div class="card" style="margin-top:12px;"><h3 style="color:var(--bronze);">🌿 21 Dias de Autotratamento</h3>
       <p class="nota">Uma meditação guiada por semana. Faz a mesma meditação todos os dias dessa semana.</p></div>
     ${cartoes}`;
