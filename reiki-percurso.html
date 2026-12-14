@@ -1296,12 +1296,73 @@ function desenharPratica(){
     const d0 = w * 7 + 1;
     return `<div class="card"><h4 style="color:var(--bronze);">🌿 Semana ${w + 1} · dias ${d0} a ${d0 + 6}</h4>
       <p class="nota" style="margin-bottom:4px;">${esc(a.titulo || 'Meditação guiada ' + (w + 1))}</p>
-      ${a.url ? midiaHtml(a.url, 'video') : '<p class="nota">Em breve.</p>'}</div>`;
+      ${a.url ? (idYT(a.url) ? `<div style="position:relative;padding-top:56.25%;margin-top:8px;"><div id="ytp${w}" style="position:absolute;inset:0;width:100%;height:100%;"></div></div>` + `<p class="nota" id="ytst${w}" style="margin-top:6px;">${estadoMed(w)}</p>` : midiaHtml(a.url, 'video')) : '<p class="nota">Em breve.</p>'}</div>`;
   }).join('');
   palco().innerHTML = `<button class="leve" onclick="desenharLista();window.scrollTo(0,0)">← Voltar</button>
     <div class="card" style="margin-top:12px;"><h3 style="color:var(--bronze);">🌿 21 Dias de Autotratamento</h3>
       <p class="nota">Uma meditação guiada por semana. Faz a mesma meditação todos os dias dessa semana.</p></div>
     ${cartoes}`;
+  iniciarLeitoresYT();
+}
+
+/* ---- Acompanhamento: o Mestre vê se o aluno ouviu cada meditação até ao fim ---- */
+function idYT(u){
+  const m = String(u || '').match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?v=|embed\/|shorts\/))([\w-]{11})/);
+  return m ? m[1] : '';
+}
+function estadoMed(w){
+  const m = (((PROGRESSO[PRATICA.id] || {}).meds) || {})[w] || {};
+  return m.fim ? '✅ Ouvida até ao fim' : (m.ouvidoS ? '▶ Já ouviste ' + Math.floor(m.ouvidoS / 60) + ' min' : '');
+}
+let YT_PRONTO = null, YT_JOGADORES = [];
+function carregarYT(){
+  if (YT_PRONTO) return YT_PRONTO;
+  YT_PRONTO = new Promise(res => {
+    if (window.YT && window.YT.Player) return res();
+    const antes = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => { try { antes && antes(); } catch(e){} res(); };
+    const t = document.createElement('script'); t.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(t);
+  });
+  return YT_PRONTO;
+}
+async function iniciarLeitoresYT(){
+  YT_JOGADORES.forEach(j => { try { clearInterval(j.t); j.p.destroy(); } catch(e){} }); YT_JOGADORES = [];
+  const P = PRATICA;
+  if (!P || !(P.audios || []).some(a => idYT(a.url))) return;
+  try { await carregarYT(); } catch(e){ return; }
+  [0, 1, 2].forEach(w => {
+    const a = (P.audios || [])[w], id = a && idYT(a.url), el = document.getElementById('ytp' + w);
+    if (!id || !el) return;
+    const ant = ((PROGRESSO[P.id] || {}).meds || {})[w] || {};
+    const j = { w, ouvidoS: ant.ouvidoS || 0, maxS: ant.maxS || 0, durS: ant.durS || 0, fim: !!ant.fim, t: null, p: null, sujo: false, ult: 0 };
+    const guardar = async (forca) => {
+      if (!j.sujo && !forca) return;
+      j.sujo = false;
+      const meds = Object.assign({}, ((PROGRESSO[P.id] || {}).meds) || {});
+      meds[w] = { ouvidoS: Math.round(j.ouvidoS), maxS: Math.round(j.maxS), durS: Math.round(j.durS), fim: j.fim, ultimaEm: new Date().toISOString() };
+      await gravar({ meds }, P);
+      const st = document.getElementById('ytst' + w); if (st) st.textContent = estadoMed(w);
+    };
+    const tick = () => {
+      try {
+        const pl = j.p; if (!pl || pl.getPlayerState() !== 1) return;
+        const pos = pl.getCurrentTime() || 0, dur = pl.getDuration() || 0;
+        j.durS = dur || j.durS; j.maxS = Math.max(j.maxS, pos); j.ouvidoS += 2;
+        /* conta como ouvida até ao fim: chegou ao fim e ouviu pelo menos 80% do tempo (não vale saltar) */
+        if (!j.fim && j.durS > 0 && j.maxS >= j.durS * 0.95 && j.ouvidoS >= j.durS * 0.8) j.fim = true;
+        j.sujo = true;
+        if (Date.now() - j.ult > 20000 || j.fim){ j.ult = Date.now(); guardar(); }
+      } catch(e){}
+    };
+    j.p = new YT.Player('ytp' + w, { videoId: id, width: '100%', height: '100%',
+      playerVars: { rel: 0, playsinline: 1, modestbranding: 1 }, host: 'https://www.youtube-nocookie.com',
+      events: {
+        onStateChange: ev => {
+          if (ev.data === 1 && !j.t) j.t = setInterval(tick, 2000);
+          if (ev.data === 2 || ev.data === 0){ if (ev.data === 0) { try { j.durS = j.p.getDuration() || j.durS; j.maxS = Math.max(j.maxS, j.durS); if (j.ouvidoS >= j.durS * 0.8) j.fim = true; } catch(e){} j.sujo = true; } guardar(); }
+        } } });
+    YT_JOGADORES.push(j);
+  });
 }
 
 window.escolherDia = function(n){ DIA_SEL = n; desenharPratica(); };

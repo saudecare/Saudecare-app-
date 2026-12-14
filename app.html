@@ -448,13 +448,13 @@ import {
 // a escrever. Só mostra uma barra discreta; a pessoa escolhe quando.
 // Nomes que não podem ser usados como endereço de página (já são páginas da app).
 const SLUGS_RESERVADOS = ['app','pagina','marcar','inscricao','ficha','portal','index','cartomancia','form-publica','mapa-da-alma','pe-questionario','poemas-meiji','politica-privacidade','reiki-biblioteca','reiki-guia-nivel2','reiki-percurso','termos-utilizacao','triagem-baixa-vibracao','saudecare-admin','admin','login','api','manifest'];
-const APP_VERSION = '2026-12-14-9';
+const APP_VERSION = '2026-12-14-10';
 let __latestKnownVersion = APP_VERSION;
 (async function checkForAppUpdate(){
   try {
     const res = await fetch(window.location.pathname + '?v=' + Date.now(), { cache: 'no-store' });
     const html = await res.text();
-    const match = html.match(/const APP_VERSION = '2026-12-14-9']+)'/);
+    const match = html.match(/const APP_VERSION = '([^']+)'/);
     if (match && match[1] !== APP_VERSION){
       __latestKnownVersion = match[1];
       document.getElementById('updateBanner').classList.remove('hidden');
@@ -17741,14 +17741,18 @@ function reikiFotoDoAluno(a){
   const t = a && a.codigoAcesso ? __reikiConversas.find(c => c.id === a.codigoAcesso) : null;
   return (t && t.foto) || '';
 }
+function reikiMedsTexto(meds){
+  meds = meds || {};
+  return [0, 1, 2].map(w => { const m = meds[w]; return 'Med. ' + (w + 1) + ': ' + (m ? (m.fim ? '✅ até ao fim' : '▶ ' + (m.durS ? Math.min(99, Math.round((m.maxS || 0) / m.durS * 100)) + '%' : 'a ouvir')) : '—'); }).join(' · ');
+}
 function reikiProgressoAluno(a){
   const t = a.codigoAcesso ? __reikiConversas.find(c => c.id === a.codigoAcesso) : null;
   if (!t) return null;
   const itens = Object.values(t.percurso || {}).filter(x => x);
   const isPrat = x => /-pratica$/.test(String(x.moduloId || ''));
   const modulos = itens.filter(x => x.concluido && !isPrat(x)).length;
-  const pr = itens.find(x => isPrat(x) && x.dias);
-  const pratica = pr ? { dias: Object.keys(pr.dias || {}).length, concluida: !!pr.concluido } : null;
+  const pr = itens.find(x => isPrat(x) && (x.dias || x.meds));
+  const pratica = pr ? { dias: Object.keys(pr.dias || {}).length, concluida: !!pr.concluido, meds: pr.meds || {} } : null;
   const res = Array.isArray(t.resultados) ? t.resultados : [];
   const testes = new Set(res.filter(r => r.aprovado).map(r => r.testeId)).size;
   const simb = t.simbolos || {};
@@ -17764,7 +17768,7 @@ function reikiHtmlProgresso(a){
   if (!p) return '<p class="muted" style="margin-top:2px;font-size:.85rem;">' + (a.convidadoEm
     ? 'Convidado a ' + escapeHtml(reikiDataPT(a.convidadoEm)) + ' · ainda sem actividade na sala.'
     : 'Sem actividade na sala de estudo ainda.') + '</p>';
-  return '<p class="muted" style="margin-top:2px;font-size:.85rem;">📖 ' + p.modulos + ' módulo(s) feito(s)' + (p.pratica ? ' · 🌿 ' + p.pratica.dias + ' dia(s) de prática' + (p.pratica.concluida ? ' ✓' : '') : '') + (p.simbolos ? ' · ✍️ ' + p.simbolos.dominados + '/' + p.simbolos.treino + ' símbolo(s) dominado(s)' : '') + ' · ✅ ' + p.testes + ' teste(s) aprovado(s) · <a href="#" onclick="reikiAbrirNotas(\'' + a.id + '\');return false;">📊 Ver notas</a></p>';
+  return '<p class="muted" style="margin-top:2px;font-size:.85rem;">📖 ' + p.modulos + ' módulo(s) feito(s)' + (p.pratica ? ' · 🌿 21 dias: ' + reikiMedsTexto(p.pratica.meds) : '') + (p.simbolos ? ' · ✍️ ' + p.simbolos.dominados + '/' + p.simbolos.treino + ' símbolo(s) dominado(s)' : '') + ' · ✅ ' + p.testes + ' teste(s) aprovado(s) · <a href="#" onclick="reikiAbrirNotas(\'' + a.id + '\');return false;">📊 Ver notas</a></p>';
 }
 
 /* Notas do aluno: módulos (pontuação automática) e testes, tudo guardado na
@@ -17781,7 +17785,7 @@ window.reikiAbrirNotas = function(alunoId){
   });
   const linhaMod = m => '<div class="row" style="justify-content:space-between;padding:7px 0;border-bottom:1px solid #eee;">'
     + '<span>Nível ' + escapeHtml(String(m.nivel || '')) + ' · ' + escapeHtml(m.moduloTitulo || m.moduloId) + '</span>'
-    + '<span class="badge">' + (/-pratica$/.test(String(m.moduloId || '')) ? '🌿 ' + Object.keys(m.dias || {}).length + ' dia(s)' + (m.concluido ? ' ✓' : '') : m.concluido ? (m.totalPerguntas ? m.acertos + '/' + m.totalPerguntas : '✓') : 'em curso') + '</span></div>';
+    + '<span class="badge">' + (/-pratica$/.test(String(m.moduloId || '')) ? '🌿 ' + reikiMedsTexto(m.meds) : m.concluido ? (m.totalPerguntas ? m.acertos + '/' + m.totalPerguntas : '✓') : 'em curso') + '</span></div>';
   const linhaTeste = r => {
     const q = __reikiTestes.find(x => x.id === r.testeId);
     return '<div class="row" style="justify-content:space-between;padding:7px 0;border-bottom:1px solid #eee;">'
