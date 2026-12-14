@@ -1315,7 +1315,7 @@ function desenharPratica(){
 
   const audios = (P.audios || []).map((a, i) => ({ ...a, i })).filter(a => a.url);
   const audioSug = audioDoDia(P, sel);
-  const blocoAudios = audios.length ? `<div class="card"><h4>🎧 Meditações guiadas</h4>
+  const blocoAudios = audios.length ? `<div class="card"><h4>🎧 As 3 meditações guiadas de autoaplicação</h4>
     <p class="nota" style="margin-bottom:8px;">São 3, uma por cada semana (7 dias) da tua prática. Toca numa para a ouvires aqui.</p>
     ${audios.map(a => `<button class="leve" style="display:block;width:100%;text-align:left;margin-bottom:6px;" onclick="tocarAudio(${a.i})">▶ ${esc(a.titulo || 'Meditação ' + (a.i + 1))}</button>`).join('')}
     <div id="leitorAudio"></div></div>` : '';
@@ -1327,6 +1327,7 @@ function desenharPratica(){
       <p style="margin-top:10px;white-space:pre-line;">${esc(P.intro || '')}</p>
       ${P.nota ? `<div class="bloco destaque" style="margin-top:12px;">${esc(P.nota)}</div>` : ''}
     </div>
+    ${blocoAudios}
     <div class="card"><strong>${p.concluido ? '🎉 ' + tot + ' dias concluídos!' : 'Dia ' + Math.min(proximoDia, tot) + ' de ' + tot}</strong>
       <div class="barra"><i style="width:${pct}%"></i></div>
       <p class="nota">${feitos} de ${tot} dias feitos. Toca num dia para o marcar ou para escreveres uma palavra.</p>
@@ -1336,8 +1337,7 @@ function desenharPratica(){
       <label class="nota" style="display:block;margin:10px 0 5px;">Uma palavra sobre como te sentiste (opcional)</label>
       <textarea id="notaDia" rows="2" placeholder="Ex.: calma, cansaço, calor nas mãos…">${esc(notas[sel] || '')}</textarea>
       <button class="principal" onclick="marcarDia(${sel})">${jaFeito ? '✓ Feito — guardar nota' : 'Marcar o dia ' + sel + ' como feito'}</button></div>
-    <div class="card"><h4>O teu plano</h4>${semanasHtml}</div>
-    ${blocoAudios}`;
+    <div class="card"><h4>O teu plano</h4>${semanasHtml}</div>`;
 }
 
 window.escolherDia = function(n){ DIA_SEL = n; desenharPratica(); };
