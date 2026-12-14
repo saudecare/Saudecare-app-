@@ -111,7 +111,7 @@ html,body{overscroll-behavior:none}body[data-g="1"]{touch-action:none}body[data-
 <canvas id="cv"></canvas>
 
 <div id="toast" hidden></div>
-<div id="splash"><img id="cvBg" alt=""><img id="cvFg" alt="Hika e Kari – A Luz do Monte Kurama"><div class="tap">Toca para jogar</div></div>
+<div id="splash" hidden><img id="cvBg" alt=""><img id="cvFg" alt="Hika e Kari – A Luz do Monte Kurama"><div class="tap">Toca para jogar</div></div>
 <section class="screen" id="menu"><div class="card"><div class="cols">
  <div>
   <div class="brand"><img id="logo" alt="Hikari Fafe"><span>Um jogo da Hikari Fafe</span></div>
@@ -883,7 +883,7 @@ function drawElder(c,talk,t){const im=NI.ancH[talk&&Math.sin((t||0)*11)>0?1:0];i
 function drawAncFull(c,x,fy,h,t){const im=NI.anc;if(!rdy(im))return;const w=h*asp(im),b=Math.sin((t||0)*2)*1.5;ell(c,x,fy+2,w*.42,6,'rgba(0,0,0,.3)');c.drawImage(im,x-w/2,fy-h+b,w,h)}
 /* ---------- Capa (ecrã inicial) ---------- */
 {const sp=document.getElementById('splash');if(sp){const u=NG.cover;document.getElementById('cvBg').src=u;document.getElementById('cvFg').src=u;
-  const hide=()=>{sp.classList.add('out');setTimeout(()=>sp.hidden=true,500)};sp.addEventListener('pointerdown',hide,{once:true});if(/[?&]escola/.test(location.search))sp.hidden=true}}
+  const hide=()=>{sp.classList.add('out');setTimeout(()=>sp.hidden=true,500)};sp.addEventListener('click',hide)}}
 /* ---------- Temas por nível: Hikarus, espaço, Kurama ---------- */
 const BG=()=>(LVD[LVN]||LVD[3]).bg;
 function star5(c,x,y,R,r,rot){c.beginPath();for(let i=0;i<10;i++){const a=rot+i*Math.PI/5-Math.PI/2,q=i%2?r:R;c[i?'lineTo':'moveTo'](x+Math.cos(a)*q,y+Math.sin(a)*q)}c.closePath()}
@@ -1706,7 +1706,7 @@ const ESC=(()=>{
     const g=el('div','egrid');
     const mk=(ic,t,s,f)=>{const b=el('button','etile');b.type='button';b.append(el('span','ic',ic),el('b','',t),el('small','',s));b.onclick=()=>{try{audio()}catch(_){}f()};g.append(b)};
     mk('📚','Aprender','Português, Matemática e mais',()=>home());
-    mk('🎮','Jogar','A aventura de Hika e Kari',()=>{show('menu');S.screen='menu'});
+    mk('🎮','Jogo de aventuras','Com o Hika e a Kari',()=>{show('menu');S.screen='menu';const sp=document.getElementById('splash');if(sp){sp.hidden=false;sp.classList.remove('out')}});
     mk('💛','Sentir','Pausas de Luz e medalhões',()=>pausas());
     mk('🎁','Tesouro','Poderes e surpresas',()=>loja());
     c.append(g);
@@ -1881,7 +1881,7 @@ async function init(){
   $('#nm').value=S.name;refreshMenu();
   try{if(window.claude&&window.claude.use){TTS=await window.claude.use('tts');if(TTS)$('#bVoice').hidden=false}}catch(e){TTS=null}
   {const vm=store('vm2');S.vm=vm==null?(TTS?2:1):+vm;if(S.vm<0){S.voice=false;S.vm=TTS?0:1;$('#bVoice').style.opacity=.5}if('speechSynthesis' in window)$('#bVoice').hidden=false}
-  try{ESC.main();if(/[?&]escola/.test(location.search)){const t=document.querySelector('.etile');if(t)t.click()}}catch(e){}
+  try{ESC.main()}catch(e){}
   requestAnimationFrame(frame);
 }
 window.__hk={S,get g(){return g},inp,get W(){return W},LEVEL:{loadLevel,GROUND,PLAT,STN,CHK,GATE,FINX,ORBS,SCROLLS,topAt},step,openEx,doAction,startRound,hurt};
