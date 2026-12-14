@@ -1300,51 +1300,58 @@ function desenharPratica(){
   const sel = DIA_SEL;
   const jaFeito = !!dias[sel];
 
-  const celulas = Array.from({ length: tot }, (_, i) => {
-    const n = i + 1, feito = !!dias[n], atual = n === proximoDia && !p.concluido, escolhido = n === sel;
+  const cel = n => {
+    const feito = !!dias[n], atual = n === proximoDia && !p.concluido, escolhido = n === sel;
     return `<button onclick="escolherDia(${n})" style="padding:10px 0;border-radius:10px;font-size:14px;cursor:pointer;
       border:2px solid ${escolhido ? 'var(--bronze)' : (atual ? 'var(--bronze2)' : 'var(--linha)')};
       background:${feito ? '#e6eee8' : '#fff'};color:${feito ? 'var(--verde)' : 'var(--tinta)'};font-weight:${feito || atual ? '700' : '400'};">${feito ? '✓' : n}</button>`;
+  };
+  const audios = P.audios || [];
+  const semHtml = [0, 1, 2].map(w => {
+    const a = audios[w] || {};
+    const d0 = w * 7 + 1, dN = Math.min(tot, d0 + 6);
+    const fW = Array.from({ length: dN - d0 + 1 }, (_, k) => d0 + k).filter(n => dias[n]).length;
+    const aqui = w + 1 === semanaAtual && !p.concluido;
+    return `<div class="card" style="${aqui ? 'border:2px solid var(--bronze2);background:#fbf3e3;' : ''}">
+      <h4>Semana ${w + 1} · dias ${d0} a ${dN}${aqui ? ' · estás aqui' : ''}</h4>
+      <p class="nota" style="margin-bottom:8px;">${fW} de ${dN - d0 + 1} dias feitos</p>
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:10px;">${Array.from({ length: dN - d0 + 1 }, (_, k) => cel(d0 + k)).join('')}</div>
+      ${a.url ? `<button class="leve" style="display:block;width:100%;text-align:left;" onclick="tocarAudio(${w})">🎧 ▶ ${esc(a.titulo || 'Meditação guiada ' + (w + 1))}</button><div id="leitor${w}"></div>`
+              : '<p class="nota">A meditação desta semana ainda não está disponível.</p>'}
+    </div>`;
   }).join('');
-
-  const semanasHtml = (P.semanas || []).map((s, i) => `
-    <div style="padding:10px 12px;border-radius:11px;margin-bottom:8px;border:1px solid ${i + 1 === semanaAtual && !p.concluido ? 'var(--bronze2)' : 'var(--linha)'};
-      background:${i + 1 === semanaAtual && !p.concluido ? '#fbf3e3' : '#fff'};">
-      <strong style="font-size:14px;color:var(--bronze);">${esc(s.titulo)}${i + 1 === semanaAtual && !p.concluido ? ' · estás aqui' : ''}</strong>
-      <p style="font-size:14px;margin-top:3px;white-space:pre-line;">${esc(s.texto)}</p></div>`).join('');
-
-  const audios = (P.audios || []).map((a, i) => ({ ...a, i })).filter(a => a.url);
   const audioSug = audioDoDia(P, sel);
-  const blocoAudios = audios.length ? `<div class="card"><h4>🎧 As 3 meditações guiadas de autoaplicação</h4>
-    <p class="nota" style="margin-bottom:8px;">São 3, uma por cada semana (7 dias) da tua prática. Toca numa para a ouvires aqui.</p>
-    ${audios.map(a => `<button class="leve" style="display:block;width:100%;text-align:left;margin-bottom:6px;" onclick="tocarAudio(${a.i})">▶ ${esc(a.titulo || 'Meditação ' + (a.i + 1))}</button>`).join('')}
-    <div id="leitorAudio"></div></div>` : '';
+  const semSel = semanaDe(sel);
+  const notasLista = Object.keys(notas).map(Number).filter(n => notas[n]).sort((a, b) => a - b);
+  const diario = notasLista.length ? `<div class="card"><h4>📓 O teu diário</h4>${notasLista.map(n =>
+    `<p style="margin:6px 0;font-size:14px;"><b>Dia ${n}:</b> ${esc(notas[n])}</p>`).join('')}</div>` : '';
 
   palco().innerHTML = `<button class="leve" onclick="desenharLista();window.scrollTo(0,0)">← Voltar</button>
-    <div class="card" style="margin-top:12px;"><h3 style="color:var(--bronze);">🌿 ${esc(P.titulo)}</h3>
-      ${P.subtitulo ? `<p class="nota">${esc(P.subtitulo)}</p>` : ''}
-      ${P.video ? midiaHtml(P.video, 'video') : ''}
-      <p style="margin-top:10px;white-space:pre-line;">${esc(P.intro || '')}</p>
-      ${P.nota ? `<div class="bloco destaque" style="margin-top:12px;">${esc(P.nota)}</div>` : ''}
-    </div>
-    ${blocoAudios}
-    <div class="card"><strong>${p.concluido ? '🎉 ' + tot + ' dias concluídos!' : 'Dia ' + Math.min(proximoDia, tot) + ' de ' + tot}</strong>
+    <div class="card" style="margin-top:12px;"><h3 style="color:var(--bronze);">🌿 21 Dias de Autotratamento</h3>
+      <p class="nota">O teu espaço de cura. Três semanas, uma meditação guiada por semana, para aplicares o Reiki em ti em casa.</p>
+      <strong style="display:block;margin-top:10px;">${p.concluido ? '🎉 ' + tot + ' dias concluídos!' : 'Dia ' + Math.min(proximoDia, tot) + ' de ' + tot}</strong>
       <div class="barra"><i style="width:${pct}%"></i></div>
-      <p class="nota">${feitos} de ${tot} dias feitos. Toca num dia para o marcar ou para escreveres uma palavra.</p>
-      <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:10px;">${celulas}</div></div>
-    <div class="card"><h4>Dia ${sel}${jaFeito ? ' · ✓ feito' + (dias[sel] ? ' a ' + String(dias[sel]).split('-').reverse().join('/') : '') : ''}</h4>
-      ${audioSug ? `<p class="nota" style="margin-bottom:4px;">Para esta semana, a meditação é: <b>${esc(audioSug.titulo || 'Meditação ' + sel)}</b></p>${midiaHtml(audioSug.url, 'audio')}` : ''}
-      <label class="nota" style="display:block;margin:10px 0 5px;">Uma palavra sobre como te sentiste (opcional)</label>
+      <p class="nota">${feitos} de ${tot} dias feitos.</p></div>
+    <div class="card"><h4>Dia ${sel} · semana ${semSel}${jaFeito ? ' · ✓ feito' + (dias[sel] ? ' a ' + String(dias[sel]).split('-').reverse().join('/') : '') : ''}</h4>
+      ${audioSug ? `<p class="nota" style="margin-bottom:4px;">A meditação desta semana: <b>${esc(audioSug.titulo || 'Meditação guiada ' + semSel)}</b></p>${midiaHtml(audioSug.url, 'audio')}` : ''}
+      <label class="nota" style="display:block;margin:10px 0 5px;">Como te sentiste? Uma palavra chega (opcional)</label>
       <textarea id="notaDia" rows="2" placeholder="Ex.: calma, cansaço, calor nas mãos…">${esc(notas[sel] || '')}</textarea>
       <button class="principal" onclick="marcarDia(${sel})">${jaFeito ? '✓ Feito — guardar nota' : 'Marcar o dia ' + sel + ' como feito'}</button></div>
-    <div class="card"><h4>O teu plano</h4>${semanasHtml}</div>`;
+    ${semHtml}
+    <div class="card"><h4>🕯️ Antes de começares</h4>
+      <p style="font-size:14px;margin:4px 0;">• Escolhe um sítio calmo, onde ninguém te interrompa.</p>
+      <p style="font-size:14px;margin:4px 0;">• Põe o telemóvel em silêncio e tem um copo de água por perto.</p>
+      <p style="font-size:14px;margin:4px 0;">• Faz à mesma hora todos os dias, se conseguires. A constância é o que mais ajuda.</p>
+      <p style="font-size:14px;margin:4px 0;">• No fim, bebe a água e agradece. Se falhares um dia, não faz mal: retoma no seguinte.</p></div>
+    ${diario}
+    ${p.concluido ? `<div class="card"><h4>🎉 Parabéns!</h4><p style="font-size:14px;">Completaste os 21 dias. O Reiki não faz milagres: o que muda em ti vem da tua constância. Continua a cuidar de ti todos os dias.</p></div>` : ''}`;
 }
 
 window.escolherDia = function(n){ DIA_SEL = n; desenharPratica(); };
 window.tocarAudio = function(i){
   const a = (PRATICA.audios || [])[i];
-  const el = document.getElementById('leitorAudio');
-  if (a && el) el.innerHTML = '<p class="nota" style="margin-top:10px;"><b>' + esc(a.titulo || 'Meditação ' + (i + 1)) + '</b></p>' + midiaHtml(a.url, 'audio');
+  const el = document.getElementById('leitor' + i);
+  if (a && el) el.innerHTML = midiaHtml(a.url, 'audio');
 };
 window.marcarDia = async function(n){
   const P = PRATICA, p = PROGRESSO[P.id] || {};
