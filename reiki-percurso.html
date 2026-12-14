@@ -1299,20 +1299,53 @@ function abrirPratica(){
 }
 
 function desenharPratica(){
-  const P = PRATICA;
+  const P = PRATICA, p = PROGRESSO[P.id] || {};
+  const tot = Number(P.dias) || 21;
+  const dias = p.dias || {};
+  const feitos = Object.keys(dias).length;
+  const fezHoje = Object.values(dias).some(d => d === hojeISO());
+  const acabou = feitos >= tot;
+  const diaAtual = Math.min(tot, fezHoje ? feitos : feitos + 1);
+  const semAtual = semanaDe(Math.max(1, diaAtual));
   const cartoes = [0, 1, 2].map(w => {
     const a = (P.audios || [])[w] || {};
     const d0 = w * 7 + 1;
-    return `<div class="card"><h4 style="color:var(--bronze);">🌿 Semana ${w + 1} · dias ${d0} a ${d0 + 6}</h4>
+    const aqui = !acabou && w + 1 === semAtual;
+    return `<div class="card" style="${aqui ? 'border:2px solid var(--bronze);background:#fbf3e3;' : ''}">
+      <h4 style="color:var(--bronze);">🌿 Semana ${w + 1} · dias ${d0} a ${d0 + 6}${aqui ? ' ⬅️ esta semana' : ''}</h4>
       <p class="nota" style="margin-bottom:4px;">${esc(a.titulo || 'Meditação guiada ' + (w + 1))}</p>
-      ${a.url ? (idYT(a.url) ? `<div style="position:relative;padding-top:56.25%;margin-top:8px;"><div id="ytp${w}" style="position:absolute;inset:0;width:100%;height:100%;"></div></div>` + `<p class="nota" id="ytst${w}" style="margin-top:6px;">${estadoMed(w)}</p>` : midiaHtml(a.url, 'video')) : '<p class="nota">Em breve.</p>'}</div>`;
+      ${a.url ? (idYT(a.url) ? `<div style="position:relative;padding-top:56.25%;margin-top:8px;"><div id="ytp${w}" style="position:absolute;inset:0;width:100%;height:100%;"></div></div>` + `<p class="nota" id="ytst${w}" style="margin-top:6px;">${estadoMed(w)}</p>` : midiaHtml(a.url, 'video')) : '<p class="nota">Em breve.</p>'}
+      ${aqui ? (fezHoje
+        ? '<p style="margin-top:10px;font-weight:700;color:var(--verde);text-align:center;">✅ Hoje já está feito. Até amanhã! 🌿</p>'
+        : '<button class="principal" style="width:100%;margin-top:10px;" onclick="fizHoje()">✅ Fiz o autotratamento de hoje</button>') : ''}</div>`;
   }).join('');
   palco().innerHTML = `<button class="leve" onclick="${window.SO21 ? 'voltarSala()' : 'desenharLista();window.scrollTo(0,0)'}">← Voltar</button>
     <div class="card" style="margin-top:12px;"><h3 style="color:var(--bronze);">🌿 21 Dias de Autotratamento</h3>
-      <p class="nota">Uma meditação guiada por semana. Faz a mesma meditação todos os dias dessa semana.</p></div>
+      <p class="nota">Uma meditação guiada por semana. Faz a mesma meditação todos os dias dessa semana.</p>
+      ${acabou ? '' : `<p style="margin-top:8px;font-weight:700;">⭐ Estás aqui: Semana ${semAtual} · dia ${diaAtual} de ${tot}</p>`}
+      <div class="barra"><i style="width:${Math.round(Math.min(1, feitos / tot) * 100)}%"></i></div>
+      <p class="nota">${feitos} de ${tot} dias feitos</p></div>
+    ${acabou ? `<div class="card" style="border:2px solid var(--bronze);background:#fbf3e3;text-align:center;">
+      <h3>🎉 Parabéns, completaste os 21 dias!</h3>
+      <p style="margin-top:8px;">Foste fiel a ti durante três semanas, e isso já é uma forma de cura. Agradece ao teu corpo e a ti por este caminho.</p>
+      <p style="margin-top:8px;">O Reiki não faz milagres sozinho: o que muda em ti vem da tua constância. Continua a dar-te uns minutos de Reiki todos os dias. 🌿</p></div>` : ''}
     ${cartoes}`;
   iniciarLeitoresYT();
 }
+window.fizHoje = async function(){
+  const P = PRATICA, p = PROGRESSO[P.id] || {};
+  const tot = Number(P.dias) || 21;
+  const dias = Object.assign({}, p.dias || {});
+  if (Object.values(dias).some(d => d === hojeISO())) return;
+  let n = 1; while (n <= tot && dias[n]) n++;
+  if (n > tot) return;
+  dias[n] = hojeISO();
+  const concluido = Object.keys(dias).length >= tot;
+  await gravar({ iniciada: true, inicio: p.inicio || new Date().toISOString(), dias, concluido,
+                 concluidoEm: concluido ? (p.concluidoEm || new Date().toISOString()) : null }, P);
+  desenharPratica();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+};
 
 /* ---- Acompanhamento: o Mestre vê se o aluno ouviu cada meditação até ao fim ---- */
 function idYT(u){
