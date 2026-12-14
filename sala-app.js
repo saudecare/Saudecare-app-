@@ -56,6 +56,7 @@ window.__instalarApp = async function(){
     pedido = null;
     return;
   }
+  if (ja()){ const t = 'A app já está instalada neste telemóvel. Procura o ícone «Escola de Reiki» no ecrã principal. 🌿'; window.__aviso ? window.__aviso(t) : alert(t); return; }
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
   const txt = ios
     ? 'No iPhone ou iPad: toca no botão Partilhar (o quadrado com a seta, em baixo) e escolhe "Adicionar ao ecrã principal".'

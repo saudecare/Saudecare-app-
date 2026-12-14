@@ -176,8 +176,8 @@
 <script type="module">
 import { cartaoMusicaHtml, TENANT_MUSICA } from './musica-escola.js';
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { mesclarPratica, praticaId } from "./reiki-pratica.js?v=2026-12-14-14";
-import { prepararApp, jaInstalada, dentroDeOutraApp, ehIOS } from "./sala-app.js?v=2026-12-14-14";
+import { mesclarPratica, praticaId } from "./reiki-pratica.js?v=2026-12-14-15";
+import { prepararApp, jaInstalada, dentroDeOutraApp, ehIOS } from "./sala-app.js?v=2026-12-14-15";
 import { SIMBOLOS } from "./reiki-simbolos.js";
 import { corpoMensagem, escolherFoto, escolherAvatar } from "./reiki-midia-chat.js";
 import { getFirestore, doc, getDoc, collection, getDocs, addDoc, setDoc,
@@ -1060,7 +1060,8 @@ function verInicio(){
     + (seqHoje ? '<p style="margin-top:6px;"><span class="chip" style="font-size:.8rem;">🔥 ' + seqHoje + ' dia' + (seqHoje === 1 ? '' : 's') + ' seguido' + (seqHoje === 1 ? '' : 's') + '</span></p>' : '')
     + '<p style="font-style:italic;margin-top:6px;">Respira. Este é o teu templo de estudo e de paz.</p></div></div>';
 
-  if (!jaInstalada()){
+  /* No teste do Mestre mostra sempre (ele abre dentro da app da Vindora, que já está instalada) */
+  if (!jaInstalada() || window.__PREV){
     const outra = dentroDeOutraApp(), ios = ehIOS();
     const passos = outra
       ? ['Toca nos <b>3 pontinhos ⋮</b> (em cima, à direita).', 'Escolhe <b>«Abrir no ' + (ios ? 'Safari' : 'Chrome') + '»</b>.', 'Lá, carrega no botão <b>Instalar</b> que aparece aqui.']
@@ -1072,7 +1073,7 @@ function verInicio(){
       + '<p style="margin:4px 0 8px;font-size:.88rem;color:var(--suave);">Fica com um ícone no ecrã do telemóvel e entras sempre direto, sem procurar o link.</p>'
       + (outra ? '<p style="margin:0 0 8px;font-size:.88rem;"><b>⚠️ Estás a abrir dentro do WhatsApp ou do Facebook.</b> Daqui não dá para instalar.</p>' : '')
       + '<ol style="margin:0 0 10px 18px;padding:0;font-size:.92rem;line-height:1.6;">' + passos.map(x => '<li>' + x + '</li>').join('') + '</ol>'
-      + (ios || outra ? '' : '<button class="abrir" style="width:100%;margin:0;padding:13px;font-size:1rem;font-weight:700;" onclick="__instalarApp()">📲 Instalar agora</button>')
+      + '<button class="abrir" style="width:100%;margin:0;padding:14px;font-size:1.05rem;font-weight:700;" onclick="__instalarApp()">📲 Instalar app</button>'
       + '</div>' + h;
   }
   if (C.pratica && emEstudo){
