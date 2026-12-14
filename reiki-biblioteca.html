@@ -1097,6 +1097,12 @@ function verInicio(){
       + '<div style="font-size:.82rem;color:var(--suave);">7 meditações guiadas em vídeo, já disponíveis para ti.</div></div><span style="font-size:1.3rem;">›</span></div></a>';
   }
   h += '<h2>As tuas áreas</h2><div class="grade">';
+  if (C.pratica && emEstudo){
+    const hp = urlP('reiki-percurso.html', '&m=' + encodeURIComponent(praticaId(emEstudo)));
+    h += '<button class="tile" onclick="location.href=\'' + hp.replace(/'/g, "\\'") + '\'"><span class="ic">🌿</span><b>21 Dias de Reiki</b>'
+      + '<span class="d">Autotratamento diário com meditações guiadas.</span>'
+      + '<span class="subs"><span class="chip">🎧 3 meditações</span><span class="chip">📅 Diário</span></span></button>';
+  }
   ['cat:estudar','cat:biblioteca','cat:oficina','cat:templo','cat:comunidade','cat:eu'].forEach(id => {
     const c = cats[id];
     if (c.so === false) return;
