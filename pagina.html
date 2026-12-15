@@ -234,7 +234,7 @@ async function load(){
     const mesinhasUrl = window.location.href.replace('pagina.html', 'mesinhas.html').split('?')[0] + '?t=hikari-terapias';
     const poemasUrl = window.location.href.replace('pagina.html', 'poemas-meiji.html').split('?')[0] + '?t=hikari-terapias';
 
-    fetch('https://effortless-entremet-7de9ef.netlify.app/.netlify/functions/mapaAlma', {
+    fetch('https://europe-west1-saudecare-app.cloudfunctions.net/mapaAlma', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'getOverrides', tenantId: 'hikari-terapias' })
     }).then(r => r.json()).then(data => {

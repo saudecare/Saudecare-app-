@@ -118,7 +118,7 @@ const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 
 const TENANT_ID = 'hikari-terapias';
-const FUNCTION_URL = 'https://effortless-entremet-7de9ef.netlify.app/.netlify/functions/mapaAlma';
+const FUNCTION_URL = 'https://europe-west1-saudecare-app.cloudfunctions.net/mapaAlma';
 
 const PYTH_MAP = {A:1,B:2,C:3,D:4,E:5,F:6,G:7,H:8,I:9,J:1,K:2,L:3,M:4,N:5,O:6,P:7,Q:8,R:9,S:1,T:2,U:3,V:4,W:5,X:6,Y:7,Z:8};
 const VOWELS = 'AEIOU';
@@ -1835,6 +1835,8 @@ function openWhatsAppShare(text){
 }
 
 function renderPaymentChoice(leadId, extra){
+  /* Sem cartão (SumUp): segue logo para MB WAY / transferência com comprovativo por WhatsApp */
+  return startCheckout(leadId, extra, 'mbway');
   main.innerHTML = `
     <div class="card">
       <h3 style="color:var(--gold-light);margin-bottom:10px;text-align:center;">Como prefere pagar?</h3>
