@@ -105,8 +105,9 @@ async function perguntar(texto){
     if (PREVIEW && user) headers.Authorization = 'Bearer ' + await user.getIdToken();
     const res = await fetch(URL_FN, { method: 'POST', headers,
       body: JSON.stringify({ tenantId: TENANT, codigo: CODIGO, nivel: NIVEL, pergunta: texto, historico: anteriores }) });
-    r = await res.json();
-  } catch(e){ r = { ok: false, error: 'Sem ligação à internet. Tenta outra vez quando tiveres rede. 🌿' }; }
+    if (res.status === 404) r = { ok: false, error: 'O Professor Sábio ainda não está ligado no servidor. 🙏 (O Mestre tem de o publicar.)' };
+    else { try { r = await res.json(); } catch(e){ r = { ok: false, error: 'O Professor está a meditar 🙏 Tenta outra vez daqui a um bocadinho. (erro ' + res.status + ')' }; } }
+  } catch(e){ r = { ok: false, error: navigator.onLine === false ? 'Sem ligação à internet. Tenta outra vez quando tiveres rede. 🌿' : 'Não consegui chegar ao Professor Sábio agora. 🙏 Se continuar, avisa o teu Mestre.' }; }
   if (r && r.ok) hist.push({ de: 'prof', texto: r.resposta });
   else { hist.push({ de: 'prof', texto: (r && r.error) || 'Não consegui responder agora. Tenta outra vez daqui a pouco. 🙏' }); }
   hist = hist.slice(-40);
