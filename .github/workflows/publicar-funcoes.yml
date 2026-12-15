@@ -8,6 +8,7 @@ on:
     branches: [main]
     paths:
       - 'functions/hotmart.js'
+      - 'functions/professor.js'
   workflow_dispatch:
     inputs:
       acao:
@@ -43,6 +44,12 @@ jobs:
           cat > firebase.json <<'JSON'
           { "functions": { "source": "functions", "codebase": "default" } }
           JSON
+
+      - name: Chave da IA (Professor Sábio)
+        env:
+          GEMINI: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [ -n "$GEMINI" ]; then printf 'GEMINI_API_KEY=%s\n' "$GEMINI" > functions/.env; echo "::notice::Chave da IA preparada"; else echo "::warning::Falta o segredo GEMINI_API_KEY no GitHub: o Professor Sábio não vai responder"; fi
 
       - name: Instalar dependências das funções
         run: cd functions && npm install --no-audit --no-fund
@@ -89,4 +96,4 @@ jobs:
 
       - name: Apagar a chave
         if: always()
-        run: rm -f "$RUNNER_TEMP/sa.json"
+        run: rm -f "$RUNNER_TEMP/sa.json" functions/.env
