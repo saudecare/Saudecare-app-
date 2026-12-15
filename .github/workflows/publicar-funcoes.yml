@@ -9,6 +9,8 @@ on:
     paths:
       - 'functions/hotmart.js'
       - 'functions/professor.js'
+      - 'functions/netlify-ponte.js'
+      - 'functions/netlify/**'
   workflow_dispatch:
     inputs:
       acao:
@@ -45,11 +47,22 @@ jobs:
           { "functions": { "source": "functions", "codebase": "default" } }
           JSON
 
-      - name: Chave da IA (Professor Sábio)
+      - name: Chaves das funções (segredos do GitHub)
         env:
-          GEMINI: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          RESEND_FROM: ${{ secrets.RESEND_FROM }}
+          SUMUP_API_KEY: ${{ secrets.SUMUP_API_KEY }}
+          SUMUP_MERCHANT_CODE: ${{ secrets.SUMUP_MERCHANT_CODE }}
+          MAPA_ALMA_PRICE: ${{ secrets.MAPA_ALMA_PRICE }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
         run: |
-          if [ -n "$GEMINI" ]; then printf 'GEMINI_API_KEY=%s\n' "$GEMINI" > functions/.env; echo "::notice::Chave da IA preparada"; else echo "::warning::Falta o segredo GEMINI_API_KEY no GitHub: o Professor Sábio não vai responder"; fi
+          : > functions/.env
+          for v in GEMINI_API_KEY RESEND_API_KEY RESEND_FROM SUMUP_API_KEY SUMUP_MERCHANT_CODE MAPA_ALMA_PRICE GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET; do
+            val="${!v}"
+            if [ -n "$val" ]; then printf '%s=%s\n' "$v" "$val" >> functions/.env; echo "::notice::Chave $v preparada"; else echo "::warning::Falta o segredo $v no GitHub"; fi
+          done
 
       - name: Instalar dependências das funções
         run: cd functions && npm install --no-audit --no-fund
