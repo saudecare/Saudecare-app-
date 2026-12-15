@@ -105,7 +105,7 @@ const __i18nPronto = import('./i18n.js').then(m => {
   }
 })();
 
-const FUNCTION_URL = 'https://effortless-entremet-7de9ef.netlify.app/.netlify/functions/patientPortal';
+const FUNCTION_URL = 'https://europe-west1-saudecare-app.cloudfunctions.net/patientPortal';
 const params = new URLSearchParams(window.location.search);
 const tenantId = params.get('t');
 const patientId = params.get('p');

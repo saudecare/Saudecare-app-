@@ -448,7 +448,7 @@ import {
 // a escrever. Só mostra uma barra discreta; a pessoa escolhe quando.
 // Nomes que não podem ser usados como endereço de página (já são páginas da app).
 const SLUGS_RESERVADOS = ['app','pagina','marcar','inscricao','ficha','portal','index','cartomancia','form-publica','mapa-da-alma','pe-questionario','poemas-meiji','politica-privacidade','reiki-biblioteca','reiki-guia-nivel2','reiki-percurso','termos-utilizacao','triagem-baixa-vibracao','saudecare-admin','admin','login','api','manifest'];
-const APP_VERSION = '2026-12-14-17';
+const APP_VERSION = '2026-12-15-1';
 let __latestKnownVersion = APP_VERSION;
 (async function checkForAppUpdate(){
   try {
@@ -1061,15 +1061,15 @@ const CLOUDINARY_CLOUD_NAME = 'geoipsfn';
 const CLOUDINARY_UPLOAD_PRESET = 'ml_default';
 // Mesma função privilegiada usada no painel de admin, para ativar
 // membros de equipa sem precisar de Cloud Shell.
-const STAFF_CLAIMS_FUNCTION_URL = 'https://effortless-entremet-7de9ef.netlify.app/.netlify/functions/activateStaff';
-const STAFF_SUSPEND_FUNCTION_URL = 'https://effortless-entremet-7de9ef.netlify.app/.netlify/functions/suspendStaffMember';
+const STAFF_CLAIMS_FUNCTION_URL = 'https://europe-west1-saudecare-app.cloudfunctions.net/activateStaff';
+const STAFF_SUSPEND_FUNCTION_URL = 'https://europe-west1-saudecare-app.cloudfunctions.net/suspendStaffMember';
 // Sincronização com o Google Calendar — ver Perfil → Google Calendar.
 const GOOGLE_CLIENT_ID = '455466438728-tjvlp8mdk22thaknvtf19h0bl4d8174k.apps.googleusercontent.com';
 const GOOGLE_OAUTH_REDIRECT_URI = 'https://effortless-entremet-7de9ef.netlify.app/.netlify/functions/googleOAuthCallback';
 const SYNC_CALENDAR_FUNCTION_URL = 'https://effortless-entremet-7de9ef.netlify.app/.netlify/functions/syncCalendarEvent';
-const STAFF_JOIN_FUNCTION_URL = 'https://effortless-entremet-7de9ef.netlify.app/.netlify/functions/staffJoinRequest';
-const SELF_ACTIVATE_TRIAL_FUNCTION_URL = 'https://effortless-entremet-7de9ef.netlify.app/.netlify/functions/selfActivateTrial';
-const RENEW_TRIAL_FUNCTION_URL = 'https://effortless-entremet-7de9ef.netlify.app/.netlify/functions/renewTrial';
+const STAFF_JOIN_FUNCTION_URL = 'https://europe-west1-saudecare-app.cloudfunctions.net/staffJoinRequest';
+const SELF_ACTIVATE_TRIAL_FUNCTION_URL = 'https://europe-west1-saudecare-app.cloudfunctions.net/selfActivateTrial';
+const RENEW_TRIAL_FUNCTION_URL = 'https://europe-west1-saudecare-app.cloudfunctions.net/renewTrial';
 
 // Sobe um ficheiro para uma pasta do próprio subscritor e devolve o link
 // público, para usar exatamente como se fosse um link colado à mão.
@@ -11919,7 +11919,7 @@ let __cartoTab = 'leituras';
 let __cartoConsultas = [];
 window.setCartoTab = function(id){ __cartoTab = id; renderCartomancia(document.getElementById('mainView')); };
 
-const CARTO_FUNCTION_URL = 'https://effortless-entremet-7de9ef.netlify.app/.netlify/functions/cartomancia';
+const CARTO_FUNCTION_URL = 'https://europe-west1-saudecare-app.cloudfunctions.net/cartomancia';
 const CARTO_NAIPES = { paus:'♣ Paus', copas:'♥ Copas', espadas:'♠ Espadas', ouros:'♦ Ouros' };
 const CARTO_VALORES = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
 
@@ -22276,7 +22276,7 @@ window.farmPacNatural = function(){
    As receitas que ela própria acrescenta ficam no documento do negócio
    (campo mesinhasCustom) e são geridas aqui.
    ══════════════════════════════════════════════════════════════════════ */
-const MESINHAS_FUNCTION_URL = 'https://effortless-entremet-7de9ef.netlify.app/.netlify/functions/mesinhas';
+const MESINHAS_FUNCTION_URL = 'https://europe-west1-saudecare-app.cloudfunctions.net/mesinhas';
 let __mesBase = null;
 let __mesCat = 'todas';
 let __mesBusca = '';
@@ -22498,7 +22498,7 @@ async function renderEstudioVoz(main){
       savePedidos: async lista => { await updateDoc(doc(db, 'tenants', tenantId), { estudioPedidos: lista }); currentTenantDoc.estudioPedidos = lista; },
       gerarImagem: async (prompt, proporcao) => {
         const idToken = await auth.currentUser.getIdToken();
-        const res = await fetch('https://effortless-entremet-7de9ef.netlify.app/.netlify/functions/estudio-imagem', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + idToken }, body: JSON.stringify({ action: 'criarImagem', tenantId, prompt, proporcao }) });
+        const res = await fetch('https://europe-west1-saudecare-app.cloudfunctions.net/estudioImagem', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + idToken }, body: JSON.stringify({ action: 'criarImagem', tenantId, prompt, proporcao }) });
         let j = null; try { j = await res.json(); } catch(e){}
         return j || { ok: false, mensagem: 'A criação demorou demasiado ou a função ainda não foi publicada no Netlify.' };
       },
@@ -22506,7 +22506,7 @@ async function renderEstudioVoz(main){
         const idToken = await auth.currentUser.getIdToken();
         const ctrl = new AbortController(); const tm = setTimeout(() => ctrl.abort(), 20000);
         try {
-          const res = await fetch('https://effortless-entremet-7de9ef.netlify.app/.netlify/functions/estudio-narracao', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + idToken }, body: JSON.stringify({ action: 'narrar', tenantId, texto, voz, estilo }), signal: ctrl.signal });
+          const res = await fetch('https://europe-west1-saudecare-app.cloudfunctions.net/estudioNarracao', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + idToken }, body: JSON.stringify({ action: 'narrar', tenantId, texto, voz, estilo }), signal: ctrl.signal });
           let j = null; try { j = await res.json(); } catch(e){}
           return j && (j.ok || j.motivo) ? j : { ok: false, mensagem: 'A função de narração ainda não foi publicada no Netlify, ou demorou demasiado.' };
         } catch(e){ return { ok: false, mensagem: 'Sem resposta da função de narração. Já a publicaste no Netlify?' }; }
@@ -23085,7 +23085,7 @@ window.pesquisarConhecimentoIA = async function(){
   const msg = document.getElementById('kbPesquisaMsg');
   msg.classList.remove('hidden'); msg.textContent = 'A pesquisar, aguarde…';
   try{
-    const res = await fetch('https://effortless-entremet-7de9ef.netlify.app/.netlify/functions/knowledgeResearch', {
+    const res = await fetch('https://europe-west1-saudecare-app.cloudfunctions.net/knowledgeResearch', {
       method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + await currentUser.getIdToken() },
       body: JSON.stringify({ tema, titulo })
     });

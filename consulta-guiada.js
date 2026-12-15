@@ -437,7 +437,7 @@ const achar = (id) => CG.steps.find(s => s.id === id);
 window.cgAdd = (t) => { const s = passoNovo(t); CG.steps.push(s); CG.aberto = s.id; cgRefresh(); };
 
 // ─── Assistente: monta um rascunho de passos a partir da descrição ───
-const ASSISTENTE_URL = 'https://effortless-entremet-7de9ef.netlify.app/.netlify/functions/montarConsulta';
+const ASSISTENTE_URL = 'https://europe-west1-saudecare-app.cloudfunctions.net/montarConsulta';
 window.cgAssistente = async function () {
   const area = (document.getElementById('cgAsArea') || {}).value || '';
   const descricao = (document.getElementById('cgAsDesc') || {}).value || '';

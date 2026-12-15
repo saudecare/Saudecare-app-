@@ -104,7 +104,7 @@ const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 
 const TENANT_ID = 'hikari-terapias';
-const FUNCTION_URL = 'https://effortless-entremet-7de9ef.netlify.app/.netlify/functions/cartomancia';
+const FUNCTION_URL = 'https://europe-west1-saudecare-app.cloudfunctions.net/cartomancia';
 
 const main = document.getElementById('mainContent');
 function escapeHtml(s){ const d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }

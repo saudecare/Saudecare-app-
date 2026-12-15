@@ -46,7 +46,7 @@ exports.handler = async function (event) {
         code,
         client_id: process.env.GOOGLE_CLIENT_ID,
         client_secret: process.env.GOOGLE_CLIENT_SECRET,
-        redirect_uri: 'https://us-central1-saudecare-app.cloudfunctions.net/googleOAuthCallback',
+        redirect_uri: 'https://europe-west1-saudecare-app.cloudfunctions.net/googleOAuthCallback',
         grant_type: 'authorization_code',
       }),
     });

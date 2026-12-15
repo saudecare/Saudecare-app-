@@ -47,7 +47,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
-const URL_FN = 'https://us-central1-saudecare-app.cloudfunctions.net/professorReiki';
+const URL_FN = 'https://europe-west1-saudecare-app.cloudfunctions.net/professorReiki';
 const p = new URLSearchParams(location.search);
 const TENANT = p.get('t') || 'hikari-terapias';
 const PREVIEW = p.get('preview') === '1';

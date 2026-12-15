@@ -699,7 +699,7 @@ exports.handler = async function (event) {
               merchant_code: sumupMerchantCode,
               description: 'Mapa da Alma Diamante — Hikari Fafe',
               hosted_checkout: { enabled: true },
-              return_url: 'https://us-central1-saudecare-app.cloudfunctions.net/mapaAlmaWebhook',
+              return_url: 'https://europe-west1-saudecare-app.cloudfunctions.net/mapaAlmaWebhook',
               redirect_url: `https://vindora.pt/mapa-da-alma.html?mapa=${leadId}`
             })
           });
