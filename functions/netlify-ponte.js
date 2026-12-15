@@ -1,4 +1,4 @@
-// Funções que estavam na Netlify, agora a correr no Firebase (sem custos da Netlify).
+// Funções que estavam na Netlify, agora a correr no Firebase (sem custos da Netlify). Rev. 2026-12-15
 // Cada ficheiro em functions/netlify/ continua igual ao original; esta ponte
 // traduz o pedido do Firebase para o formato que eles esperam.
 // As chaves (SumUp, email, Google, IA) vêm dos segredos do GitHub, em functions/.env.
