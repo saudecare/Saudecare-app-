@@ -1,5 +1,5 @@
 // Professor Sábio — apoio virtual aos alunos da Hikari Fafe Escola de Reiki.
-// Publicada automaticamente pelo GitHub quando este ficheiro muda.
+// Publicada automaticamente pelo GitHub quando este ficheiro muda (chave da IA pelo segredo GEMINI_API_KEY).
 // A chave da IA (GEMINI_API_KEY) vem do segredo do GitHub, escrito em functions/.env na publicação.
 const { getFirestore } = require('firebase-admin/firestore');
 const { getAuth } = require('firebase-admin/auth');
