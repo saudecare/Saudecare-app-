@@ -448,7 +448,7 @@ import {
 // a escrever. Só mostra uma barra discreta; a pessoa escolhe quando.
 // Nomes que não podem ser usados como endereço de página (já são páginas da app).
 const SLUGS_RESERVADOS = ['app','pagina','marcar','inscricao','ficha','portal','index','cartomancia','form-publica','mapa-da-alma','pe-questionario','poemas-meiji','politica-privacidade','reiki-biblioteca','reiki-guia-nivel2','reiki-percurso','termos-utilizacao','triagem-baixa-vibracao','saudecare-admin','admin','login','api','manifest'];
-const APP_VERSION = '2026-12-15-2';
+const APP_VERSION = '2026-12-15-3';
 let __latestKnownVersion = APP_VERSION;
 (async function checkForAppUpdate(){
   try {
@@ -2701,6 +2701,19 @@ window.dismissHomeAlert = function(id, text){
   renderView('home');
 };
 
+window.__abrirPedidosMapa = function(){ __mapaAlmaTab = 'pedidos'; __mapaAlmaPedidosCat = 'todos'; renderView('mapaAlma'); };
+async function avisoMapaDiamante(){
+  try {
+    if (!temModulo('mapaAlma')) return;
+    const s = await getDocs(query(collection(db, 'tenants', tenantId, 'mapaAlmaLeads'), where('paymentStatus', '==', 'manual_pending')));
+    const el = document.getElementById('avisoMapaDiamante');
+    if (!el || s.empty) return;
+    el.innerHTML = `<div class="card" style="border:2px solid #d4af37;background:#fff8e6;margin-bottom:12px;cursor:pointer;" onclick="__abrirPedidosMapa()">
+      <b>💎 ${s.size} pedido${s.size > 1 ? 's' : ''} de Mapa da Alma Diamante à espera de pagamento</b>
+      <p class="muted" style="margin:4px 0 8px;">Quando o MB WAY ou a transferência entrar, desbloqueia e envia o Mapa com um toque.</p>
+      <button class="primary" style="width:100%;">Ver pedidos</button></div>`;
+  } catch(e){ console.warn('aviso mapa:', e); }
+}
 async function renderHome(main){
   main.innerHTML = '<p class="muted">A carregar…</p>';
 
@@ -2844,6 +2857,7 @@ async function renderHome(main){
   main.innerHTML = `
     <h2 style="margin-bottom:2px;">${greeting}${firstName ? ', ' + escapeHtml(firstName) : ''} 👋</h2>
     <p class="muted" style="margin-bottom:14px;">${now.toLocaleDateString('pt-PT', { weekday:'long', day:'2-digit', month:'long' })}</p>
+    <div id="avisoMapaDiamante"></div>
 
     ${ehGestor() ? '' : `<div class="homeAcoes">
       <button class="primary" onclick="startNewConsultationFlow()">🩺 Nova consulta</button>
@@ -2864,6 +2878,7 @@ async function renderHome(main){
       ${weekHtml}
     </div>
     ${chkHtml}`;
+  avisoMapaDiamante();
   maybeShowInstallPrompt();
   maybeShowDpaGate();
   maybeShowPlatformAnnouncement();
@@ -11628,7 +11643,7 @@ async function renderMapaAlma(main){
       </div>
       ${isPending ? `
       <div class="row" style="margin-top:8px;gap:8px;">
-        <button class="primary" onclick="confirmMapaAlmaPayment('${l.id}')">✅ Confirmar pagamento</button>
+        <button class="primary" onclick="confirmMapaAlmaPayment('${l.id}','${escapeAttrJs(l.contacto||'')}','${escapeAttrJs(l.nome||'')}','${leadLink}')">💎 Pagamento recebido · desbloquear e enviar o Mapa</button>
         <button class="danger" onclick="rejectMapaAlmaLead('${l.id}')">🗑️ Recusar / Apagar já</button>
       </div>` : `
       <div class="row" style="margin-top:8px;">
@@ -11900,8 +11915,8 @@ window.rejectMapaAlmaLead = async function(leadId){
   renderMapaAlma(document.getElementById('mainView'));
 };
 
-window.confirmMapaAlmaPayment = async function(leadId){
-  if (!await confirmar('Confirmar que este pagamento foi recebido? A pessoa vai poder ver o Mapa Diamante completo.')) return;
+window.confirmMapaAlmaPayment = async function(leadId, contacto, nome, link){
+  if (!await confirmar('Confirmar que o pagamento entrou? O Mapa Diamante fica desbloqueado' + (contacto ? ' e abre já a mensagem para lho enviares.' : '.'))) return;
   await updateDoc(doc(db, 'tenants', tenantId, 'mapaAlmaLeads', leadId), { paymentStatus: 'paid', paymentMethod: 'manual', paidAt: serverTimestamp() });
   // Se houver uma promoção por número de pedidos ativa, conta este como usado.
   const promo = currentTenantDoc?.mapaAlmaSettings?.promo;
@@ -11911,7 +11926,13 @@ window.confirmMapaAlmaPayment = async function(leadId){
     await updateDoc(doc(db, 'tenants', tenantId), { mapaAlmaSettings: merged });
     currentTenantDoc.mapaAlmaSettings = merged;
   }
-  toast('Pagamento confirmado — o Mapa completo já está disponível para a pessoa.');
+  toast('💎 Pagamento confirmado — o Mapa Diamante já está desbloqueado.');
+  if (contacto && link){
+    const pn = String(nome || '').split(' ')[0];
+    const text = `Olá${pn ? ' ' + pn : ''}! 🙏 Recebi o teu pagamento, obrigado. 💎 O teu Mapa da Alma Diamante já está pronto, é só abrires aqui: ${link}\n\nCom carinho, Hikari Fafe ✨`;
+    if (contacto.includes('@')) window.open(`mailto:${contacto}?subject=${encodeURIComponent('O teu Mapa da Alma Diamante está pronto 💎')}&body=${encodeURIComponent(text)}`, '_blank');
+    else openExternalLink(phoneToWaLink(contacto) + '?text=' + encodeURIComponent(text));
+  }
   renderMapaAlma(document.getElementById('mainView'));
 };
 
