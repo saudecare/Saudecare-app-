@@ -431,7 +431,7 @@ import { telefoneParaDigitos } from './contacto.js';
 import { iniciarFinancas } from './financas.js?v=2026-11-15-8';
 import { FC_TIPOS, fcHtmlTodas, fcLigar, fcRespostas } from './ficha-campos.js?v=2026-11-15-8';
 import { rbFragmento, rbPreVisualizar, rbPreVisualizarHtml, rbDocumentoDeFragmento, rbModeloPessoal, rbModeloDeSeccoes, rbJunta, rbModeloTerapeutico } from './relatorio-bonito.js?v=2026-12-16-1';
-import { rpModelo, rpTexto, rpNome } from './relatorio-paciente.js?v=2026-12-16-1';
+import { rpModelo, rpTexto, rpNome } from './relatorio-paciente.js?v=2026-12-16-2';
 import { praticaPadrao, mesclarPratica, praticaId } from './reiki-pratica.js?v=2026-12-14-16';
 import { corpoMensagem as reikiCorpoMsg, escolherFoto as reikiEscolherFoto } from './reiki-midia-chat.js';
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -449,7 +449,7 @@ import {
 // a escrever. Só mostra uma barra discreta; a pessoa escolhe quando.
 // Nomes que não podem ser usados como endereço de página (já são páginas da app).
 const SLUGS_RESERVADOS = ['app','pagina','marcar','inscricao','ficha','portal','index','cartomancia','form-publica','mapa-da-alma','pe-questionario','poemas-meiji','politica-privacidade','reiki-biblioteca','reiki-guia-nivel2','reiki-percurso','termos-utilizacao','triagem-baixa-vibracao','saudecare-admin','admin','login','api','manifest'];
-const APP_VERSION = '2026-12-16-1';
+const APP_VERSION = '2026-12-16-2';
 let __latestKnownVersion = APP_VERSION;
 (async function checkForAppUpdate(){
   try {
@@ -19457,7 +19457,7 @@ window.triagemRegerarIlustrado = async function(pid, rid, silencioso){
     const html = rbFragmento(triagemModeloBonito({
       nomeCompleto: nome, historico: triagemTriagensValidas((await getDocs(collection(db, 'tenants', tenantId, 'patients', pid, 'reports'))).docs.map(x => ({ ...x.data(), _id: x.id }))).filter(x => x._id !== rid && x.generatedAt && r.generatedAt && x.generatedAt.seconds < r.generatedAt.seconds), data: r.generatedAt && r.generatedAt.toDate ? r.generatedAt.toDate().toLocaleDateString('pt-PT') : '',
       primeiroNome, causasDetetadas, chakrasTodos, aberturaNivel, comparacao: null,
-      sessoesNecessarias: r.sessoesNecessarias, temAlgumaCoisaDetetada, aplicadas, pedido: r.pedido || '', pedidoTemas: [], origemPedido: r.origemPedido || 'paciente', pedinteNome: r.pedinteNome || '', pedinteRel: r.pedinteRel || '', perfil, corpos: r.corposPesquisa || {}, leitura: lc
+      sessoesNecessarias: r.sessoesNecessarias, temAlgumaCoisaDetetada, aplicadas, pedido: r.pedido || '', pedidoTemas: [], origemPedido: r.origemPedido || 'paciente', pedinteNome: r.pedinteNome || '', pedinteRel: r.pedinteRel || '', perfil, corpos: r.corposPesquisa || {}, leitura: lc, bovisIni: r.bovisInicial, bovisFin: r.bovisFinal
     }, cli));
     const copia = { ...r, reportHtml: html, continuacaoDe: rid };
     const refNovo = await addDoc(collection(db, 'tenants', tenantId, 'patients', pid, 'reports'), { ...copia, tipo: r.tipo || 'triagem-energetica', generatedAt: r.generatedAt || serverTimestamp() });
@@ -19704,8 +19704,8 @@ function triagemModeloBonito(d){
   (d.depoisExtra || []).forEach(b => extra.push(b));
   const ter = (__triagem && __triagem._terapeuta && __triagem._terapeuta.nome) || d.terapeuta || '';
   return rpModelo({ nome: d.nomeCompleto || d.primeiroNome, pedinte: terc ? d.pedinteNome : '', data, anteriores: d.historico || [],
-    atual:{ causas, chakras: d.chakrasTodos, abertura: d.aberturaNivel }, corpos: d.corpos, leitura: d.leitura, tratado: !!(d.aplicadas || []).length, pedido: terc ? '' : (d.pedido || ''),
-    perfil: d.perfil ? triagemPerfilBloco(d) : null, ultima: !!d.ultima, nota: d.nota || '', link: d.linkOracao || '', alvos: d.alvos, blocosExtra: extra,
+    atual:{ causas, chakras: d.chakrasTodos, abertura: d.aberturaNivel, bovisIni: d.bovisIni, bovisFin: d.bovisFin }, corpos: d.corpos, leitura: d.leitura, tratado: !!(d.aplicadas || []).length, pedido: terc ? '' : (d.pedido || ''),
+    perfil: d.perfil ? triagemPerfilBloco(d) : null, ultima: !!d.ultima, nota: d.nota || '', link: d.linkOracao || '', linkProprio: d.linkProprio || '', alvos: d.alvos, blocosExtra: extra,
     terapeuta: ter, negocio: (currentTenantDoc && currentTenantDoc.businessName) || '' });
 }
 /* Escolhas do terapeuta antes de criar o relatório */
@@ -19724,7 +19724,7 @@ function opcoesRelatorio(def){
 }
 
 /* Relatório simples quando não há triagem guardada */
-window.tratamentoRelatorioHtml = function(d){ return rbFragmento(rpModelo({ nome: d.nome, pedinte: d.terc ? d.pedinteNome : '', data: d.data || new Date().toLocaleDateString('pt-PT'), atual:{ causas: (d.detetadas && d.detetadas.length ? d.detetadas : (d.causas || [])).map(c => c.nome) }, tratado:true, pedido: d.pedido, ultima: d.ultimaConsulta, link: d.linkOracao, terapeuta: d.terapeuta, negocio: d.negocio })); };
+window.tratamentoRelatorioHtml = function(d){ return rbFragmento(rpModelo({ nome: d.nome, pedinte: d.terc ? d.pedinteNome : '', data: d.data || new Date().toLocaleDateString('pt-PT'), atual:{ causas: (d.detetadas && d.detetadas.length ? d.detetadas : (d.causas || [])).map(c => c.nome), bovisIni: d.bovisIni, bovisFin: d.bovisFin }, tratado:true, pedido: d.pedido, ultima: d.ultimaConsulta, link: d.linkOracao, linkProprio: d.linkProprio, terapeuta: d.terapeuta, negocio: d.negocio })); };
 /* Pergunta a quem se dirige o relatório: ao próprio ou a quem pediu (mãe, pai, amigo...). */
 function perguntarDestinatario(def){
   return new Promise(res => {
@@ -19767,7 +19767,8 @@ async function __linkOracaoTratamento(o){
       const ult = textos[textos.length - 1];
       if (ult && ult.titulo === tit) ult.texto += '\n\n' + txt; else textos.push({ titulo: tit, texto: txt });
     });
-    return { link: 'https://vindora.pt/oracao.html?e=' + eid, textos };
+    const proprio = (o.terc && !o.padraoId) ? (await __linkOracaoTratamento({ patientId: o.patientId, nomePac: o.nomePac, terc: false })).link : '';
+    return { link: 'https://vindora.pt/oracao.html?e=' + eid, linkProprio: proprio, textos };
   } catch(e){ console.warn('Link das orações falhou:', e); return { link: '', textos: [] }; }
 }
 window.__tratamentoDeTriagem = async function(patientId, reportId){
@@ -19794,7 +19795,7 @@ window.__tratamentoDeTriagem = async function(patientId, reportId){
       ultima = !!(sn && nc >= sn);
     } catch(e){ console.warn('Comparação não disponível:', e); }
     const restantes = (u.baixaVibracaoDetetada || []).filter(x => !cmp || (cmp.persistentes || []).indexOf(x) >= 0 || (cmp.novas || []).indexOf(x) >= 0);
-    const d = { detetadas, comparacao: cmp, ultimaConsulta: ultima, restantes: ultima ? restantes : [], causas, linkOracao: lo.link, textosOracao: lo.textos, nome: nomePac, terc: dst.terc, pedinteNome: dst.pedinteNome, pedinteRel: dst.pedinteRel, pedido: u.pedido || '', aplicadas: u.etiquetasAplicadas, bovisIni: u.bovisInicial, bovisFin: u.bovisFinal,
+    const d = { detetadas, comparacao: cmp, ultimaConsulta: ultima, restantes: ultima ? restantes : [], causas, linkOracao: lo.link, linkProprio: lo.linkProprio, textosOracao: lo.textos, nome: nomePac, terc: dst.terc, pedinteNome: dst.pedinteNome, pedinteRel: dst.pedinteRel, pedido: u.pedido || '', aplicadas: u.etiquetasAplicadas, bovisIni: u.bovisInicial, bovisFin: u.bovisFinal,
       sessoesNecessarias: u.sessoesNecessarias, terapeuta: ter.nome, negocio: (currentTenantDoc && currentTenantDoc.businessName) || '', data: new Date().toLocaleDateString('pt-PT') };
     let html = '';
     try { html = (await triagemCompletoHtml(patientId, reportId, { dst, ter, lo })).html; } catch(e){ console.error('Relatório completo falhou, uso o modelo simples:', e); }
@@ -19977,8 +19978,8 @@ async function triagemCompletoHtml(pid, rid, o){
   const nasc = r.dataNascimento || pdoc.birthDate || '';
   const perfil = (op.perfil && nasc) ? (() => { try{ return calcularPerfilMapaAlma(nome, nasc); }catch(e){ return null; } })() : null;
   const html = rbFragmento(triagemModeloBonito({ primeiroNome, nomeCompleto: nome, causasDetetadas, chakrasTodos, aberturaNivel, aplicadas, pedido: r.pedido || '',
-    leitura: lc, origemPedido: terc ? 'terceiro' : 'paciente', pedinteNome: pnome, perfil, corpos: r.corposPesquisa || {}, historico: antigas, alvos: alvC, depoisExtra,
-    ultima: op.ultima, nota: op.nota, linkOracao: o.lo.link, terapeuta: o.ter.nome }));
+    bovisIni: r.bovisInicial, bovisFin: r.bovisFinal, leitura: lc, origemPedido: terc ? 'terceiro' : 'paciente', pedinteNome: pnome, perfil, corpos: r.corposPesquisa || {}, historico: antigas, alvos: alvC, depoisExtra,
+    ultima: op.ultima, nota: op.nota, linkOracao: o.lo.link, linkProprio: o.lo.linkProprio, terapeuta: o.ter.nome }));
   return { html, r, nome, numConsulta };
 }
 
@@ -19992,7 +19993,7 @@ window.__linkOracoesDeTriagem = async function(patientId, reportId){
     const lo = await __linkOracaoTratamento({ patientId, nomePac, terc: dst.terc, pedinteNome: dst.pedinteNome, pedinteRel: dst.pedinteRel });
     if (!lo.link){ toast('Não consegui criar o link das orações (esta função é da conta Hikari).', true); return; }
     const quem = dst.terc ? (String(dst.pedinteNome || '').split(/\s+/)[0] || '') : String(nomePac).split(/\s+/)[0];
-    const msg = 'Olá' + (quem ? ' ' + quem : '') + '! 🙏 Aqui está a tua página de orações' + (dst.terc && nomePac ? ' para rezares por ' + String(nomePac).split(/\s+/)[0] : '') + '. Tem tudo escrito, por ordem, e podes marcar cada dia como feito (são 7 dias seguidos):\n' + lo.link;
+    const msg = 'Olá' + (quem ? ' ' + quem : '') + '! 🙏 Aqui está a tua página de orações' + (dst.terc && nomePac ? ' para rezares por ' + String(nomePac).split(/\s+/)[0] : '') + '. Tem tudo escrito, por ordem, e podes marcar cada dia como feito (são 7 dias seguidos):\n' + lo.link + (lo.linkProprio ? '\n\nE o plano de 7 dias para ' + String(nomePac).split(/\s+/)[0] + ' fazer:\n' + lo.linkProprio : '');
     const ov = document.createElement('div'); ov.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(20,10,30,.7);display:flex;align-items:center;justify-content:center;padding:16px;';
     ov.innerHTML = '<div class="card" style="max-width:420px;width:100%;"><h3 style="margin-top:0;">🙏 Link das orações' + (quem ? ' · ' + escapeHtml(quem) : '') + '</h3><p class="muted" style="font-size:.85rem;">Este link é só dela/dele e guarda os dias marcados. Vês o progresso em Orações e Salmos.</p><div style="background:#f3f6fa;border-radius:8px;padding:8px;word-break:break-all;font-size:.8rem;user-select:all;margin-bottom:10px;">' + escapeHtml(lo.link) + '</div><div style="display:grid;gap:8px;"><button class="primary" id="loWa">📱 Enviar por WhatsApp</button><button class="ghost" id="loCp">🔗 Copiar a mensagem</button><button class="ghost" id="loSh">📤 Partilhar…</button><button class="ghost" id="loX">Fechar</button></div></div>';
     document.body.appendChild(ov);
@@ -20142,7 +20143,8 @@ async function triagemGerarRelatorio(){
       __loTri = await __linkOracaoTratamento({ patientId: __triagem.patientId, nomePac: __triagem.patientNome, terc: __terc, pedinteNome: (__triagem.pedinteNome || '').trim(), pedinteRel: (__triagem.pedinteRel || '').trim() });
     }
     const dadosModelo = {
-      leitura: __triagem.leituraComplementar, linkOracao: __loTri.link || '', alvos: extra.alvos, depoisExtra: alvosCarregados((extra.alvos || []).map(a => ({ tipo:a.tipo, causas:a.causas }))).length ? copoSalBlocos('') : [], historico, nomeCompleto: __triagem.patientNome,
+      bovisIni: __triagem.bovisIni, bovisFin: __triagem.bovisFin,
+      leitura: __triagem.leituraComplementar, linkOracao: __loTri.link || '', linkProprio: __loTri.linkProprio || '', alvos: extra.alvos, depoisExtra: alvosCarregados((extra.alvos || []).map(a => ({ tipo:a.tipo, causas:a.causas }))).length ? copoSalBlocos('') : [], historico, nomeCompleto: __triagem.patientNome,
       corpos: __triagem.corpos || {},
       primeiroNome: __triagem.patientNome.split(/\s+/)[0], causasDetetadas, chakrasTodos: chkP, aberturaNivel, comparacao,
       sessoesNecessarias: __triagem.sessoesNecessarias, temAlgumaCoisaDetetada, aplicadas: etiquetasAplicadas,
@@ -22515,7 +22517,7 @@ window.eeConcluir = async function(){
       const dst = await perguntarDestinatario({ terc:false }); if (!dst){ __ee.passo = 'modo'; eePintar(); return; }
       const ter = await terapeutaDoRelatorio(); if (!ter){ __ee.passo = 'modo'; eePintar(); return; }
       const lo = await __linkOracaoTratamento({ patientId: __ee.pacienteId, nomePac: nomeP, terc: dst.terc, pedinteNome: dst.pedinteNome, pedinteRel: dst.pedinteRel });
-      const d = { causas: [], linkOracao: lo.link, textosOracao: lo.textos, nome: nomeP, terc: dst.terc, pedinteNome: dst.pedinteNome, pedinteRel: dst.pedinteRel, modo: __ee.modo,
+      const d = { causas: [], linkOracao: lo.link, linkProprio: lo.linkProprio, textosOracao: lo.textos, nome: nomeP, terc: dst.terc, pedinteNome: dst.pedinteNome, pedinteRel: dst.pedinteRel, modo: __ee.modo,
         aplicadas: sel.map(x => ({ pt: x.pt, codigo: x.codigo })), terapeuta: ter.nome, negocio: (currentTenantDoc && currentTenantDoc.businessName) || '', data: new Date().toLocaleDateString('pt-PT') };
       let ridT = (typeof __triagem !== 'undefined' && __triagem && __triagem.patientId === __ee.pacienteId && window.__triagemUltimoReportId) || '';
       if (!ridT){ try {

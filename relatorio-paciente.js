@@ -129,7 +129,7 @@ export function rpModelo(d){
   // uma consulta por dia (a última guardada desse dia), sem contar a de hoje
   const porDia = new Map();
   (d.anteriores || []).slice().sort((a, b) => ms(a.generatedAt) - ms(b.generatedAt)).forEach(x => { const k = dia(ms(x.generatedAt)); if (k && k !== d.data) porDia.set(k, x); });
-  const serie = [...porDia].map(([data, x]) => ({ data, causas: x.baixaVibracaoDetetada || [], chakras: x.chakras, abertura: x.aberturaCaminhos }));
+  const serie = [...porDia].map(([data, x]) => ({ data, causas: x.baixaVibracaoDetetada || [], chakras: x.chakras, abertura: x.aberturaCaminhos, bovisIni: x.bovisInicial, bovisFin: x.bovisFinal }));
   const atual = { data: d.data, ...d.atual };
   serie.push(atual);
   const n = serie.length, ant = n > 1 ? serie[n - 2] : null;
@@ -182,6 +182,21 @@ export function rpModelo(d){
       T('Terminei com a sensação de que respiras agora com mais espaço.', `Terminei com a sensação de que ${n1} respira agora com mais espaço.`)])]);
   } else txt('🗓️', 'O passo seguinte', [T('Ainda não fiz o tratamento. Quando combinarmos, trato de cada um destes pontos, com calma.', `Ainda não fiz o tratamento. Quando combinarmos, trato de cada um destes pontos em ${n1}, com calma.`)]);
 
+  // Energia (Bovis) no início e no fim
+  const num = x => { const n = parseFloat(String(x == null ? '' : x).replace(/\s/g, '')); return isNaN(n) ? null : n; };
+  const bov = [num(atual.bovisIni), num(atual.bovisFin)];
+  const fmtB = n => n.toLocaleString('pt-PT') + ' Bovis';
+  const barrasB = l => { const max = Math.max(1, ...l.map(x => x[1])); return l.map(([nome, n]) => ({ nome, valor: n / max * 100, texto: fmtB(n) })); };
+  if (bov[0] != null || bov[1] != null){
+    const l = [['Energia inicial', bov[0]], ['Energia final', bov[1]]].filter(x => x[1] != null);
+    const antFim = ant ? num(ant.bovisFin) : null;
+    B.push({ tipo:'barras', icone:'⚡', titulo: T('A tua energia', `A energia de ${n1}`), intro: 'Medida na escala de Bovis: quanto maior o número, mais energia.', itens: barrasB(l) });
+    const frases = [];
+    if (bov[0] != null && bov[1] != null) frases.push(bov[1] > bov[0] ? `Subiu ${fmtB(bov[1] - bov[0])} nesta consulta.` : bov[1] < bov[0] ? 'No fim ficou um pouco mais baixa, o que pode acontecer enquanto tudo assenta.' : 'Manteve-se igual nesta consulta.');
+    if (antFim != null) frases.push(`Na consulta de ${ant.data} tinha terminado em ${fmtB(antFim)}.`);
+    if (frases.length) B[B.length - 1].intro += ' ' + frases.join(' ');
+  }
+
   // Comparação com a última consulta
   const barras = lista => { const comAreas = lista.every(c => Object.keys(areas(c)).length); const total = c => (c.causas || []).length + (comAreas ? Object.values(areas(c)).filter(e => e !== 'ok').length : 0); const max = Math.max(1, ...lista.map(total)); return lista.map(c => ({ nome: c.data === d.data ? 'Hoje' : c.data, valor: total(c) / max * 100, texto: total(c) + (total(c) === 1 ? ' ponto a ' : ' pontos a ') + (comAreas ? 'cuidar' : 'limpar') })); };
   const ROT = { ok:'Bem', de:'Atenção', bl:'Cuidar' };
@@ -212,6 +227,8 @@ export function rpModelo(d){
       n > 1 ? T(`Começámos em ${serie[0].data} e, ao longo de ${n} consultas, foi assim o teu percurso.`, `Começámos em ${serie[0].data} e, ao longo de ${n} consultas, foi este o percurso de ${n1}.`) : '' ]);
     if (n > 1){
       B.push({ tipo:'barras', icone:'📈', titulo:'A evolução, consulta a consulta', itens: barras(serie) });
+      const evol = serie.map(c => [c.data === d.data ? 'Hoje' : c.data, num(c.bovisFin) ?? num(c.bovisIni)]).filter(x => x[1] != null);
+      if (evol.length > 1) B.push({ tipo:'barras', icone:'⚡', titulo:'A energia ao longo das consultas', intro:'Como ficou no fim de cada uma (escala de Bovis).', itens: barrasB(evol) });
       const cols = serie.length > 4 ? [serie[0], ...serie.slice(-3)] : serie;
       quadro('As áreas, do início até hoje', cols);
       const todas = [...new Set(serie.flatMap(c => c.causas || []))];
@@ -228,7 +245,8 @@ export function rpModelo(d){
     T('Bebe água e descansa um pouco mais.', `Ajuda ${n1} a beber água e a descansar.`),
     'Sono diferente, emoção ou um cansaço leve podem aparecer e costumam passar em 1 a 3 dias.',
     'Se algo te preocupar, fala comigo. Se for no corpo, fala também com o teu médico.' ] });
-  if (d.link) B.push({ tipo:'botao', icone:'🙏', titulo: T('As tuas orações', `Orações por ${n1}`), paras:[T('Se te fizer sentido, preparei uma página com tudo escrito, dia a dia.', `Se te fizer sentido, preparei uma página com tudo escrito, dia a dia, para acompanhares ${n1}.`)], rotulo:'🙏 Abrir a página', href: d.link, nota:'Se o botão não abrir, copia este endereço: ' + d.link });
+  if (terc && d.linkProprio) B.push({ tipo:'botao', icone:'💛', titulo:`Orações e salmos de ${n1}`, paras:[`${n1}, se quiseres fazer tu, tens aqui o teu plano de 7 dias, com as orações e os salmos.`], rotulo:'🙏 O meu plano de 7 dias', href: d.linkProprio, nota:'Se o botão não abrir, copia este endereço: ' + d.linkProprio });
+  if (d.link) B.push({ tipo:'botao', icone:'🙏', titulo: T('As tuas orações', `Rezar em nome de ${n1}`), paras:[T('Se te fizer sentido, preparei uma página com tudo escrito, dia a dia.', `Se te fizer sentido, preparei uma página com tudo escrito, dia a dia, para acompanhares ${n1}.`)], rotulo:'🙏 Abrir a página', href: d.link, nota:'Se o botão não abrir, copia este endereço: ' + d.link });
   txt('🤝', 'A tua parte também conta', [terc ? `O que fiz ajuda, mas não faz tudo sozinho. O descanso, os bons hábitos e a constância de ${n1} contam muito, tal como a tua presença, sem pressionar. Se um dia voltar a sentir-se em baixo, não é falhar: é sinal para cuidar.` : v('parte', [
     'O que fiz ajuda, mas não faz tudo sozinho. O descanso, os bons hábitos e a constância fazem o resto. Se um dia voltares a sentir-te em baixo, não é falhar: é sinal para cuidares de ti.',
     'Uma terapia abre espaço, mas não faz milagres. São os pequenos gestos repetidos que seguram a mudança, ao teu ritmo e sem culpas.',

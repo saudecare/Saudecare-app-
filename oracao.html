@@ -270,7 +270,7 @@ function blocoOracao(t) {
 }
 
 // ── caminho dos dias (guardado só neste telemóvel) ──
-let O = null, id = '', est = { inicio: '', feitos: [], feitosEm: {}, vezes: 0 }, ver = 0, envioId = '', envio = null;
+let O = null, id = '', est = { inicio: '', feitos: [], feitosEm: {}, vezes: 0 }, ver = 0, envioId = '', envio = null, nomeUrl = '';
 function guardarEst(extra) {
   gravarLS(chave(), est);
   if (!envioId) return;
@@ -350,7 +350,7 @@ function passosRezar() {
 function ecraInicio() {
   const prox = O.dias ? proximo() : 0, comecou = O.dias && est.inicio, completo = O.dias && est.feitos.length >= O.dias;
   const arte = arteDe();
-  let h = `<div class="capa">${arte}${envio && envio.patientNome ? `<p class="ola">Olá, ${esc(String(envio.patientNome).split(' ')[0])} 🌿</p>` : ''}<h1>${esc(O.titulo)}</h1>${O.subtitulo ? `<p>${esc(O.subtitulo)}</p>` : ''}</div>`;
+  let h = `<div class="capa">${arte}${envio && envio.emNomeDe ? `<p class="ola">Em nome de ${esc(String(envio.emNomeDe).split(' ')[0])} 🌿</p>` : envio && envio.patientNome ? `<p class="ola">Olá, ${esc(String(envio.patientNome).split(' ')[0])} 🌿</p>` : nomeUrl ? `<p class="ola">Olá, ${esc(nomeUrl)} 🌿</p>` : ''}<h1>${esc(O.titulo)}</h1>${O.subtitulo ? `<p>${esc(O.subtitulo)}</p>` : ''}</div>`;
   if (quebrou()) h += `<div class="quebra">⚠️ <b>Passou um dia sem rezares.</b><br>Pela regra desta oração (21 dias seguidos), recomeças do Dia 1. Não faz mal: um novo começo também é caminho.<button class="btn grande" id="bRecomecar">🔄 Recomeçar do Dia 1</button></div>`;
   else if (O.dias && comecou && !completo) {
     const t = (O.temasDias || [])[prox - 1] || {};
@@ -553,6 +553,7 @@ function acessoPessoal() {
 }
 const q = new URLSearchParams(location.search);
 id = q.get('o') || ''; envioId = q.get('e') || '';
+nomeUrl = (q.get('nome') || '').replace(/[\\"<>]/g, '').trim().slice(0, 40);
 const erro = (t, m) => { $('app').innerHTML = `<div class="estado"><h2>${t}</h2><p>${m}</p></div>`; };
 (async () => {
   try {
@@ -561,7 +562,7 @@ const erro = (t, m) => { $('app').innerHTML = `<div class="estado"><h2>${t}</h2>
     if (pidPadrao && !envioId) { // acesso directo a uma oração padrão (progresso guardado só neste telemóvel)
       const pd = PROTECAO_PADRAO.find((x) => x.padraoId === pidPadrao);
       if (!pd) return erro('Não encontrei esta oração', 'O link pode estar incompleto.');
-      id = 'p-' + pidPadrao; O = JSON.parse(JSON.stringify(pd).replace(/\{\{nome\}\}/g, 'a pessoa')); desenhar(); return;
+      id = 'p-' + pidPadrao; O = JSON.parse(JSON.stringify(pd).replace(/\{\{nome\}\}/g, nomeUrl || 'a pessoa')); desenhar(); return;
     }
     if (envioId) {
       const se = await getDoc(doc(db, 'oracoes_envios', envioId));
