@@ -254,6 +254,11 @@ service cloud.firestore {
         allow read, delete: if isEquipaClinica(tenantId) || isPlatformAdmin();
       }
 
+      // Baralho Zen (textos e fotografias das cartas): só a conta da Hikari Fafe lê e escreve.
+      match /baralhoZen/{docId} {
+        allow read, write: if tenantId == 'hikari-terapias' && isEquipaClinica('hikari-terapias');
+      }
+
       match /triagemBaixaVibracao/{triagemId} {
         allow read, create: if isEquipaClinica(tenantId) && tenantIsActive(tenantId);
         allow update, delete: if false;

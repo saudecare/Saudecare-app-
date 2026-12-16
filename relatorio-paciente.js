@@ -105,6 +105,8 @@ function figCorpos(corpos){
   return { tipo:'mapa', icone:'🧘', titulo:'As sete camadas da tua energia', legenda:'De dentro para fora. A cor mostra como está cada uma.', html:`<svg viewBox="-6 -44 212 328" style="width:100%;max-width:240px" role="img" aria-label="As sete camadas de energia">${aneis}<g transform="translate(0,28)">${silhueta('#bfb4cf')}</g></svg><div>${chaves}</div>` };
 }
 
+// o nome aparece sempre escrito da mesma maneira (nunca tudo em maiúsculas ou minúsculas)
+export const rpNomeProprio = n => { const s = String(n || '').trim().replace(/\s+/g, ' '); if (s !== s.toUpperCase() && s !== s.toLowerCase()) return s; return s.toLowerCase().split(' ').map((p, i) => i && /^(de|da|do|das|dos|e)$/.test(p) ? p : p.charAt(0).toUpperCase() + p.slice(1)).join(' '); };
 export const rpNome = n => (P[n] || [n])[0];
 const hash = s => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
 const junta = l => l.length < 2 ? (l[0] || '') : l.slice(0, -1).join(', ') + ' e ' + l[l.length - 1];
@@ -123,6 +125,7 @@ function areas(c){
 /* d = { nome, pedinte, rel, data, anteriores:[relatórios guardados], atual:{causas:[nomes], chakras, abertura},
          corpos, tratado, pedido, perfil:bloco|null, ultima, nota, link, alvos, blocosExtra, terapeuta, negocio } */
 export function rpModelo(d){
+  d = { ...d, nome: rpNomeProprio(d.nome), pedinte: rpNomeProprio(d.pedinte) };
   const n1 = String(d.nome || '').trim().split(/\s+/)[0] || '';
   const terc = !!(d.pedinte || '').trim(), quem = terc ? d.pedinte.trim().split(/\s+/)[0] : n1;
   const T = (a, b) => terc ? b : a;
@@ -253,7 +256,7 @@ export function rpModelo(d){
     'Gosto de lembrar que isto é um trabalho a dois. Da minha parte fica o cuidado; da tua, a constância nos dias que vêm.'])]);
   if ((d.nota || '').trim()) txt('✍️', 'Uma nota minha', d.nota.trim().split(/\n+/));
 
-  return { tema:'triagem', emoji:'🌿', titulo: d.ultima ? T('O teu percurso', `O percurso de ${n1}`) : T('A tua consulta', `A consulta de ${n1}`), subtitulo:'', nome: d.nome, data: d.data,
+  return { tema:'triagem', emoji:'🌿', titulo: `Relatório de ${d.nome}`, subtitulo:'', nome: '', data: d.data,
     assinatura: [d.terapeuta, d.negocio].filter((x, i, a) => x && a.indexOf(x) === i).join(' · '), blocos: B.filter(b => b.titulo || (b.paras || []).length), semAutonomia: true,
     mensagem: '', aviso:'Este é um trabalho energético e complementar. Não substitui o acompanhamento médico ou psicológico.' };
 }

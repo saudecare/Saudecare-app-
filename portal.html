@@ -628,7 +628,7 @@ function renderPortalSection(name){
         <div class="appt" style="cursor:pointer;" onclick="toggleReport('${r.id}')">
           <div class="row" style="justify-content:space-between;align-items:center;">
             <div>
-              <strong>${iconeRelatorio(r)} ${escapeHtml(r.protocolName||T('relatorio'))}</strong> ${ehNovoRelatorio(r) ? '<span class="tile-badge" style="position:static;display:inline-block;">✨ Novo</span>' : ''}
+              <strong>${iconeRelatorio(r)} ${escapeHtml(T('relatorio') + (data.patientName ? (T('relatorio') === 'Relatório' ? ' de ' : ' · ') + String(data.patientName).toLocaleLowerCase('pt-PT').replace(/(^|\s)(?!(de|da|do|das|dos|e)\s)\p{L}/gu, c => c.toLocaleUpperCase('pt-PT')) : ''))}</strong> ${ehNovoRelatorio(r) ? '<span class="tile-badge" style="position:static;display:inline-block;">✨ Novo</span>' : ''}
               <span class="muted">${r.generatedAt ? formatDateTime(r.generatedAt) : ''}</span>
             </div>
             <span class="muted">${T('tocarVer')}</span>

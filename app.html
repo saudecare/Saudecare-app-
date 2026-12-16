@@ -431,7 +431,7 @@ import { telefoneParaDigitos } from './contacto.js';
 import { iniciarFinancas } from './financas.js?v=2026-11-15-8';
 import { FC_TIPOS, fcHtmlTodas, fcLigar, fcRespostas } from './ficha-campos.js?v=2026-11-15-8';
 import { rbFragmento, rbPreVisualizar, rbPreVisualizarHtml, rbDocumentoDeFragmento, rbModeloPessoal, rbModeloDeSeccoes, rbJunta, rbModeloTerapeutico } from './relatorio-bonito.js?v=2026-12-16-1';
-import { rpModelo, rpTexto, rpNome } from './relatorio-paciente.js?v=2026-12-16-2';
+import { rpModelo, rpTexto, rpNome } from './relatorio-paciente.js?v=2026-12-16-3';
 import { praticaPadrao, mesclarPratica, praticaId } from './reiki-pratica.js?v=2026-12-14-16';
 import { corpoMensagem as reikiCorpoMsg, escolherFoto as reikiEscolherFoto } from './reiki-midia-chat.js';
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -449,7 +449,7 @@ import {
 // a escrever. Só mostra uma barra discreta; a pessoa escolhe quando.
 // Nomes que não podem ser usados como endereço de página (já são páginas da app).
 const SLUGS_RESERVADOS = ['app','pagina','marcar','inscricao','ficha','portal','index','cartomancia','form-publica','mapa-da-alma','pe-questionario','poemas-meiji','politica-privacidade','reiki-biblioteca','reiki-guia-nivel2','reiki-percurso','termos-utilizacao','triagem-baixa-vibracao','saudecare-admin','admin','login','api','manifest'];
-const APP_VERSION = '2026-12-16-2';
+const APP_VERSION = '2026-12-16-7';
 let __latestKnownVersion = APP_VERSION;
 (async function checkForAppUpdate(){
   try {
@@ -2047,6 +2047,8 @@ const NAV_GROUPS = {
   mistica: { title: '🔮 Módulos Exclusivos', items: [
     { view: 'mapaAlma', icon: '🔮', label: 'Mapa da Alma', modulo: 'mapaAlma' },
     { view: 'cartomancia', icon: '🃏', label: 'Cartomancia', modulo: 'cartomancia' },
+    { view: 'oshoZen', icon: '🧘', label: 'Osho Zen', tenantOnly: 'hikari-terapias' },
+    { view: 'baralhos', icon: '🎴', label: 'Baralhos (Normal e Zen)', tenantOnly: 'hikari-terapias' },
     { view: 'triagemBaixaVibracao', icon: '🎴', label: 'Triagem — Pêndulo Hebraico', modulo: 'triagemPendulo', hideForTenant: 'hikari-terapias' },
     { view: 'reikiAlunos', icon: '🎓', label: 'Escola de Reiki', tenantOnly: 'hikari-terapias' },
     { view: 'mesinhas', icon: '🌿', label: 'Ervas e Mesinhas Antigas', tenantOnly: 'hikari-terapias' },
@@ -2204,6 +2206,8 @@ function renderView(view, opts){
   else if (view === 'tutoriais') renderTutoriais(main);
   else if (view === 'mapaAlma') renderMapaAlma(main);
   else if (view === 'cartomancia') renderCartomancia(main);
+  else if (view === 'baralhos') abrirBaralhos(main);
+  else if (view === 'oshoZen') abrirBaralhos(main, 'zen');
   else if (view === 'triagemBaixaVibracao') renderTriagemBaixaVibracao(main, opts);
   else if (view === 'etiquetasEtericas') renderEtiquetasEtericas(main);
   else if (view === 'casosEnergeticos') renderCasosApp(main);
@@ -11979,6 +11983,21 @@ window.cpPreencherPaciente = function(){
   if (p && campo) campo.value = (p.fullName || '').trim().split(/\s+/)[0] || '';
 };
 
+async function abrirBaralhos(main, so){
+  if (tenantId !== 'hikari-terapias') return;
+  try {
+    const mod = await import('./baralhos.js?v=2026-12-16-7');
+    let pacientes = [];
+    try { (await getDocs(query(collection(db, 'tenants', tenantId, 'patients'), orderBy('fullName')))).forEach(d => pacientes.push({ id: d.id, ...d.data() })); } catch(e){ console.warn(e); }
+    await mod.renderBaralhos(main, {
+      db, so, tenantId, escapeHtml, toast, pacientes, assinatura: 'Ricardo Correia, Hikari Fafe',
+      fs: { collection, doc, getDocs, setDoc },
+      normal: { SIGNIF: CP_SIGNIF, RICO: CP_RICO, ABERTO: CP_ABERTO, FECHADO: CP_FECHADO },
+      verRelatorio: m => rbPreVisualizar(m),
+      guardar: (pid, m, registo) => guardarNaFicha(pid, { tipo: 'manual', titulo: m.titulo, texto: 'Cartas que saíram — ' + registo, reportHtml: rbFragmento(m), dados: { registo } })
+    });
+  } catch(e){ console.warn(e); main.innerHTML = '<div class="card">Não consegui abrir os baralhos. Atualize a página.</div>'; }
+}
 async function renderCartomancia(main){
   await carregarPacientes();
   // Mesmo bloqueio a sério do Mapa da Alma — exclusivo desta conta.
@@ -13292,7 +13311,7 @@ function famHtmlUnico(col, nomes, leit, perg){
     : [{ tipo:'texto', icone:'🧹', titulo:'Como vai ser feito', paras:['Por agora fiz só a triagem, ainda não fiz nenhuma limpeza. Faço-a quando combinarmos, uma só vez para toda a família (e para a casa e os veículos), com calma e com as etiquetas certas para tudo o que encontrei.'] }];
   const sess = T.sessoesNecessarias ? [{ tipo:'texto', icone:'📅', titulo:'Sessões recomendadas', paras:[`${T.sessoesNecessarias} sessão(ões) em conjunto para toda a família.`] }] : [];
   const m = rbModeloTerapeutico({
-    tema:'triagem', emoji:'👨‍👩‍👧', titulo:'A triagem energética da família', subtitulo: nomes.map(n => n.split(/\s+/)[0]).join(' · '), nome: nomes.map(n => n.split(/\s+/)[0]).join(', '),
+    tema:'triagem', emoji:'👨‍👩‍👧', titulo:'Relatório da família', subtitulo: nomes.map(n => n.split(/\s+/)[0]).join(' · '), nome: nomes.map(n => n.split(/\s+/)[0]).join(', '),
     ficha:[{ rotulo:'Família', valor: nomes.join(', '), largo:true }, { rotulo:'Data da sessão', valor: new Date().toLocaleDateString('pt-PT') }, { rotulo:'Terapeuta', valor: ter.nome || '' }],
     acolhimento:['Fiz a triagem energética à família com o pêndulo, pessoa a pessoa, e junto aqui tudo num único relatório.', (T.pedido || '').trim() ? 'O que se pede: “' + (T.pedido || '').trim() + '”.' : ''],
     tituloZonas:'Cada pessoa da família', introZonas:'Toque em "Pontos identificados" para perceber o que encontrei em cada um.', zonas,
@@ -14053,16 +14072,6 @@ function triRastreioCard(){
     ${D.ALERTAS.map(a => `<label style="display:flex;gap:8px;align-items:flex-start;font-weight:400;margin:6px 0;font-size:.9rem;"><input type="checkbox" style="width:20px;height:20px;margin-top:2px;flex-shrink:0;" ${al[a.id] ? 'checked' : ''} onchange="window.__triAlerta('${a.id}', this.checked)"> <span>${escapeHtml(a.texto)}</span></label>`).join('')}
     ${marcados.length ? `<div style="background:#fff7e6;border:1px solid #f0d9a8;border-radius:8px;padding:8px 10px;font-size:.85rem;">⚠️ ${grave ? 'Só técnicas suaves (pêndulo, Reiki, etiquetas e salmos). Trabalhar sempre em articulação com o médico ou o psicólogo da pessoa.' : 'Só técnicas suaves e com mais cuidado.'}${marcados.some(a => a.urgente) ? ' Falar com a pessoa com calma e orientá-la para apoio profissional antes de continuar.' : ''}${marcados.some(a => a.id === 'menor') ? ' Pedir autorização a quem a representa.' : ''}</div>` : '<p class="muted" style="font-size:.82rem;margin:4px 0 0;">✔ Sem sinais de alerta: as técnicas completas ficam disponíveis.</p>'}</div>`;
 }
-window.__triCorpo = function(id, v){ __triagem.corpos = __triagem.corpos || {}; __triagem.corpos[id] = v; renderTriagemPasso(document.getElementById('mainView')); };
-function triCorposCard(){
-  triGarantirApo();
-  const D = __apoDados; if (!D || !D.CORPOS) return '';
-  const c = __triagem.corpos || {};
-  return `<div class="card"><h3>🧬 Os 7 corpos (aura)</h3>
-    <p class="muted" style="font-size:.85rem;">Pesquisa com o pêndulo quais corpos estão em desequilíbrio. Deixa em «Equilibrado» o que estiver bem. O que marcares entra no trabalho de apometria e no relatório.</p>
-    ${D.CORPOS.map(k => `<div style="padding:8px 0;border-top:1px solid #eee;"><div style="font-weight:600;">${k.emoji} ${escapeHtml(k.nome)}</div><div class="muted" style="font-size:.8rem;">${escapeHtml(k.sobre)} <i>${escapeHtml(k.sinais)}</i></div>
-      <div style="display:flex;gap:6px;margin-top:5px;">${TRI_NIVEIS3.map(([v, t, e, cor]) => { const on = (c[k.id] || 0) === v; return `<button type="button" onclick="window.__triCorpo('${k.id}', ${v})" style="flex:1;padding:8px 4px;border-radius:10px;border:2px solid ${cor};font-weight:700;font-size:12px;cursor:pointer;background:${on ? cor : '#fff'};color:${on ? '#fff' : cor};">${e} ${t}</button>`; }).join('')}</div></div>`).join('')}</div>`;
-}
 function triFichasEnergias(paraRelatorio){
   try{ const ns = TRIAGEM_BAIXA_VIBRACAO.filter((x, i) => __triagem.baixaVibracao[i]).map(x => x.n); return window.causaFichasCard ? window.causaFichasCard(ns, paraRelatorio) : ''; }catch(e){ return ''; }
 }
@@ -14243,63 +14252,87 @@ function triagemPassoBaixaVibracao(main){
     </div>`;
   window.__triagemToggleBV = function(n, checked){ __triagem.baixaVibracao[n-1] = checked; };
   window.__triagemVoltar = function(){ __triagem.passo--; renderTriagemPasso(main); };
-  window.__triagemAvancar = function(){ __triagem.passo++; renderTriagemPasso(main); };
+  window.__triagemAvancar = function(){ __triagem._parte = 'chakras'; __triagem.passo++; renderTriagemPasso(main); };
 }
 
 /* PASSO 4 — Chakras 1-9 (nível escolhido, sem cartas) */
 function triagemChakraAntes(nome){ const c = (__triagem.anterior?.chakras || []).find(x => x.nome === nome); return c ? triEstadoChakra(c) : null; }
 function triagemPassoChakras(main){
-  const botoesEstado = (i) => TRIAGEM_ESTADOS_CHAKRA.concat([{ id:'np', rotulo:'Não pesquisado', cor:'#757575' }]).map(e => {
-    const on = __triagem.chakras[i] === e.id;
-    return `<button type="button" data-estado="${e.id}" data-cor="${e.cor}" onclick="window.__triagemSetChakra(${i}, '${e.id}')" style="flex:1;min-width:96px;padding:9px 6px;border-radius:10px;border:2px solid ${e.cor};font-weight:700;font-size:13px;cursor:pointer;background:${on ? e.cor : '#fff'};color:${on ? '#fff' : '#444'};">${e.rotulo}</button>`;
-  }).join('');
+  // Duas partes, cada uma no seu ecrã: chakras (1 a 9) e depois os 7 corpos.
+  // Só se toca no número onde o pêndulo parar; o que não for tocado está bem.
+  triGarantirApo();
+  const corpos = (__apoDados && __apoDados.CORPOS) || [];
+  const parte = (__triagem._parte === 'corpos' && corpos.length) ? 'corpos' : 'chakras';
+  const eChk = parte === 'chakras';
+  const lista = eChk ? TRIAGEM_CHAKRAS_9 : corpos;
+  const COR = { desarmonia:'#d68910', bloqueado:'#c0392b', ok:'#2e7d32' };
+  const ROT = { desarmonia:'Em desarmonia', bloqueado:'Bloqueado' };
+  const estado = i => {
+    if (eChk){ const e = __triagem.chakras[i]; return (e === 'desarmonia' || e === 'bloqueado') ? e : 'ok'; }
+    const v = (__triagem.corpos || {})[lista[i].id] || 0; return v >= 2 ? 'bloqueado' : (v === 1 ? 'desarmonia' : 'ok');
+  };
+  let aberto = -1;
   main.innerHTML = `
     <h2>🎴 Triagem — ${escapeHtml(__triagem.patientNome)}</h2>
     ${triagemProgressoHTML()}
     <div class="card">
-      <h3>5. Chakras (1 a 9) — Quais estão em desarmonia ou bloqueados?</h3>
-      <p class="muted">Pesquise com o pêndulo só os chakras que estão <strong>em desarmonia</strong> ou <strong>bloqueados</strong>. Os que pesquisou e estão bem, marque «Equilibrado». Os que não pesquisou ficam em «Não pesquisado» e <strong>não aparecem no relatório</strong>. Não se usam percentagens.</p>
-      ${infoTodosBotaoHTML()}
-      ${TRIAGEM_CHAKRAS_9.map((c,i) => `
-        <div class="row" style="margin-bottom:6px;align-items:center;">
-          ${infoBotaoHTML('chk-info-' + c.n)}
-          <label style="font-weight:700;flex:1;">${c.n} — ${escapeHtml(c.nome)}${triagemChakraAntes(c.nome) != null ? ` <span class="muted" style="font-weight:400;font-size:12px;">(última vez: ${triRotuloEstado(triagemChakraAntes(c.nome)).toLowerCase()})</span>` : ''}</label>
-        </div>
-        <div id="chk-grupo-${i}" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">${botoesEstado(i)}</div>
-        ${infoItemHTML('chk-info-' + c.n, c.descricao, c.exemplo).replace('margin:2px 0 8px 34px', 'margin:0 0 12px 0').replace(/<\/div>$/, (window.chakraExtraTriagem ? window.chakraExtraTriagem(c.nome) : '') + '</div>')}
-        <div style="margin-bottom:10px;"></div>`).join('')}
+      <h3>${eChk ? '5. Chakras (1 a 9)' : '5. Os 7 corpos (1 a 7)'}</h3>
+      <p class="muted">Toque só no número onde o pêndulo parar. O que não tocar fica como estando bem.</p>
+      <div id="triPesqGrelha"></div>
     </div>
-    ${triCorposCard()}
     <div class="row" style="margin-top:12px;">
       <button class="ghost" onclick="window.__triagemVoltar()">← Anterior</button>
-      <button class="primary" onclick="window.__triagemAvancar()">Seguinte →</button>
+      <button class="primary" onclick="window.__triagemAvancar()">Continuar →</button>
     </div>`;
-  window.__triagemSetChakra = function(i, estado){
-    __triagem.chakras[i] = estado;
-    const grupo = document.getElementById('chk-grupo-' + i);
-    if (grupo) grupo.querySelectorAll('button').forEach(b => {
-      const on = b.dataset.estado === estado;
-      b.style.background = on ? b.dataset.cor : '#fff';
-      b.style.color = on ? '#fff' : '#444';
-    });
+  const pintar = () => {
+    const tiles = lista.map((x, i) => {
+      const e = estado(i), on = e !== 'ok';
+      return `<button type="button" onclick="window.__triPesqAbrir(${i})" style="padding:8px 3px;min-height:76px;border-radius:12px;cursor:pointer;border:${i === aberto ? '3px solid #1b4332' : '2px solid ' + (on ? COR[e] : '#d9dfd9')};background:${on ? COR[e] : '#fff'};color:${on ? '#fff' : '#333'};"><div style="font-size:20px;font-weight:800;">${x.n}</div><div style="font-size:11px;line-height:1.2;">${escapeHtml(x.nome.replace(/ \(.*\)$/, ''))}</div>${on ? `<div style="font-size:10px;font-weight:700;">${ROT[e]}</div>` : ''}</button>`;
+    }).join('');
+    let painel = '';
+    if (aberto >= 0){
+      const x = lista[aberto], antes = eChk ? triagemChakraAntes(x.nome) : null;
+      const botao = (id, rotulo) => `<button type="button" onclick="window.__triPesqMarcar('${id}')" style="flex:1;min-width:90px;padding:12px 6px;border-radius:10px;border:2px solid ${COR[id]};font-weight:700;font-size:13px;cursor:pointer;background:${estado(aberto) === id ? COR[id] : '#fff'};color:${estado(aberto) === id ? '#fff' : COR[id]};">${rotulo}</button>`;
+      painel = `<div id="triPesqPainel" style="margin-top:12px;padding:12px;border-radius:12px;background:#f4f7f4;">
+        <div style="font-weight:700;margin-bottom:8px;">${x.n} — ${escapeHtml(x.nome)}: está bloqueado ou em desarmonia?${antes != null ? ` <span class="muted" style="font-weight:400;font-size:12px;">(última vez: ${triRotuloEstado(antes).toLowerCase()})</span>` : ''}</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">${botao('bloqueado', 'Bloqueado')}${botao('desarmonia', 'Em desarmonia')}${botao('ok', 'Está bem')}</div>
+        <details style="margin-top:8px;font-size:13px;"><summary>ℹ️ O que é</summary><p class="muted" style="margin:6px 0 0;">${escapeHtml(eChk ? x.descricao + ' ' + x.exemplo : x.sobre + ' ' + x.sinais)}</p>${eChk && window.chakraExtraTriagem ? window.chakraExtraTriagem(x.nome) : ''}</details>
+      </div>`;
+    }
+    const marcados = lista.map((x, i) => estado(i) === 'ok' ? '' : `${x.n} ${ROT[estado(i)].toLowerCase()}`).filter(Boolean);
+    document.getElementById('triPesqGrelha').innerHTML = `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">${tiles}</div>${painel}<p class="muted" style="margin:10px 0 0;font-size:13px;">${marcados.length ? 'Marcados: ' + marcados.join(' · ') : '✔ Nada marcado: tudo bem.'}</p>`;
   };
-  window.__triagemVoltar = function(){ __triagem.passo--; renderTriagemPasso(main); };
-  window.__triagemAvancar = function(){ __triagem.passo++; renderTriagemPasso(main); };
+  window.__triPesqAbrir = function(i){
+    aberto = i; pintar();
+    const p = document.getElementById('triPesqPainel'); if (p) p.scrollIntoView({ block:'nearest', behavior:'smooth' });
+  };
+  window.__triPesqMarcar = function(id){
+    if (eChk) __triagem.chakras[aberto] = id;
+    else { __triagem.corpos = __triagem.corpos || {}; __triagem.corpos[lista[aberto].id] = id === 'bloqueado' ? 2 : (id === 'desarmonia' ? 1 : 0); }
+    aberto = -1; pintar();
+  };
+  const mostrar = () => { renderTriagemPasso(main); window.scrollTo(0, 0); };
+  window.__triagemVoltar = function(){
+    if (eChk) __triagem.passo--; else __triagem._parte = 'chakras';
+    mostrar();
+  };
+  window.__triagemAvancar = function(){
+    if (eChk){
+      __triagem.chakras = __triagem.chakras.map(e => e === 'np' ? 'ok' : e);
+      if (corpos.length) __triagem._parte = 'corpos'; else { __triagem._parte5 = 'pedido'; __triagem.passo++; }
+    } else { __triagem._parte5 = 'pedido'; __triagem.passo++; }
+    mostrar();
+  };
+  pintar();
 }
 
 /* PASSO 5 — Abertura de Caminhos (nível escolhido, sem cartas) */
 function triagemPassoAbertura(main){
+  // Primeiro o pedido; a última coisa a pesquisar é a abertura de caminhos a nível geral.
+  if (__triagem._parte5 === 'abertura') return triagemEcraAbertura(main);
   main.innerHTML = `
     <h2>🎴 Triagem — ${escapeHtml(__triagem.patientNome)}</h2>
     ${triagemProgressoHTML()}
-    <div class="card">
-      <h3>6. Nível de Abertura de Caminhos</h3>
-      ${__triagem.anterior?.aberturaCaminhos ? `<p class="muted">Última consulta: ${escapeHtml(__triagem.anterior.aberturaCaminhos)}</p>` : ''}
-      <select id="triagemSelAbertura">
-        <option value="-1" ${__triagem.aberturaCaminhos===-1?'selected':''}>— Não pesquisado (não aparece no relatório) —</option>
-        ${TRIAGEM_NIVEIS_ABERTURA.map((niv, idx) => `<option value="${idx}" ${__triagem.aberturaCaminhos===idx?'selected':''}>${niv}</option>`).join('')}
-      </select>
-    </div>
     <div class="card" style="border:2px solid var(--primary);">
       <h3>🎯 O que se pede ou o que sei da situação</h3>
       <p class="muted">Escreve o que a pessoa quer alcançar ou resolver (ex.: deixar de fumar, ser promovido, encontrar amor, desbloquear uma situação, engravidar). A app escolhe as etiquetas mais indicadas e junta-as ao tratamento. Se não houver pedido, deixa em branco.</p>
@@ -14320,15 +14353,35 @@ function triagemPassoAbertura(main){
     </div>
     <div class="row" style="margin-top:12px;">
       <button class="ghost" onclick="window.__triagemVoltar()">← Anterior</button>
-      <button class="primary" onclick="window.__triagemAvancar()">${famRotuloSeguinte()}</button>
+      <button class="primary" onclick="window.__triagemAvancar()">Continuar →</button>
     </div>`;
-  document.getElementById('triagemSelAbertura').addEventListener('change', e => __triagem.aberturaCaminhos = parseInt(e.target.value, 10));
   document.getElementById('triPedidoTxt').addEventListener('input', e => window.__triPedidoTxt(e.target.value));
   document.getElementById('triOrigem').addEventListener('change', e => { __triagem.origemPedido = e.target.value; document.getElementById('triPedinteBox').style.display = e.target.value === 'terceiro' ? 'block' : 'none'; });
   document.getElementById('triPedinteNome').addEventListener('input', e => { __triagem.pedinteNome = e.target.value; });
   document.getElementById('triPedinteRel').addEventListener('input', e => { __triagem.pedinteRel = e.target.value; });
   if ((__triagem.pedido || '').trim()) triPedidoPintar(true);
-  window.__triagemVoltar = function(){ __triagem.passo--; renderTriagemPasso(main); };
+  window.__triagemVoltar = function(){ __triagem.passo--; renderTriagemPasso(main); window.scrollTo(0, 0); };
+  window.__triagemAvancar = function(){ __triagem._parte5 = 'abertura'; renderTriagemPasso(main); window.scrollTo(0, 0); };
+}
+
+function triagemEcraAbertura(main){
+  const cores = ['#2e7d32', '#b7950b', '#d68910', '#c0392b'];
+  const botoes = () => TRIAGEM_NIVEIS_ABERTURA.map((niv, i) => { const on = __triagem.aberturaCaminhos === i; return `<button type="button" onclick="window.__triAbertura(${i})" style="display:block;width:100%;margin:8px 0;padding:14px;border-radius:12px;border:2px solid ${cores[i]};font-weight:700;font-size:15px;cursor:pointer;background:${on ? cores[i] : '#fff'};color:${on ? '#fff' : cores[i]};">${niv}</button>`; }).join('');
+  main.innerHTML = `
+    <h2>🎴 Triagem — ${escapeHtml(__triagem.patientNome)}</h2>
+    ${triagemProgressoHTML()}
+    <div class="card">
+      <h3>6. Abertura de caminhos (geral)</h3>
+      <p class="muted">A última coisa a pesquisar: como estão os caminhos, no geral?${__triagem.anterior?.aberturaCaminhos ? ` Na última consulta: ${escapeHtml(__triagem.anterior.aberturaCaminhos)}.` : ''}</p>
+      <div id="triAberturaBotoes">${botoes()}</div>
+    </div>
+    <div class="row" style="margin-top:12px;">
+      <button class="ghost" onclick="window.__triagemVoltar()">← Anterior</button>
+      <button class="primary" onclick="window.__triagemAvancar()">${famRotuloSeguinte()}</button>
+    </div>`;
+  // tocar de novo no mesmo desmarca (fica como não pesquisado e não aparece no relatório)
+  window.__triAbertura = function(i){ __triagem.aberturaCaminhos = __triagem.aberturaCaminhos === i ? -1 : i; document.getElementById('triAberturaBotoes').innerHTML = botoes(); };
+  window.__triagemVoltar = function(){ __triagem._parte5 = 'pedido'; renderTriagemPasso(main); window.scrollTo(0, 0); };
   window.__triagemAvancar = function(){ famAvancarAbertura(main); };
 }
 
@@ -19481,7 +19534,7 @@ window.verRelatorioIlustrado = async function(pid, rid){
     const sn = await getDoc(doc(db, 'tenants', tenantId, 'patients', pid, 'reports', rid));
     const r = sn.exists() ? sn.data() : null;
     if (!r || typeof r.reportHtml !== 'string' || r.reportHtml.indexOf('rbx') < 0){ toast('Este relatório não tem versão ilustrada.', true); return; }
-    const t = r.protocolName === 'Triagem de Baixa Vibração' ? 'Triagem energética' : (r.protocolName || 'Relatório');
+    const t = 'Relatório';
     rbPreVisualizarHtml(rbDocumentoDeFragmento(r.reportHtml, t), t);
   }catch(e){ console.error(e); toast('Não consegui abrir o relatório.', true); }
 };
@@ -19579,7 +19632,7 @@ window.triagemIncluirPerfil = async function(){
 window.triagemVerBonito = function(){
   const h = window.__triagemUltimoPayload && window.__triagemUltimoPayload.reportHtml;
   if (!h || h.indexOf('rbx') < 0){ toast('O relatório ilustrado não está disponível nesta triagem.', true); return; }
-  rbPreVisualizarHtml(rbDocumentoDeFragmento(h, 'Triagem energética'), 'Triagem energética');
+  rbPreVisualizarHtml(rbDocumentoDeFragmento(h, 'Relatório'), 'Relatório');
 };
 window.__triagemGuardarEdicao = async function(){
   const ta = document.getElementById('triagemTextoCliente');
@@ -19801,8 +19854,8 @@ window.__tratamentoDeTriagem = async function(patientId, reportId){
     try { html = (await triagemCompletoHtml(patientId, reportId, { dst, ter, lo })).html; } catch(e){ console.error('Relatório completo falhou, uso o modelo simples:', e); }
     if (!html) html = window.tratamentoRelatorioHtml(d);
     const texto = ['RELATÓRIO DO TRATAMENTO', d.nome + ' · ' + d.data, '', 'O QUE FOI FEITO'].concat(u.etiquetasAplicadas.map((a, i) => (i + 1) + '. ' + a.pt)).join('\n');
-    const ok = await guardarNaFicha(patientId, { tipo:'tratamento', titulo:'Relatório completo — ' + d.data, texto: texto.replace(/\\\\n/g, '\\n'), dados:{ terapeuta: ter.nome, terceiro: dst.terc, pedinteNome: dst.pedinteNome, pedinteRel: dst.pedinteRel, deTriagem: reportId }, reportHtml: html });
-    if (ok){ toast('Relatório completo guardado ✓ Está na lista, com Link e PDF.'); window.verRelatorioHtml(html, 'Relatório completo'); }
+    const ok = await guardarNaFicha(patientId, { tipo:'tratamento', titulo:'Relatório — ' + d.data, texto: texto.replace(/\\\\n/g, '\\n'), dados:{ terapeuta: ter.nome, terceiro: dst.terc, pedinteNome: dst.pedinteNome, pedinteRel: dst.pedinteRel, deTriagem: reportId }, reportHtml: html });
+    if (ok){ toast('Relatório completo guardado ✓ Está na lista, com Link e PDF.'); window.verRelatorioHtml(html, 'Relatório'); }
   } catch(e){ console.error(e); toast('Não consegui gerar: ' + (e.message || e), true); }
 };
 
@@ -19878,8 +19931,8 @@ window.__gerarCompletoCom = async function(patientId, tri, aplicadas){
     const c = await triagemCompletoHtml(patientId, tri._id || tri.id, { dst, ter, lo, aplicadas, triagemObj: tri._id === '__novo__' ? tri : null });
     const data = new Date().toLocaleDateString('pt-PT');
     const texto = ['RELATÓRIO COMPLETO', nomePac + ' · ' + data, '', 'O QUE FOI FEITO'].concat(aplicadas.map((a, i) => (i + 1) + '. ' + a.pt)).join('\n');
-    const ok = await guardarNaFicha(patientId, { tipo:'tratamento', titulo:'Relatório completo — ' + data, texto, reportHtml: c.html, dados:{ terapeuta: ter.nome, terceiro: dst.terc, pedinteNome: dst.pedinteNome || '', pedinteRel: dst.pedinteRel || '', etiquetas: aplicadas } });
-    if (ok){ toast('Relatório completo guardado ✓ Está na lista, com Link e PDF.'); window.verRelatorioHtml(c.html, 'Relatório completo'); }
+    const ok = await guardarNaFicha(patientId, { tipo:'tratamento', titulo:'Relatório — ' + data, texto, reportHtml: c.html, dados:{ terapeuta: ter.nome, terceiro: dst.terc, pedinteNome: dst.pedinteNome || '', pedinteRel: dst.pedinteRel || '', etiquetas: aplicadas } });
+    if (ok){ toast('Relatório completo guardado ✓ Está na lista, com Link e PDF.'); window.verRelatorioHtml(c.html, 'Relatório'); }
   } catch(e){ console.error(e); toast('Não consegui gerar: ' + (e.message || e), true); }
 };
 
@@ -19920,8 +19973,8 @@ window.__refazerCompleto = async function(patientId, reportId){
     const lo = await __linkOracaoTratamento({ patientId, nomePac, terc: dst.terc, pedinteNome: dst.pedinteNome, pedinteRel: dst.pedinteRel });
     const c = await triagemCompletoHtml(patientId, tri._id || tri.id, { dst, ter, lo, aplicadas });
     const texto = ['RELATÓRIO COMPLETO', nomePac + ' · ' + new Date().toLocaleDateString('pt-PT'), '', 'O QUE FOI FEITO'].concat(aplicadas.map((a, i) => (i + 1) + '. ' + a.pt)).join('\n');
-    const ok = await guardarNaFicha(patientId, { tipo:'tratamento', titulo:'Relatório completo — ' + new Date().toLocaleDateString('pt-PT'), texto, reportHtml: c.html, dados:{ terapeuta: ter.nome, terceiro: dst.terc, pedinteNome: dst.pedinteNome || '', pedinteRel: dst.pedinteRel || '', etiquetas: aplicadas } });
-    if (ok){ toast('Relatório completo guardado ✓ Está na lista, com Link e PDF.'); window.verRelatorioHtml(c.html, 'Relatório completo'); }
+    const ok = await guardarNaFicha(patientId, { tipo:'tratamento', titulo:'Relatório — ' + new Date().toLocaleDateString('pt-PT'), texto, reportHtml: c.html, dados:{ terapeuta: ter.nome, terceiro: dst.terc, pedinteNome: dst.pedinteNome || '', pedinteRel: dst.pedinteRel || '', etiquetas: aplicadas } });
+    if (ok){ toast('Relatório completo guardado ✓ Está na lista, com Link e PDF.'); window.verRelatorioHtml(c.html, 'Relatório'); }
   } catch(e){ console.error(e); toast('Não consegui gerar: ' + (e.message || e), true); }
 };
 
@@ -20572,7 +20625,7 @@ function triagemRenderRelatorioFinal(causasDetetadas, chakrasTodos, chakrasAfeta
         <button class="primary" onclick="window.__triagemGuardarEdicao()">💾 Guardar alterações</button>
         <button class="primary" onclick="triagemVerBonito()">✨ Ver relatório ilustrado</button>
         <button class="primary" onclick="enviarRelatorioPortal('${__triagem.patientId}')">📲 Enviar link do portal</button>
-        <button class="ghost" onclick="pdfRelatorioIlustrado(window.__triagemUltimoPayload && window.__triagemUltimoPayload.reportHtml, 'Triagem energética')">📄 PDF ilustrado</button>
+        <button class="ghost" onclick="pdfRelatorioIlustrado(window.__triagemUltimoPayload && window.__triagemUltimoPayload.reportHtml, 'Relatório')">📄 PDF ilustrado</button>
         <button class="ghost" onclick="triagemIncluirPerfil()">⚙️ Mapa da Alma, última consulta ou nota</button>
         <button class="ghost" onclick="downloadReportPDF('Relatório de ${escapeAttrJs(__triagem.patientNome)}', document.getElementById('triagemTextoCliente').value)">📄 PDF só texto</button>
       </div>
