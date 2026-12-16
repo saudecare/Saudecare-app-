@@ -449,7 +449,7 @@ import {
 // a escrever. Só mostra uma barra discreta; a pessoa escolhe quando.
 // Nomes que não podem ser usados como endereço de página (já são páginas da app).
 const SLUGS_RESERVADOS = ['app','pagina','marcar','inscricao','ficha','portal','index','cartomancia','form-publica','mapa-da-alma','pe-questionario','poemas-meiji','politica-privacidade','reiki-biblioteca','reiki-guia-nivel2','reiki-percurso','termos-utilizacao','triagem-baixa-vibracao','saudecare-admin','admin','login','api','manifest'];
-const APP_VERSION = '2026-12-16-9';
+const APP_VERSION = '2026-12-16-11';
 let __latestKnownVersion = APP_VERSION;
 (async function checkForAppUpdate(){
   try {
@@ -11986,7 +11986,7 @@ window.cpPreencherPaciente = function(){
 async function abrirBaralhos(main, so){
   if (tenantId !== 'hikari-terapias') return;
   try {
-    const mod = await import('./baralhos.js?v=2026-12-16-9');
+    const mod = await import('./baralhos.js?v=2026-12-16-11');
     let pacientes = [];
     try { (await getDocs(query(collection(db, 'tenants', tenantId, 'patients'), orderBy('fullName')))).forEach(d => pacientes.push({ id: d.id, ...d.data() })); } catch(e){ console.warn(e); }
     await mod.renderBaralhos(main, {
@@ -11994,7 +11994,8 @@ async function abrirBaralhos(main, so){
       fs: { collection, doc, getDocs, setDoc },
       normal: { SIGNIF: CP_SIGNIF, RICO: CP_RICO, ABERTO: CP_ABERTO, FECHADO: CP_FECHADO },
       verRelatorio: m => rbPreVisualizar(m),
-      guardar: (pid, m, registo) => guardarNaFicha(pid, { tipo: 'manual', titulo: m.titulo, texto: 'Cartas que saíram — ' + registo, reportHtml: rbFragmento(m), dados: { registo } })
+      historico: async pid => (await getDocs(collection(db, 'tenants', tenantId, 'patients', pid, 'reports'))).docs.map(d => d.data()),
+      guardar: (pid, m, registo, dados) => guardarNaFicha(pid, { tipo: 'manual', titulo: m.titulo, texto: 'Cartas que saíram — ' + registo, reportHtml: rbFragmento(m), dados })
     });
   } catch(e){ console.warn(e); main.innerHTML = '<div class="card">Não consegui abrir os baralhos. Atualize a página.</div>'; }
 }

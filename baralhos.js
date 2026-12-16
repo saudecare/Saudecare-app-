@@ -23,11 +23,28 @@ const TIRAGENS = [
   { id:'tres', nome:'3 cartas', ajuda:'Para perceber uma situação: de onde vem, como está e para onde vai.', pos:['O que ficou para trás','Como está agora','Para onde caminha'] },
   { id:'simnao', nome:'Sim ou não', ajuda:'Três cartas. Ganha a resposta que sair mais vezes.', pos:['Primeira','Segunda','Terceira'] },
   { id:'cinco', nome:'5 cartas', ajuda:'Para ver uma situação mais a fundo.', pos:['A situação','O que ajuda','O que dificulta','Conselho','Para onde caminha'] },
-  { id:'triagem', nome:'Triagem completa', ajuda:'Vê a pessoa por inteiro: como se sente, o que a rodeia, as áreas da vida e os caminhos.', pos:['Como se sente','O que a está a bloquear','A energia à volta','Amor','Família','Trabalho','Dinheiro','Saúde e bem-estar','Abertura de caminhos','Conselho','Para onde caminha'], campos:['essencia','essencia','essencia','amor','familia','trabalho','dinheiro','saude','essencia','conselho','essencia'] },
   { id:'relacao', nome:'Relação', ajuda:'Para duas pessoas: casal, pais e filhos, sócios.', pos:['Como está o paciente','Como está a outra pessoa','O que os une','O que os separa','Conselho'] },
   { id:'caminhos', nome:'Caminhos', ajuda:'Para saber se os caminhos estão abertos ou fechados.', pos:['Como está o caminho','O que o trava','O que o pode abrir','Resultado provável'] },
   { id:'completa', nome:'Leitura completa', ajuda:'Para uma consulta inteira.', pos:['Momento atual','O que atravessa a situação','Raiz do assunto','Passado recente','O que deseja','O que vem a seguir','Como se sente','O que há à volta','Esperanças e receios','Tendência final'] }
 ];
+
+// Triagens com cartas: cada posição tem um código, para se poder comparar de consulta para consulta.
+const ROT_ESTADO = { ok:'Equilibrado', de:'Em desarmonia', bl:'Bloqueado' };
+const GRUPOS = {
+  energias: { nome:'Energias', ic:'⚡', rot:{ ok:'Com força', de:'A oscilar', bl:'Em baixo' }, itens:[['en:vital','Energia vital'],['en:emocional','Energia emocional'],['en:mental','Energia mental'],['en:espiritual','Energia espiritual'],['en:casa','Energia da casa']] },
+  interf: { nome:'Interferências', ic:'🛡️', rot:{ ok:'Não aparece', de:'Sinais ligeiros', bl:'Há sinais' }, itens:[['in:inveja','Olhares e invejas'],['in:palavras','Más intenções de outros'],['in:presa','Energias presas à pessoa'],['in:casa','Ambiente pesado em casa'],['in:trabalho','Ambiente pesado no trabalho'],['in:proprios','Peso dos próprios pensamentos']] },
+  chakras: { nome:'Chakras', ic:'🌀', rot:ROT_ESTADO, itens:['Raiz','Sacro','Plexo Solar','Coração','Garganta','Terceiro Olho','Coroa','Estrela da Alma','Portal Estelar'].map(n => ['chk:' + n, 'Chakra ' + n]) },
+  aura: { nome:'Aura (7 corpos)', ic:'🧬', rot:ROT_ESTADO, itens:[['corpo:fisico','Corpo físico'],['corpo:etereo','Corpo etérico'],['corpo:astral','Corpo astral'],['corpo:mental-inf','Mental inferior'],['corpo:mental-sup','Mental superior'],['corpo:budico','Corpo búdico'],['corpo:atmico','Corpo átmico']] },
+  caminhos: { nome:'Abertura de caminhos', ic:'🛤️', rot:{ ok:'Aberto', de:'A abrir', bl:'Fechado' }, itens:[['caminhos','Caminhos no geral'],['amor','Caminho no amor','amor'],['trabalho','Caminho no trabalho','trabalho'],['dinheiro','Caminho no dinheiro','dinheiro'],['saude','Caminho na saúde','saude'],['familia','Caminho na família','familia']] },
+  momento: { nome:'Momento atual', ic:'🌙', rot:{ ok:'Favorável', de:'A definir', bl:'Pede atenção' }, itens:[['sentir','Como se sente'],['mo:vive','O que está a viver'],['bloqueio','Desbloqueio'],['mo:ajuda','O que o ajuda'],['tendencia','Para onde caminha'],['conselho','Conselho','conselho']] }
+};
+const chavesTudo = ['momento','energias','interf','chakras','aura','caminhos'];
+const triagemDe = (id, nome, grupos) => {
+  const itens = grupos.flatMap(g => GRUPOS[g].itens.map(x => ({ g, k:x[0], pos:x[1], campo:x[2] || 'essencia' })));
+  return { id, nome, tri:true, grupos, itens, pos: itens.map(x => x.pos), campos: itens.map(x => x.campo), ajuda:`Triagem de ${grupos.map(g => GRUPOS[g].nome.toLowerCase()).join(', ')}.` };
+};
+TIRAGENS.push(...chavesTudo.map(g => triagemDe('tri-' + g, GRUPOS[g].ic + ' ' + GRUPOS[g].nome, [g])), triagemDe('tri-tudo', '✨ Tudo junto', chavesTudo));
+const NOMES_ITEM = Object.fromEntries(Object.values(GRUPOS).flatMap(g => g.itens.map(x => [x[0], x[1]])));
 
 export async function renderBaralhos(main, ctx){
   const { db, fs, tenantId, escapeHtml: e, toast } = ctx;
@@ -38,7 +55,7 @@ export async function renderBaralhos(main, ctx){
   try {
     (await fs.getDocs(fs.collection(db, ...base))).forEach(x => { if (x.id === 'cartas') D.cartas = x.data().cartas; else if (x.id.startsWith('foto_')) D.fotos[x.id.slice(5)] = x.data().img; });
   } catch (err){ main.innerHTML = `<div class="card">Não consegui abrir o baralho (${e(err.code || err.message)}).</div>`; return; }
-  const S = { so: ctx.so || '', aba:'leitura', paciente:'', nome:'', tema:'geral', baralho: ctx.so || 'sugerir', tiragem:'tres', pergunta:'', modo:'escolher', escolhidas:{}, res:null, obs:'' };
+  const S = { so: ctx.so || '', aba:'leitura', paciente:'', nome:'', tema:'geral', baralho: ctx.so || 'sugerir', tiragem:'tres', pergunta:'', modo:'escolher', escolhidas:{}, res:null, obs:'', hist:null, limpeza:'omitir', nomes:true };
   const $ = id => main.querySelector('#' + id);
   const chip = (on, txt, attr) => `<button type="button" ${attr} class="${on ? 'primary' : 'ghost'}" style="width:auto;padding:8px 12px;margin:3px;">${txt}</button>`;
   const qual = () => { const q = S.baralho === 'sugerir' ? SUGESTAO[S.tema] : S.baralho; return D.cartas ? q : 'normal'; };
@@ -65,14 +82,14 @@ export async function renderBaralhos(main, ctx){
     return ctx.normal.ABERTO.includes(id) || (n === 'ouros' && ['9','10','J','Q','K'].includes(v)) ? 's' : 't';
   }
   function veredicto(res){
-    const t = (S.tiragem === 'triagem' ? [res[8]] : res).flatMap(r => r.cartas.map(c => tomDe(c.b, c.id)));
+    const t = res.flatMap(r => r.cartas.map(c => tomDe(c.b, c.id)));
     const s = t.filter(x => x === 's').length, n = t.filter(x => x === 'n').length;
     if (s > n) return S.tiragem === 'simnao' ? '✅ Sim' : '🟢 Caminho aberto';
     if (n > s) return S.tiragem === 'simnao' ? '❌ Não (por agora)' : '🔴 Caminho difícil, por agora';
     return S.tiragem === 'simnao' ? '🤔 Talvez: ainda não está definido' : '🟡 A meio: depende das escolhas';
   }
 
-  function tirar(){
+  async function tirar(){
     const pos = tiragem().pos, res = pos.map(p => ({ pos:p, cartas:[] }));
     for (const b of listas()){
       let ids;
@@ -87,7 +104,87 @@ export async function renderBaralhos(main, ctx){
       }
       ids.forEach((id, i) => res[i].cartas.push({ b, id }));
     }
-    S.res = res; desenhar(); window.scrollTo(0, 0);
+    S.res = res; await lerHistorico(); S.limpeza = sugestaoLimpeza(comparar()); desenhar(); window.scrollTo(0, 0);
+  }
+
+  // ── Resumo das cartas, comparação com o anterior e sugestão sobre nova limpeza ──
+  const AREA_NOME = { sentir:'Como se sente', bloqueio:'Bloqueios', energia:'Energia à volta', amor:'Amor', familia:'Família', trabalho:'Trabalho', dinheiro:'Dinheiro', saude:'Saúde e bem-estar', caminhos:'Caminhos', tendencia:'Para onde caminha', conselho:'Conselho', futuro:'O que vem aí', simnao:'A pergunta', geral:'No geral' };
+  const AREA_CHAKRAS = { sentir:['Coração','Terceiro Olho'], amor:['Coração','Sacro'], familia:['Coração','Garganta'], trabalho:['Plexo Solar'], dinheiro:['Raiz'], saude:['Raiz','Sacro'] };
+  const RUMO = { maior:'saíram cartas de peso, o que mostra uma fase importante', fogo:'pede-se ação e vontade', paus:'pede-se ação e vontade', agua:'o centro está nos sentimentos e nas relações', copas:'o centro está nos sentimentos e nas relações', nuvens:'há muito peso de pensamentos e preocupações', espadas:'há muito peso de pensamentos e preocupações', arcoiris:'o foco está na vida prática e material', ouros:'o foco está na vida prática e material' };
+  const PONTOS = { s:2, t:1, n:0 };
+  const nomeArea = k => AREA_NOME[k] || NOMES_ITEM[k] || k;
+  const nivel = v => v >= 1.5 ? 'ok' : (v >= 0.75 ? 'de' : 'bl');
+  const media = cs => cs.reduce((a, c) => a + PONTOS[tomDe(c.b, c.id)], 0) / cs.length;
+  const dia = r => { const g = r && r.generatedAt; const d = g && g.toDate ? g.toDate() : (g && g.seconds ? new Date(g.seconds * 1000) : null); return d ? d.toLocaleDateString('pt-PT') : ''; };
+  const quando = r => { const g = r.generatedAt; return g && g.toMillis ? g.toMillis() : (g && g.seconds ? g.seconds * 1000 : 0); };
+  function areasAgora(){
+    const A = {}, t = tiragem();
+    if (t.tri) t.itens.forEach((x, i) => { if (x.k !== 'conselho') A[x.k] = media(S.res[i].cartas); });
+    else if (S.tema !== 'geral' && S.tema !== 'conselho') A[S.tema] = media(S.res.flatMap(r => r.cartas));
+    A.geral = media(S.res.flatMap(r => r.cartas));
+    return A;
+  }
+  async function lerHistorico(){
+    const p = ficha(); S.hist = null; if (!p) return;
+    try {
+      const l = (await ctx.historico(p.id)).sort((a, b) => quando(b) - quando(a));
+      const tri = l.filter(r => r.protocolName === 'Triagem de Baixa Vibração' && (r.chakras || r.aberturaCaminhos));
+      const leituras = l.filter(r => r.dados && r.dados.baralho && r.dados.areas);
+      S.hist = { leituras, leitura: leituras[0] || null, limpeza: tri.find(r => (r.etiquetasAplicadas || []).length) || tri[0] || null };
+    } catch (err){ console.warn(err); toast('Não consegui ler as consultas anteriores.', true); }
+  }
+  function comparar(){
+    const agora = areasAgora(), out = [], h = S.hist || {};
+    const junta = (titulo, antes) => {
+      const linhas = Object.keys(agora).filter(k => antes[k] != null).map(k => ({ k, antes: antes[k], agora: agora[k] }));
+      if (linhas.length) out.push({ titulo, linhas });
+    };
+    // cada ponto compara com a leitura mais recente onde foi visto
+    const antigas = {}; (h.leituras || []).slice().reverse().forEach(r => Object.assign(antigas, r.dados.areas));
+    if (h.leitura) junta(`Desde a última leitura (${dia(h.leitura)})`, antigas);
+    if (h.limpeza){
+      const t = h.limpeza, antes = {};
+      Object.entries(AREA_CHAKRAS).forEach(([k, nomes]) => {
+        const c = (t.chakras || []).filter(x => nomes.includes(x.nome) && x.estado !== 'np');
+        if (c.length) antes[k] = c.some(x => x.estado === 'bloqueado') ? 0 : (c.some(x => x.estado === 'desarmonia') ? 1 : 2);
+      });
+      (t.chakras || []).forEach(x => { if (x.estado !== 'np') antes['chk:' + x.nome] = x.estado === 'bloqueado' ? 0 : (x.estado === 'desarmonia' ? 1 : 2); });
+      if (t.corposPesquisa && Object.keys(t.corposPesquisa).length) GRUPOS.aura.itens.forEach(([k]) => { const v = t.corposPesquisa[k.slice(6)] || 0; antes[k] = v >= 2 ? 0 : (v === 1 ? 1 : 2); });
+      if (t.aberturaCaminhos) antes.caminhos = t.aberturaCaminhos === 'Aberto' ? 2 : (t.aberturaCaminhos === 'Parcialmente Aberto' ? 1 : 0);
+      junta(`Desde a última ${(t.etiquetasAplicadas || []).length ? 'limpeza' : 'consulta'} (${dia(t)})`, antes);
+    }
+    return out;
+  }
+  const mudanca = l => { const a = ['bl','de','ok'].indexOf(nivel(l.antes)), b = ['bl','de','ok'].indexOf(nivel(l.agora)); return b > a ? 'melhor' : (b < a ? 'pior' : 'igual'); };
+  function sugestaoLimpeza(comp){
+    const A = areasAgora(), ks = Object.keys(A).filter(k => k !== 'geral');
+    const pesadas = ks.filter(k => nivel(A[k]) === 'bl').length, piorou = new Set(comp.flatMap(c => c.linhas.filter(l => l.k !== 'geral' && mudanca(l) === 'pior').map(l => l.k))).size;
+    const fechado = A.caminhos != null && nivel(A.caminhos) === 'bl';
+    if (!tiragem().tri && !comp.length) return 'omitir';
+    const parte = ks.length ? pesadas / ks.length : 0;
+    if ((tiragem().tri && parte >= 0.45) || (fechado && piorou >= 2)) return 'sim';
+    if ((tiragem().tri && parte >= 0.25) || piorou >= 2 || fechado || (!ks.length && nivel(A.geral) === 'bl')) return 'confirmar';
+    return 'nao';
+  }
+  const LIMPEZA = { sim:'Pelo que vejo, aconselho mais uma consulta de limpeza, para cuidar do que ainda está pesado.', confirmar:'Há pontos que quero confirmar consigo antes de decidirmos se é preciso mais uma limpeza.', nao:'Neste momento não vejo necessidade de uma nova limpeza. Continue a cuidar de si e, se algo mudar, falamos.' };
+  function textoMudancas(c){
+    const de = q => c.linhas.filter(l => l.k !== 'geral' && mudanca(l) === q).map(l => nomeArea(l.k).toLowerCase());
+    const manteve = c.linhas.filter(l => l.k !== 'geral' && mudanca(l) === 'igual' && nivel(l.agora) !== 'ok').map(l => nomeArea(l.k).toLowerCase());
+    const g = c.linhas.find(l => l.k === 'geral');
+    return [ de('melhor').length ? '🌱 Melhorou: ' + de('melhor').join(', ') + '.' : '', manteve.length ? '🟡 Ainda a cuidar: ' + manteve.join(', ') + '.' : '', de('pior').length ? '🔎 Pede mais atenção do que antes: ' + de('pior').join(', ') + '.' : '',
+      g ? ({ melhor:'No geral, está melhor do que estava.', pior:'No geral, está um momento mais exigente do que o anterior.', igual:'No geral, mantém-se parecido.' })[mudanca(g)] : '' ].filter(Boolean);
+  }
+  function resumo(comNomes){
+    const todas = S.res.flatMap((r, i) => r.cartas.map(c => ({ ...c, pos: r.pos, x: corpoCarta(c.b, c.id), tom: tomDe(c.b, c.id) })));
+    const n = t => todas.filter(c => c.tom === t).length;
+    const conta = {}; todas.forEach(c => conta[c.x.naipe] = (conta[c.x.naipe] || 0) + 1);
+    const forte = Object.keys(conta).sort((a, b) => conta[b] - conta[a])[0];
+    // na posição «Conselho» lê-se o conselho da carta, não a descrição
+    const curto = c => { const [n, v] = c.id.split(':'), aconselha = c.pos === 'Conselho'; return c.b === 'zen' ? D.cartas.find(z => z.id === c.id)[aconselha ? 'conselho' : 'essencia'] : ((aconselha && ((ctx.normal.RICO[n] || {})[v] || [])[2]) || ctx.normal.SIGNIF[n][v]); };
+    const lista = todas.map(c => { const t = String(curto(c)).replace(/\.$/, ''); return `${c.tom === 's' ? '🟢' : (c.tom === 't' ? '🟡' : '🔴')} ${c.pos}${comNomes ? ' — ' + c.x.titulo : ''}: ${t.charAt(0).toLowerCase() + t.slice(1)}.`; });
+    const sintese = `Ao todo ${todas.length === 1 ? 'saiu 1 carta' : 'saíram ' + todas.length + ' cartas'}: ${n('s')} favoráveis, ${n('t')} em movimento e ${n('n')} que pedem atenção.` + (todas.length > 2 && conta[forte] > 1 ? ` No conjunto, ${RUMO[forte]}.` : '') +
+      (n('s') > n('n') ? ' O balanço é positivo.' : (n('n') > n('s') ? ' É uma fase que pede cuidado e paciência, e que se pode trabalhar.' : ' Há um equilíbrio entre o que ajuda e o que ainda pesa.'));
+    return { lista, sintese };
   }
 
   function modelo(){
@@ -95,12 +192,30 @@ export async function renderBaralhos(main, ctx){
     const tema = TEMAS.find(t => t[0] === S.tema)[1].replace(/^\S+\s/, '').toLowerCase();
     const frase = t => String(t || '').replace(/\.$/, '') + '.';
     const blocos = [{ tipo:'texto', titulo:'💛 Para começar', paras:[`${primeiro}, olhei com calma para a sua situação${S.tema === 'geral' ? '' : ', com atenção a este assunto: ' + tema}. ${S.pergunta ? 'A pergunta era: «' + S.pergunta.trim() + '». ' : ''}Deixo aqui o que senti.`] }];
-    if (S.tiragem === 'simnao' || S.tiragem === 'caminhos' || S.tiragem === 'triagem') blocos.push({ tipo:'texto', titulo: S.tiragem === 'simnao' ? 'Resposta' : 'Os seus caminhos', paras:[veredicto(S.res)] });
-    S.res.forEach((r, i) => blocos.push({ tipo:'texto', titulo: S.tiragem === 'uma' || S.tiragem === 'simnao' ? '🌿 O que se vê' : r.pos.replace('o paciente', primeiro),
+    if (S.tiragem === 'simnao' || S.tiragem === 'caminhos') blocos.push({ tipo:'texto', titulo: S.tiragem === 'simnao' ? 'Resposta' : 'Os seus caminhos', paras:[veredicto(S.res)] });
+    const T = tiragem();
+    if (T.tri) T.grupos.forEach(g => {
+      const G = GRUPOS[g], itens = T.itens.map((x, i) => ({ ...x, r:S.res[i] })).filter(x => x.g === g);
+      const linhas = itens.filter(x => x.k !== 'conselho');
+      blocos.push({ tipo:'quadro', titulo: G.ic + ' ' + G.nome, colunas:['Agora'], rotulos: G.rot, semTotais: true, linhas: linhas.map(x => ({ nome: x.pos, estados:[nivel(media(x.r.cartas))] })) });
+      const fala = itens.filter(x => x.k === 'conselho' || g === 'momento' || nivel(media(x.r.cartas)) === 'bl');
+      if (fala.length) blocos.push({ tipo:'texto', titulo: g === 'momento' ? 'O que se vive' : 'O que pode estar por trás', paras: fala.map(x => x.pos + ': ' + x.r.cartas.map(c => { const t = frase(corpoCarta(c.b, c.id, x.campo).cliente); return t.charAt(0).toLowerCase() + t.slice(1); }).join(' ')) });
+    });
+    else S.res.forEach((r, i) => blocos.push({ tipo:'texto', titulo: S.tiragem === 'uma' || S.tiragem === 'simnao' ? '🌿 O que se vê' : r.pos.replace('o paciente', primeiro),
       paras: r.cartas.map((c, k) => { const t = frase(corpoCarta(c.b, c.id, (tiragem().campos || [])[i]).cliente); return (r.cartas.length > 1 ? (k ? 'Por dentro, e a forma de lidar com isto: ' : 'O que se passa: ') : '') + (r.cartas.length > 1 ? t.charAt(0).toLowerCase() : t.charAt(0).toUpperCase()) + t.slice(1); }) }));
     const cons = corpoCarta(S.res[S.res.length - 1].cartas.slice(-1)[0].b, S.res[S.res.length - 1].cartas.slice(-1)[0].id).conselho;
-    if (cons && S.tiragem !== 'triagem') blocos.push({ tipo:'texto', titulo:'🧭 O meu conselho', paras:[frase(cons.charAt(0).toUpperCase() + cons.slice(1))] });
+    if (cons && !T.tri) blocos.push({ tipo:'texto', titulo:'🧭 O meu conselho', paras:[frase(cons.charAt(0).toUpperCase() + cons.slice(1))] });
     if (S.obs.trim()) blocos.push({ tipo:'texto', titulo:'✍️ O que quero acrescentar', paras:[S.obs.trim()] });
+    const comp = comparar(), ROT = { ok:'Favorável', de:'A definir', bl:'Pede atenção' };
+    comp.forEach(c => {
+      blocos.push({ tipo:'quadro', titulo:'📊 ' + c.titulo, colunas:['Antes','Agora'], rotulos: ROT, semTotais: true, linhas: c.linhas.map(l => ({ nome: nomeArea(l.k), estados:[nivel(l.antes), nivel(l.agora)] })) });
+      const t = textoMudancas(c); if (t.length) blocos.push({ tipo:'texto', titulo:'O que mudou', paras: t });
+    });
+    const passadas = ((S.hist || {}).leituras || []).filter(x => x.dados.areas.geral != null).slice(0, 5).reverse();
+    if (passadas.length) blocos.push({ tipo:'barras', titulo:'📈 A sua evolução', itens: passadas.map(x => ({ data: dia(x), v: x.dados.areas.geral })).concat({ data:'Hoje', v: areasAgora().geral }).map(x => ({ nome: x.data, valor: x.v * 50, texto: ROT[nivel(x.v)] })) });
+    const r = resumo(S.nomes);
+    blocos.push({ tipo:'texto', titulo:'🃏 Resumo das cartas que saíram', paras:[...r.lista, r.sintese] });
+    if (LIMPEZA[S.limpeza]) blocos.push({ tipo:'texto', titulo:'🕊️ E a seguir?', paras:[LIMPEZA[S.limpeza]] });
     blocos.push({ tipo:'texto', titulo:'🌱 A sua parte também conta', paras:['Uma leitura mostra tendências, não decide por si. O que mudar depende também das escolhas que fizer e da constância com que cuidar de si.'] });
     return { titulo:`Relatório de ${nome}`, nome:'', data: new Date().toLocaleDateString('pt-PT'), blocos, assinatura: ctx.assinatura, semAutonomia: true };
   }
@@ -124,7 +239,7 @@ export async function renderBaralhos(main, ctx){
     const escolhas = listas().map(b => `<p style="margin:10px 0 4px;"><b>${b === 'normal' ? '🃏 Baralho normal' : '🧘 Baralho Zen'}</b></p>` + t.pos.map((p, i) => `<label>${i + 1}. ${p}</label><select data-carta="${b + i}"><option value="">Que carta saiu?</option>${
       b === 'normal' ? Object.keys(NAIPE_N).map(n => `<optgroup label="${NAIPE_N[n]}">${normais().filter(c => c.naipe === n).map(c => `<option value="${c.id}" ${S.escolhidas[b + i] === c.id ? 'selected' : ''}>${nomeN(c.id)}</option>`).join('')}</optgroup>`).join('')
       : Object.keys(NAIPE).map(n => `<optgroup label="${NAIPE[n][1]}">${D.cartas.filter(c => c.naipe === n).map(c => `<option value="${c.id}" ${S.escolhidas[b + i] === c.id ? 'selected' : ''}>${c.numero} · ${e(c.nome)} (${e(c.en)})</option>`).join('')}</optgroup>`).join('')}</select>`).join('')).join('');
-    return `<button type="button" class="primary" id="bzAuto" style="width:100%;padding:14px;margin-bottom:10px;">⚡ Triagem automática: a app tira e interpreta</button><div class="card"><label>Paciente</label><input id="bzNome" autocomplete="off" placeholder="🔍 Toque e escreva o nome" value="${e(S.nome)}"><div id="bzSug"></div>
+    return `<div class="card" style="border:2px solid var(--primary);"><h3>⚡ Triagem automática</h3><p class="muted">Escreva o nome em baixo e toque no que quer ver.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">${TIRAGENS.filter(x => x.tri).map(x => `<button type="button" class="${x.id === 'tri-tudo' ? 'primary' : 'ghost'}" data-auto="${x.id}" style="padding:11px 4px;${x.id === 'tri-tudo' ? 'grid-column:1/-1;' : ''}">${x.nome}</button>`).join('')}</div></div><div class="card"><label>Paciente</label><input id="bzNome" autocomplete="off" placeholder="🔍 Toque e escreva o nome" value="${e(S.nome)}"><div id="bzSug"></div>
       <label>Sobre o que é a pergunta?</label><div>${TEMAS.map(x => chip(S.tema === x[0], x[1], `data-tema="${x[0]}"`)).join('')}</div>
       <label>A pergunta (opcional)</label><textarea id="bzPerg" rows="2">${e(S.pergunta)}</textarea></div>
     <div class="card">${S.so ? '' : `<label>Que baralho?</label><div>${[['sugerir','💡 A app sugere'],['normal','🃏 Normal'],['zen','🧘 Zen'],['ambos','✨ Os dois']].map(x => chip(S.baralho === x[0], x[1], `data-bar="${x[0]}"`)).join('')}</div>
@@ -137,9 +252,26 @@ export async function renderBaralhos(main, ctx){
   }
   const cartaHTML = (c, campo) => { const x = corpoCarta(c.b, c.id, campo); const [ic, nn] = c.b === 'zen' ? NAIPE[x.naipe] : ['🃏', NAIPE_N[x.naipe]];
     return `<div style="border:1px solid #e3dcef;border-radius:12px;padding:12px;margin-top:8px;">${x.foto ? `<img src="${x.foto}" alt="" style="display:block;max-width:150px;width:45%;margin:0 auto 8px;border-radius:8px;">` : ''}<b>${ic} ${e(x.titulo)}</b><div class="muted" style="font-size:.8rem;">${x.en ? e(x.numero + ' · ' + x.en) + ' · ' : ''}${nn}</div>${x.linhas.map(l => `<p style="margin:6px 0 0;"><b>${l[0]}:</b> ${e(l[1])}</p>`).join('')}<p class="muted" style="margin:6px 0 0;font-size:.8rem;">${EXPL[x.naipe]}</p></div>`; };
+  function htmlExtra(){
+    const comp = comparar(), r = resumo(true), cor = { ok:'#2e7d32', de:'#d68910', bl:'#c0392b' }, rot = { ok:'Favorável', de:'A definir', bl:'Atenção' };
+    const bola = v => `<span style="color:${cor[nivel(v)]};font-weight:700;">${rot[nivel(v)]}</span>`;
+    return `<div class="card"><h3>🃏 Resumo das cartas</h3>${r.lista.map(x => `<p style="margin:6px 0;">${e(x)}</p>`).join('')}<p style="margin-top:10px;font-weight:700;">${e(r.sintese)}</p>
+      <label style="display:flex;gap:8px;align-items:center;font-weight:400;"><input type="checkbox" id="bzNomes" style="width:auto;" ${S.nomes ? 'checked' : ''}> Mostrar os nomes das cartas no relatório</label></div>
+    <div class="card"><h3>📊 Comparação</h3>${comp.length ? comp.map(c => `<p style="font-weight:700;margin:10px 0 4px;">${e(c.titulo)}</p>${c.linhas.map(l => `<p style="margin:3px 0;">${nomeArea(l.k)}: ${bola(l.antes)} → ${bola(l.agora)}</p>`).join('')}${textoMudancas(c).map(t => `<p class="muted" style="margin:4px 0;">${e(t)}</p>`).join('')}`).join('') : `<p class="muted">${ficha() ? 'Ainda não há consultas anteriores para comparar. Guarde esta leitura na ficha e a próxima já compara.' : 'Escolha um paciente com ficha para comparar com o anterior.'}</p>`}
+      <p class="muted" style="font-size:.8rem;">A comparação é uma indicação dada pelas cartas. Para decidir uma limpeza, confirme com o pêndulo.</p></div>
+    <div class="card"><h3>🕊️ Precisa de nova limpeza?</h3><p class="muted">A app sugere, mas quem decide é o terapeuta.</p><div>${[['sim','Sim, precisa'],['confirmar','A confirmar'],['nao','Não precisa'],['omitir','Não escrever']].map(x => chip(S.limpeza === x[0], x[1], `data-limp="${x[0]}"`)).join('')}</div></div>`;
+  }
+  function htmlGrupos(){
+    const t = tiragem(), cor = { ok:'#2e7d32', de:'#d68910', bl:'#c0392b' };
+    return t.grupos.map(g => `<h4 style="margin:16px 0 4px;">${GRUPOS[g].ic} ${GRUPOS[g].nome}</h4>` + t.itens.map((x, i) => x.g !== g ? '' : (() => {
+      const n = nivel(media(S.res[i].cartas)); if (x.k === 'conselho') return `<details style="border-left:6px solid #7a5fb0;padding:8px 10px;margin:4px 0;background:#faf9fc;border-radius:6px;"><summary>🧭 Conselho: <b>toque para ler</b></summary>${S.res[i].cartas.map(c => cartaHTML(c, x.campo)).join('')}</details>`;
+      return `<details style="border-left:6px solid ${cor[n]};padding:8px 10px;margin:4px 0;background:#faf9fc;border-radius:6px;"><summary>${e(x.pos)}: <b style="color:${cor[n]};">${GRUPOS[g].rot[n]}</b></summary>${S.res[i].cartas.map(c => cartaHTML(c, x.campo)).join('')}</details>`;
+    })()).join('')).join('') + '<p class="muted" style="font-size:.8rem;">Toque numa linha para ver a carta. É uma indicação das cartas: confirme com o pêndulo.</p>';
+  }
   function htmlResultado(){
-    return `<div class="card"><h3>Leitura${S.nome ? ' de ' + e(S.nome) : ''}</h3>${['simnao','caminhos','triagem'].includes(S.tiragem) ? `<p style="font-size:1.3rem;font-weight:800;">${veredicto(S.res)}</p>` : ''}
-      ${S.res.map((r, i) => `<h4 style="margin:14px 0 0;">${i + 1}. ${r.pos}</h4>${r.cartas.map(c => cartaHTML(c, (tiragem().campos || [])[i])).join('')}`).join('')}</div>
+    return `<div class="card"><h3>Leitura${S.nome ? ' de ' + e(S.nome) : ''}</h3>${['simnao','caminhos'].includes(S.tiragem) ? `<p style="font-size:1.3rem;font-weight:800;">${veredicto(S.res)}</p>` : ''}
+      ${tiragem().tri ? htmlGrupos() : S.res.map((r, i) => `<h4 style="margin:14px 0 0;">${i + 1}. ${r.pos}</h4>${r.cartas.map(c => cartaHTML(c, (tiragem().campos || [])[i])).join('')}`).join('')}</div>
+    ${htmlExtra()}
     <div class="card"><label>O que quer acrescentar ao relatório (opcional)</label><textarea id="bzObs" rows="3">${e(S.obs)}</textarea>
       <button type="button" class="primary" id="bzVer" style="width:100%;margin-top:8px;">👁️ Ver o relatório do paciente</button>
       <button type="button" class="primary" id="bzGravar" style="width:100%;margin-top:8px;">💾 Guardar na ficha</button>
@@ -181,7 +313,8 @@ export async function renderBaralhos(main, ctx){
     main.innerHTML = `<h2>${S.so === 'zen' ? '🧘 Osho Zen' : '🎴 Baralhos'}</h2>${D.cartas ? '' : carregar}${D.cartas ? `<div>${chip(S.aba === 'leitura', '🔮 Leitura', 'data-aba="leitura"')}${chip(S.aba === 'cartas', '📖 Cartas e ajuda', 'data-aba="cartas"')}</div>` : ''}${S.aba === 'cartas' && D.cartas ? htmlCartas() : (S.res ? htmlResultado() : (S.so === 'zen' && !D.cartas ? '' : htmlLeitura()))}`;
     const todos = (sel, fn) => main.querySelectorAll(sel).forEach(fn);
     const liga = (attr, fn) => todos(`[data-${attr}]`, b => b.onclick = () => { fn(b.dataset[attr]); desenhar(); });
-    liga('aba', v => S.aba = v); liga('tema', v => S.tema = v); liga('bar', v => S.baralho = v); liga('tir', v => { S.tiragem = v; S.escolhidas = {}; }); liga('modo', v => S.modo = v);
+    liga('aba', v => S.aba = v); liga('tema', v => S.tema = v); liga('bar', v => S.baralho = v); liga('tir', v => { S.tiragem = v; S.escolhidas = {}; }); liga('modo', v => S.modo = v); liga('limp', v => S.limpeza = v);
+    if ($('bzNomes')) $('bzNomes').onchange = ev => S.nomes = ev.target.checked;
     todos('[data-carta]', s => s.onchange = () => S.escolhidas[s.dataset.carta] = s.value);
     todos('[data-det]', d => d.ontoggle = () => { if (d.open) detalhe(d); });
     if ($('bzFich')) $('bzFich').onchange = ev => ev.target.files[0] && carregarFicheiro(ev.target.files[0]);
@@ -189,18 +322,18 @@ export async function renderBaralhos(main, ctx){
     if ($('bzPerg')) $('bzPerg').oninput = ev => S.pergunta = ev.target.value;
     if ($('bzObs')) $('bzObs').oninput = ev => S.obs = ev.target.value;
     if ($('bzTirar')) $('bzTirar').onclick = tirar;
-    if ($('bzAuto')) $('bzAuto').onclick = () => {
-      if (!S.nome.trim()){ $('bzNome').focus(); return toast('Escreva primeiro o nome do paciente.', true); }
-      Object.assign(S, { modo:'app', tiragem:'triagem', tema:'geral' }); tirar();
-    };
-    if ($('bzNova')) $('bzNova').onclick = () => { S.res = null; S.escolhidas = {}; S.obs = ''; S.pergunta = ''; desenhar(); };
+    todos('[data-auto]', b => b.onclick = () => {
+      if (!S.nome.trim()){ $('bzNome').scrollIntoView({ block:'center' }); $('bzNome').focus(); return toast('Escreva primeiro o nome do paciente.', true); }
+      Object.assign(S, { modo:'app', tiragem: b.dataset.auto, tema:'geral', escolhidas:{} }); tirar();
+    });
+    if ($('bzNova')) $('bzNova').onclick = () => { S.res = null; S.escolhidas = {}; S.obs = ''; S.pergunta = ''; S.hist = null; S.limpeza = 'omitir'; desenhar(); };
     if ($('bzVer')) $('bzVer').onclick = () => { const m = modelo(); ctx.verRelatorio(m); };
     if ($('bzGravar')) $('bzGravar').onclick = async () => {
       const p = ficha();
       if (!p) return toast('Escolha um paciente que já tenha ficha.', true);
       const m = modelo();
       const registo = S.res.map(r => r.pos + ': ' + r.cartas.map(c => nomeCarta(c.b, c.id)).join(' + ')).join('; ');
-      if (await ctx.guardar(p.id, m, registo)) toast('Guardado na ficha.');
+      if (await ctx.guardar(p.id, m, registo, { baralho:true, tiragem:S.tiragem, areas: areasAgora(), cartas: registo })) toast('Guardado na ficha.');
     };
   }
   desenhar();
