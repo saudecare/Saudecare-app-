@@ -449,7 +449,7 @@ import {
 // a escrever. Só mostra uma barra discreta; a pessoa escolhe quando.
 // Nomes que não podem ser usados como endereço de página (já são páginas da app).
 const SLUGS_RESERVADOS = ['app','pagina','marcar','inscricao','ficha','portal','index','cartomancia','form-publica','mapa-da-alma','pe-questionario','poemas-meiji','politica-privacidade','reiki-biblioteca','reiki-guia-nivel2','reiki-percurso','termos-utilizacao','triagem-baixa-vibracao','saudecare-admin','admin','login','api','manifest'];
-const APP_VERSION = '2026-12-16-14';
+const APP_VERSION = '2026-12-16-15';
 let __latestKnownVersion = APP_VERSION;
 (async function checkForAppUpdate(){
   try {
@@ -11983,10 +11983,33 @@ window.cpPreencherPaciente = function(){
   if (p && campo) campo.value = (p.fullName || '').trim().split(/\s+/)[0] || '';
 };
 
+// As etiquetas que a triagem com cartas pede: as mesmas regras da triagem com o pêndulo.
+function baralhoEtiquetas(t, todos){
+  const causas = TRIAGEM_BAIXA_VIBRACAO.filter(c => t.causas.includes(c.n));
+  const chakras = TRIAGEM_CHAKRAS_9.map(c => ({ ...c, estado: (t.chakras.find(x => x.nome === c.nome) || {}).estado || 'ok' }));
+  const fases = triagemTriagensValidas(todos).length === 0
+    ? TRIAGEM_PROTOCOLO_COMPLETO.map(f => ({ ...f, itens: f.itens.filter(i => i.base) }))
+    : triagemFasesDaSessao(causas, chakras, TRIAGEM_NIVEIS_ABERTURA[t.abertura]);
+  return fases.flatMap(f => f.itens.map(i => ({ pt: i.pt, codigo: etqCodigo(i.pt) })));
+}
+// Guarda a avaliação com cartas como uma triagem por tratar: o tratamento continua no mesmo sítio da triagem com o pêndulo.
+async function baralhoGuardarTriagem(pid, m, registo, dados, t){
+  try{
+    const ref = await addDoc(collection(db, 'tenants', tenantId, 'patients', pid, 'reports'), {
+      tipo: 'triagem-energetica', protocolName: 'Triagem de Baixa Vibração', origem: 'cartas', titulo: m.titulo,
+      reportText: 'Cartas que saíram — ' + registo, reportHtml: rbFragmento(m), dados,
+      baixaVibracaoDetetada: TRIAGEM_BAIXA_VIBRACAO.filter(c => t.causas.includes(c.n)).map(c => c.nome),
+      chakras: t.chakras, corposPesquisa: t.corpos, aberturaCaminhos: TRIAGEM_NIVEIS_ABERTURA[t.abertura] || null,
+      pedido: t.pedido || null, etiquetasAplicadas: [], tratamentoAplicado: false, generatedAt: serverTimestamp()
+    });
+    await triagemMarcarPendente(pid, t.etiquetas > 0, ref.id);
+    return true;
+  }catch(e){ console.error(e); toast('Não consegui guardar na ficha.', true); return false; }
+}
 async function abrirBaralhos(main, so){
   if (tenantId !== 'hikari-terapias') return;
   try {
-    const mod = await import('./baralhos.js?v=2026-12-16-14');
+    const mod = await import('./baralhos.js?v=2026-12-16-15');
     let pacientes = [];
     try { (await getDocs(query(collection(db, 'tenants', tenantId, 'patients'), orderBy('fullName')))).forEach(d => pacientes.push({ id: d.id, ...d.data() })); } catch(e){ console.warn(e); }
     await mod.renderBaralhos(main, {
@@ -11994,8 +12017,9 @@ async function abrirBaralhos(main, so){
       fs: { collection, doc, getDocs, setDoc },
       normal: { SIGNIF: CP_SIGNIF, RICO: CP_RICO, ABERTO: CP_ABERTO, FECHADO: CP_FECHADO },
       verRelatorio: m => rbPreVisualizar(m),
-      historico: async pid => (await getDocs(collection(db, 'tenants', tenantId, 'patients', pid, 'reports'))).docs.map(d => d.data()),
-      guardar: (pid, m, registo, dados) => guardarNaFicha(pid, { tipo: 'manual', titulo: m.titulo, texto: 'Cartas que saíram — ' + registo, reportHtml: rbFragmento(m), dados })
+      historico: async pid => (await getDocs(collection(db, 'tenants', tenantId, 'patients', pid, 'reports'))).docs.map(d => ({ ...d.data(), _id: d.id })),
+      protocolo: baralhoEtiquetas, avancar: (pid, nome) => window.triagemRetomarPaciente(pid, nome),
+      guardar: (pid, m, registo, dados, tri) => tri ? baralhoGuardarTriagem(pid, m, registo, dados, tri) : guardarNaFicha(pid, { tipo: 'manual', titulo: m.titulo, texto: 'Cartas que saíram — ' + registo, reportHtml: rbFragmento(m), dados })
     });
   } catch(e){ console.warn(e); main.innerHTML = '<div class="card">Não consegui abrir os baralhos. Atualize a página.</div>'; }
 }

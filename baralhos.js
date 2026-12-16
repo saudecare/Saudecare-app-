@@ -159,7 +159,7 @@ export async function renderBaralhos(main, ctx){
   try {
     (await fs.getDocs(fs.collection(db, ...base))).forEach(x => { if (x.id === 'cartas') D.cartas = x.data().cartas; else if (x.id.startsWith('foto_')) D.fotos[x.id.slice(5)] = x.data().img; });
   } catch (err){ main.innerHTML = `<div class="card">Não consegui abrir o baralho (${e(err.code || err.message)}).</div>`; return; }
-  const S = { so: ctx.so || '', aba:'leitura', paciente:'', nome:'', tema:'geral', baralho: ctx.so || 'sugerir', tiragem:'tres', pergunta:'', modo:'escolher', escolhidas:{}, res:null, obs:'', hist:null, limpeza:'omitir', nomes:true };
+  const S = { so: ctx.so || '', aba:'leitura', paciente:'', nome:'', tema:'geral', baralho: ctx.so || 'sugerir', tiragem:'tres', pergunta:'', modo:'escolher', escolhidas:{}, res:null, obs:'', hist:null, limpeza:'omitir', nomes:true, pack:'', quem:'', gravado:'' };
   const $ = id => main.querySelector('#' + id);
   const chip = (on, txt, attr) => `<button type="button" ${attr} class="${on ? 'primary' : 'ghost'}" style="width:auto;padding:8px 12px;margin:3px;">${txt}</button>`;
   const qual = () => { const q = S.baralho === 'sugerir' ? SUGESTAO[S.tema] : S.baralho; return D.cartas ? q : 'normal'; };
@@ -194,6 +194,7 @@ export async function renderBaralhos(main, ctx){
   }
 
   async function tirar(){
+    Object.assign(S, { pack:'', quem:'', gravado:'' });
     const pos = tiragem().pos, res = pos.map(p => ({ pos:p, cartas:[] }));
     for (const b of listas()){
       let ids;
@@ -240,6 +241,36 @@ export async function renderBaralhos(main, ctx){
     if (Object.keys(A).some(k => k.startsWith('corpo:') && nivel(A[k]) === 'bl')) sug.add('aura');
     return Object.keys(INTERV).filter(k => sug.has(k));
   }
+  // consultas já pagas, a partir dos pacotes da ficha (o terapeuta pode corrigir)
+  function consultas(){
+    const pk = (ficha() || {}).packages || [], faltam = pk.reduce((a, p) => a + Math.max(0, (p.totalSessions || 0) - (p.usedSessions || 0)), 0);
+    return { faltam, estado: S.pack || (faltam ? 'pagas' : (pk.length ? 'terminado' : 'sem')) };
+  }
+  // o que os dados das cartas significam no formato da triagem com o pêndulo
+  function dadosTriagem(){
+    const A = areasAgora(), est = v => ['bloqueado','desarmonia','ok'][['bl','de','ok'].indexOf(nivel(v))];
+    const corpos = {}; GRUPOS.aura.itens.forEach(([k]) => { const n = nivel(A[k]); if (n !== 'ok') corpos[k.slice(6)] = n === 'bl' ? 2 : 1; });
+    return { causas: detetadas().map(x => Number(x.n)), chakras: GRUPOS.chakras.itens.map(([k]) => ({ nome: k.slice(4), estado: est(A[k]) })), abertura: ['ok','de','bl'].indexOf(nivel(A.caminhos)), corpos };
+  }
+  const etiquetas = () => ctx.protocolo(dadosTriagem(), (S.hist || {}).todos || []);
+  function plano(){
+    const iv = intervencoes(), c = consultas(), perm = permissao(), n1 = c.faltam === 1 ? '1 consulta paga' : c.faltam + ' consultas pagas';
+    if (!iv.length) return [{ titulo:'🛠️ É preciso fazer alguma coisa?', linhas:['Não. Pelo que as cartas mostram, neste momento não é necessário fazer nada.'].concat(c.estado === 'pagas' && c.faltam ? [`Tem ainda ${n1}: podemos usar para manutenção, se quiser, ou ficam guardadas para quando precisar.`] : c.estado === 'terminado' ? ['As consultas combinadas já terminaram e não vejo necessidade de continuar.'] : []) }];
+    const faco = iv.map(k => '• ' + INTERV[k][1]).concat('O método é a limpeza com pêndulo e etiquetas de cura, acompanhada de salmos e orações.');
+    if (perm !== 'sim') return [{ titulo:'🛠️ O que é preciso fazer', linhas: faco.concat('Antes de avançar é preciso ter permissão. Volto a ver e depois digo-lhe.') }];
+    const fim = c.estado === 'pagas' ? [`Isto está incluído: tem ainda ${c.faltam ? n1 : 'consultas pagas'}. É o que vou fazer consigo nas próximas.`]
+      : c.estado === 'terminado' ? ['As consultas combinadas já terminaram. Pelo que vejo, aconselho uma nova consulta para tratar disto.', 'Quer avançar? Diga-me, e combinamos. A decisão é sua.']
+      : ['Para tratar disto aconselho uma consulta.', 'Quer avançar? Diga-me, e combinamos. A decisão é sua.'];
+    return [{ titulo:'🛠️ O que é preciso fazer', linhas: faco }, { titulo:'📅 Os próximos passos', linhas: fim }];
+  }
+  function htmlPlano(){
+    if (!aval()) return '';
+    const c = consultas(), et = intervencoes().length ? etiquetas() : [];
+    return `<div class="card" style="border:2px solid var(--primary);"><h3>🌿 Plano de tratamento</h3><p style="margin:0 0 4px;"><b>Consultas deste paciente</b></p><div>${[['pagas', c.faltam ? 'Pagas (faltam ' + c.faltam + ')' : 'Pagas'],['terminado','Já terminaram'],['sem','Nova consulta']].map(x => chip(c.estado === x[0], x[1], `data-pack="${x[0]}"`)).join('')}</div>
+      ${et.length ? `<p style="margin:12px 0 4px;"><b>Etiquetas escolhidas (${et.length})</b></p>${et.map(x => `<p style="margin:3px 0;">🏷️ ${x.codigo ? '<b>' + e(x.codigo) + '</b> · ' : ''}${e(x.pt)}</p>`).join('')}` : '<p style="margin:12px 0 0;"><b>Não é necessário fazer nada.</b></p>'}
+      <label style="margin-top:12px;">Vai enviar a outra pessoa? (ex.: a mãe)</label><input id="bzQuem" placeholder="Deixe vazio se for o próprio" value="${e(S.quem)}">
+      ${S.gravado && et.length ? `<button type="button" class="primary" id="bzAvancar" style="width:100%;margin-top:10px;padding:13px;">🌿 A pessoa quer avançar: fazer o tratamento</button>` : (et.length ? '<p class="muted">Guarde na ficha para poder avançar depois para o tratamento.</p>' : '')}</div>`;
+  }
   function relatorioPesquisa(){
     if (!aval()) return [];
     const A = areasAgora(), paras = [];
@@ -253,8 +284,7 @@ export async function renderBaralhos(main, ctx){
     const fech = cam.filter(k => nivel(A[k]) !== 'ok').map(k => '• ' + nomeArea(k) + ': ' + (nivel(A[k]) === 'bl' ? 'bloqueado' : 'ainda a abrir'));
     paras.push({ titulo:'🛤️ Caminhos', linhas: fech.length ? fech : ['Os caminhos estão abertos.'] });
     paras.push({ titulo:'🙏 Permissão', linhas:[PERM[permissao()]] });
-    const iv = intervencoes();
-    paras.push({ titulo:'🛠️ O que aconselho', linhas: iv.length ? iv.map(k => '• ' + INTERV[k][1]) : ['Neste momento não vejo necessidade de uma nova intervenção.'] });
+    paras.push(...plano());
     return paras;
   }
   function areasAgora(){
@@ -270,7 +300,7 @@ export async function renderBaralhos(main, ctx){
       const l = (await ctx.historico(p.id)).sort((a, b) => quando(b) - quando(a));
       const tri = l.filter(r => r.protocolName === 'Triagem de Baixa Vibração' && (r.chakras || r.aberturaCaminhos));
       const leituras = l.filter(r => r.dados && r.dados.baralho && r.dados.areas);
-      S.hist = { leituras, leitura: leituras[0] || null, limpeza: tri.find(r => (r.etiquetasAplicadas || []).length) || tri[0] || null };
+      S.hist = { todos: l, leituras, leitura: leituras[0] || null, limpeza: tri.find(r => (r.etiquetasAplicadas || []).length) || tri[0] || null };
     } catch (err){ console.warn(err); toast('Não consegui ler as consultas anteriores.', true); }
   }
   function comparar(){
@@ -389,6 +419,7 @@ export async function renderBaralhos(main, ctx){
     if (passadas.length) blocos.push({ tipo:'barras', titulo:'📈 A sua evolução', itens: passadas.map(x => ({ data: dia(x), v: x.dados.areas.geral })).concat({ data:'Hoje', v: areasAgora().geral }).map(x => ({ nome: x.data, valor: x.v * 50, texto: ROT[nivel(x.v)] })) });
     const r = resumo(S.nomes);
     blocos.push({ tipo:'texto', titulo:'🃏 Resumo das cartas que saíram', paras:[...r.lista, r.sintese] });
+    if (aval() && S.quem.trim()) blocos.push({ tipo:'texto', titulo:'✉️ Para ' + S.quem.trim(), paras:[`Este relatório é sobre ${nome}. Onde se lê «si», refere-se a ${primeiro}.`] });
     relatorioPesquisa().forEach(p => blocos.push({ tipo:'texto', titulo: p.titulo, paras: p.linhas }));
     retrato().forEach(p => blocos.push({ tipo:'texto', titulo: p.titulo, paras: p.linhas }));
     blocos.push({ tipo:'texto', titulo:'🌱 A sua parte também conta', paras:['Uma leitura mostra tendências, não decide por si. O que mudar depende também das escolhas que fizer e da constância com que cuidar de si.'] });
@@ -431,7 +462,7 @@ export async function renderBaralhos(main, ctx){
     const comp = comparar(), r = resumo(true), cor = { ok:'#2e7d32', de:'#d68910', bl:'#c0392b' }, rot = { ok:'Favorável', de:'A definir', bl:'Atenção' };
     const bola = v => `<span style="color:${cor[nivel(v)]};font-weight:700;">${rot[nivel(v)]}</span>`;
     const P = relatorioPesquisa();
-    return `${P.length ? `<div class="card"><h3>🔎 Avaliação energética</h3>${P.map(p => `<p style="font-weight:700;margin:12px 0 4px;">${p.titulo}</p>${p.linhas.map(l => `<p style="margin:5px 0;">${e(l)}</p>`).join('')}`).join('')}</div>` : ''}<div class="card" style="border:2px solid var(--primary);"><h3>📝 Resumo completo para o paciente</h3>${retrato().map(p => `<p style="font-weight:700;margin:12px 0 4px;">${p.titulo}</p>${p.linhas.map(l => `<p style="margin:5px 0;">${e(l)}</p>`).join('')}`).join('')}</div>
+    return `${P.length ? `<div class="card"><h3>🔎 Avaliação energética</h3>${P.map(p => `<p style="font-weight:700;margin:12px 0 4px;">${p.titulo}</p>${p.linhas.map(l => `<p style="margin:5px 0;">${e(l)}</p>`).join('')}`).join('')}</div>` : ''}${htmlPlano()}<div class="card" style="border:2px solid var(--primary);"><h3>📝 Resumo completo para o paciente</h3>${retrato().map(p => `<p style="font-weight:700;margin:12px 0 4px;">${p.titulo}</p>${p.linhas.map(l => `<p style="margin:5px 0;">${e(l)}</p>`).join('')}`).join('')}</div>
     <div class="card"><h3>🃏 Resumo das cartas</h3>${r.lista.map(x => `<p style="margin:6px 0;">${e(x)}</p>`).join('')}<p style="margin-top:10px;font-weight:700;">${e(r.sintese)}</p>
       <label style="display:flex;gap:8px;align-items:center;font-weight:400;"><input type="checkbox" id="bzNomes" style="width:auto;" ${S.nomes ? 'checked' : ''}> Mostrar os nomes das cartas no relatório</label></div>
     <div class="card"><h3>📊 Comparação</h3>${comp.length ? comp.map(c => `<p style="font-weight:700;margin:10px 0 4px;">${e(c.titulo)}</p>${c.linhas.map(l => `<p style="margin:3px 0;">${nomeArea(l.k)}: ${bola(l.antes)} → ${bola(l.agora)}</p>`).join('')}${textoMudancas(c).map(t => `<p class="muted" style="margin:4px 0;">${e(t)}</p>`).join('')}`).join('') : `<p class="muted">${ficha() ? 'Ainda não há consultas anteriores para comparar. Guarde esta leitura na ficha e a próxima já compara.' : 'Escolha um paciente com ficha para comparar com o anterior.'}</p>`}
@@ -491,6 +522,9 @@ export async function renderBaralhos(main, ctx){
     const todos = (sel, fn) => main.querySelectorAll(sel).forEach(fn);
     const liga = (attr, fn) => todos(`[data-${attr}]`, b => b.onclick = () => { fn(b.dataset[attr]); desenhar(); });
     liga('aba', v => S.aba = v); liga('tema', v => S.tema = v); liga('bar', v => S.baralho = v); liga('tir', v => { S.tiragem = v; S.escolhidas = {}; }); liga('modo', v => S.modo = v); liga('limp', v => S.limpeza = v);
+    todos('[data-pack]', b => b.onclick = () => { const y = window.scrollY; S.pack = b.dataset.pack; desenhar(); window.scrollTo(0, y); });
+    if ($('bzQuem')) $('bzQuem').oninput = ev => S.quem = ev.target.value;
+    if ($('bzAvancar')) $('bzAvancar').onclick = () => ctx.avancar(S.gravado, ficha() ? ficha().fullName : S.nome);
     if ($('bzNomes')) $('bzNomes').onchange = ev => S.nomes = ev.target.checked;
     todos('[data-carta]', s => s.onchange = () => S.escolhidas[s.dataset.carta] = s.value);
     todos('[data-det]', d => d.ontoggle = () => { if (d.open) detalhe(d); });
@@ -510,7 +544,11 @@ export async function renderBaralhos(main, ctx){
       if (!p) return toast('Escolha um paciente que já tenha ficha.', true);
       const m = modelo();
       const registo = S.res.map(r => r.pos + ': ' + r.cartas.map(c => nomeCarta(c.b, c.id)).join(' + ')).join('; ');
-      if (await ctx.guardar(p.id, m, registo, { baralho:true, tiragem:S.tiragem, areas: areasAgora(), cartas: registo })) toast('Guardado na ficha.');
+      const tri = aval() ? { ...dadosTriagem(), etiquetas: intervencoes().length, pedido: S.pergunta.trim() } : null;
+      if (await ctx.guardar(p.id, m, registo, { baralho:true, tiragem:S.tiragem, areas: areasAgora(), cartas: registo }, tri)){
+        toast('Guardado na ficha.');
+        if (tri){ S.gravado = p.id; const y = window.scrollY; desenhar(); window.scrollTo(0, y); }
+      }
     };
   }
   desenhar();
