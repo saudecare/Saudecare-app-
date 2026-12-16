@@ -81,7 +81,7 @@ function sentirBlocos(atual, leitura, nome1, terc){
   out.push({ tipo:'texto', icone:'🫂', titulo: terc ? `Como ${nome1} se pode estar a sentir` : 'Como te podes estar a sentir', paras });
   if (usar.length){
     const rel = [['mae','Com a mãe'],['pai','Com o pai'],['irmaos','Com irmãos'],['amor','No amor']].map(([k, rot], i) => { const t = usar[i % usar.length]; return de(`${rot}: podes ${TEMAS[t][k]}. Porquê? Porque ${porque[t]}.`); });
-    out.push({ tipo:'lista', icone:'👨‍👩‍👧', titulo: terc ? 'Nas relações' : 'Nas tuas relações', marca:'•', itens: (terc ? rel.map(x => x.replace(': podes ', ': pode ')) : rel).concat('Lê só o que fizer sentido para a tua vida. São possibilidades, não são certezas.') });
+    out.push({ tipo:'lista', icone:'👨‍👩‍👧', titulo: terc ? 'Nas relações' : 'Nas tuas relações', marca:'•', itens: (terc ? rel.map(x => x.replace(': podes ', ': pode ')) : rel).concat(terc ? 'São possibilidades, não são certezas: vale o que fizer sentido.' : 'Lê só o que fizer sentido para a tua vida. São possibilidades, não são certezas.') });
   }
   return out;
 }
@@ -183,7 +183,7 @@ export function rpModelo(d){
   } else txt('🗓️', 'O passo seguinte', [T('Ainda não fiz o tratamento. Quando combinarmos, trato de cada um destes pontos, com calma.', `Ainda não fiz o tratamento. Quando combinarmos, trato de cada um destes pontos em ${n1}, com calma.`)]);
 
   // Comparação com a última consulta
-  const barras = lista => { const comAreas = lista.every(c => Object.keys(areas(c)).length); const total = c => (c.causas || []).length + (comAreas ? Object.values(areas(c)).filter(e => e !== 'ok').length : 0); const max = Math.max(1, ...lista.map(total)); return lista.map(c => ({ nome: c.data === d.data ? 'Hoje' : c.data, valor: total(c) / max * 100, texto: total(c) + (total(c) === 1 ? ' ponto a cuidar' : ' pontos a cuidar') })); };
+  const barras = lista => { const comAreas = lista.every(c => Object.keys(areas(c)).length); const total = c => (c.causas || []).length + (comAreas ? Object.values(areas(c)).filter(e => e !== 'ok').length : 0); const max = Math.max(1, ...lista.map(total)); return lista.map(c => ({ nome: c.data === d.data ? 'Hoje' : c.data, valor: total(c) / max * 100, texto: total(c) + (total(c) === 1 ? ' ponto a ' : ' pontos a ') + (comAreas ? 'cuidar' : 'limpar') })); };
   const ROT = { ok:'Bem', de:'Atenção', bl:'Cuidar' };
   const quadro = (titulo, cols) => {
     const nomes = [...new Set(cols.flatMap(c => Object.keys(areas(c))))].filter(k => cols.some(c => (areas(c)[k] || 'ok') !== 'ok'));
@@ -194,7 +194,7 @@ export function rpModelo(d){
     const a = de.causas || [], b = para.causas || [], x = areas(de), y = areas(para), ks = Object.keys(y).filter(k => x[k]);
     return { bem: a.filter(c => !b.includes(c)).map(rpNome).concat(ks.filter(k => PESO[y[k]] < PESO[x[k]])),
       fica: b.filter(c => a.includes(c)).map(rpNome).concat(ks.filter(k => PESO[y[k]] === PESO[x[k]] && y[k] !== 'ok')),
-      novo: b.filter(c => !a.includes(c)).map(rpNome).concat(Object.keys(y).filter(k => y[k] !== 'ok' && (!x[k] || PESO[y[k]] > PESO[x[k]]))) };
+      novo: b.filter(c => !a.includes(c)).map(rpNome).concat(Object.keys(x).length ? Object.keys(y).filter(k => y[k] !== 'ok' && (!x[k] || PESO[y[k]] > PESO[x[k]])) : []) };
   };
   if (ant && !d.ultima){
     B.push({ tipo:'barras', icone:'📊', titulo:'Desde a última consulta', itens: barras([ant, atual]) });
