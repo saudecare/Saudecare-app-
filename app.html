@@ -430,7 +430,8 @@ import { FUSO_PADRAO, fusoValido, fusoDoDispositivo } from './fuso.js';
 import { telefoneParaDigitos } from './contacto.js';
 import { iniciarFinancas } from './financas.js?v=2026-11-15-8';
 import { FC_TIPOS, fcHtmlTodas, fcLigar, fcRespostas } from './ficha-campos.js?v=2026-11-15-8';
-import { rbFragmento, rbPreVisualizar, rbPreVisualizarHtml, rbDocumentoDeFragmento, rbModeloPessoal, rbModeloDeSeccoes, rbJunta, rbModeloTerapeutico } from './relatorio-bonito.js?v=2026-11-26-1';
+import { rbFragmento, rbPreVisualizar, rbPreVisualizarHtml, rbDocumentoDeFragmento, rbModeloPessoal, rbModeloDeSeccoes, rbJunta, rbModeloTerapeutico } from './relatorio-bonito.js?v=2026-12-16-1';
+import { rpModelo, rpTexto, rpNome } from './relatorio-paciente.js?v=2026-12-16-1';
 import { praticaPadrao, mesclarPratica, praticaId } from './reiki-pratica.js?v=2026-12-14-16';
 import { corpoMensagem as reikiCorpoMsg, escolherFoto as reikiEscolherFoto } from './reiki-midia-chat.js';
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -448,7 +449,7 @@ import {
 // a escrever. Só mostra uma barra discreta; a pessoa escolhe quando.
 // Nomes que não podem ser usados como endereço de página (já são páginas da app).
 const SLUGS_RESERVADOS = ['app','pagina','marcar','inscricao','ficha','portal','index','cartomancia','form-publica','mapa-da-alma','pe-questionario','poemas-meiji','politica-privacidade','reiki-biblioteca','reiki-guia-nivel2','reiki-percurso','termos-utilizacao','triagem-baixa-vibracao','saudecare-admin','admin','login','api','manifest'];
-const APP_VERSION = '2026-12-15-3';
+const APP_VERSION = '2026-12-16-1';
 let __latestKnownVersion = APP_VERSION;
 (async function checkForAppUpdate(){
   try {
@@ -19454,8 +19455,9 @@ window.triagemRegerarIlustrado = async function(pid, rid, silencioso){
       });
     }catch(e){ console.warn('Texto do cliente não regenerado, uso só o modelo:', e); }
     const html = rbFragmento(triagemModeloBonito({
+      nomeCompleto: nome, historico: triagemTriagensValidas((await getDocs(collection(db, 'tenants', tenantId, 'patients', pid, 'reports'))).docs.map(x => ({ ...x.data(), _id: x.id }))).filter(x => x._id !== rid && x.generatedAt && r.generatedAt && x.generatedAt.seconds < r.generatedAt.seconds), data: r.generatedAt && r.generatedAt.toDate ? r.generatedAt.toDate().toLocaleDateString('pt-PT') : '',
       primeiroNome, causasDetetadas, chakrasTodos, aberturaNivel, comparacao: null,
-      sessoesNecessarias: r.sessoesNecessarias, temAlgumaCoisaDetetada, aplicadas, pedido: r.pedido || '', pedidoTemas: [], origemPedido: r.origemPedido || 'paciente', pedinteNome: r.pedinteNome || '', pedinteRel: r.pedinteRel || '', perfil, corpos: r.corposPesquisa || {}
+      sessoesNecessarias: r.sessoesNecessarias, temAlgumaCoisaDetetada, aplicadas, pedido: r.pedido || '', pedidoTemas: [], origemPedido: r.origemPedido || 'paciente', pedinteNome: r.pedinteNome || '', pedinteRel: r.pedinteRel || '', perfil, corpos: r.corposPesquisa || {}, leitura: lc
     }, cli));
     const copia = { ...r, reportHtml: html, continuacaoDe: rid };
     const refNovo = await addDoc(collection(db, 'tenants', tenantId, 'patients', pid, 'reports'), { ...copia, tipo: r.tipo || 'triagem-energetica', generatedAt: r.generatedAt || serverTimestamp() });
@@ -19560,15 +19562,18 @@ window.pesquisaRegerarIlustrado = async function(pid, rid){
 };
 window.triagemIncluirPerfil = async function(){
   const a = window.__triagemModeloArgs;
-  if (!a || !a.perfil || !window.__triagemUltimoPayload){ toast('Não há perfil para incluir.', true); return; }
+  if (!a || !window.__triagemUltimoPayload){ toast('Gere primeiro o relatório.', true); return; }
   try{
-    const html = rbFragmento(triagemModeloBonito({ ...a.dados, perfil: a.perfil }, a.cli));
-    const novo = { ...window.__triagemUltimoPayload, reportHtml: html };
+    const op = await opcoesRelatorio({ perfil: !!a.dados.perfil, ultima: !!a.dados.ultima, nota: a.dados.nota });
+    a.dados = { ...a.dados, perfil: op.perfil ? a.perfil : null, ultima: op.ultima, nota: op.nota };
+    const mdl = triagemModeloBonito(a.dados);
+    const novo = { ...window.__triagemUltimoPayload, reportHtml: rbFragmento(mdl), reportTextCliente: rpTexto(mdl) };
     const ref = await addDoc(collection(db, 'tenants', tenantId, 'patients', __triagem.patientId, 'reports'), {
       tipo: 'triagem-energetica', ...novo, editadoDe: window.__triagemUltimoReportId || null, generatedAt: serverTimestamp()
     });
-    window.__triagemUltimoPayload = novo; window.__triagemUltimoReportId = ref.id;
-    toast('Relatório com o perfil energético guardado ✓ (é este que o paciente vê no portal).');
+    window.__triagemUltimoPayload = novo; window.__triagemUltimoReportId = ref.id; window.__triagemTextoClienteAtual = novo.reportTextCliente;
+    const ta = document.getElementById('triagemTextoCliente'); if (ta) ta.value = novo.reportTextCliente;
+    toast('Relatório atualizado ✓ (é este que o paciente vê no portal).');
   }catch(e){ toast('Não consegui: ' + (e.message || e), true); }
 };
 window.triagemVerBonito = function(){
@@ -19667,221 +19672,59 @@ function gerarReportHtmlPaciente({ primeiroNome, causasDetetadas, chakrasTodos, 
 }
 
 // Relatório ilustrado da triagem (mesmos dados do relatório em texto, com gráficos e caixas que abrem).
-function triagemModeloBonito(d, cli){
-  const nome = d.primeiroNome;
-  const terc = d.origemPedido === 'terceiro' && !!(d.pedinteNome || '').trim();   // pediu outra pessoa (ex.: a mãe) e o paciente pode não saber
-  const T = (a, b) => terc ? b : a;                                                  // a = fala com a própria pessoa, b = fala com quem pediu
-  const pn1 = terc ? d.pedinteNome.trim().split(/\s+/)[0] : '';
-  const soTriagem = !(d.aplicadas && d.aplicadas.length);
-  const blocos = [];   // vai sendo preenchido por partes e entregue ao modelo pessoal
-  const antes = [], meio = [], depois = [];
+function triagemPerfilBloco(d){
+  const nome = d.primeiroNome, terc = d.origemPedido === 'terceiro' && !!(d.pedinteNome || '').trim();
+  const T = (a, b) => terc ? b : a;
   if (d.perfil){
     const pf = d.perfil, it = [];
-    it.push({ nome:`Caminho de Vida ${pf.cv}${pf.cvNome ? ' — ' + pf.cvNome : ''}`, paras:[T(`O seu número de Caminho de Vida é ${pf.cv}${pf.cvNome ? ', ' + pf.cvNome : ''}. Mostra a direção geral da sua vida.`, `O número de Caminho de Vida de ${nome} é ${pf.cv}${pf.cvNome ? ', ' + pf.cvNome : ''}. Mostra a direção geral da vida de ${nome}.`)] });
-    if (pf.signo && pf.signo.nome) it.push({ nome:`Signo: ${pf.signo.nome}`, paras:[T('O seu signo solar, a base da forma como se expressa.', `O signo solar de ${nome}, a base da forma como se expressa.`)] });
+    it.push({ nome:`Caminho de Vida ${pf.cv}${pf.cvNome ? ' — ' + pf.cvNome : ''}`, paras:[T(`O teu número de Caminho de Vida é ${pf.cv}${pf.cvNome ? ', ' + pf.cvNome : ''}. Mostra a direção geral da tua vida.`, `O número de Caminho de Vida de ${nome} é ${pf.cv}${pf.cvNome ? ', ' + pf.cvNome : ''}. Mostra a direção geral da vida de ${nome}.`)] });
+    if (pf.signo && pf.signo.nome) it.push({ nome:`Signo: ${pf.signo.nome}`, paras:[T('O teu signo solar, a base da forma como te expressas.', `O signo solar de ${nome}, a base da forma como se expressa.`)] });
     if (pf.anjo) it.push({ nome: pf.anjo.tipo === 'anjo' ? `Anjo do Nascimento: ${pf.anjo.nome}` : `Anjos Universais (${pf.anjo.elemento})`, paras: pf.anjo.tipo === 'anjo' ? [pf.anjo.virtude || ''] : ['Ligação direta aos Anjos Universais.'] });
     { const pd = pf.mestreDia && pf.mestreDia.planeta, ps = pf.signo && PLANETA_SIGNO[pf.signo.nome], pa = pf.anjo && pf.anjo.tipo === 'anjo' && pf.anjo.planeta;
       const pl = [pd && `o planeta do dia em que nasceu é ${pd}`, ps && `o planeta do signo ${pf.signo.nome} é ${ps}`, pa && `o planeta do Anjo do nascimento é ${pa}`].filter(Boolean);
-      if (pl.length) it.push({ nome:'Planetas regentes', paras:[T(`Na sua data de nascimento, ${pl.join('; ')}.`, `Na data de nascimento de ${nome}, ${pl.join('; ')}.`)] }); }
+      if (pl.length) it.push({ nome:'Planetas regentes', paras:[T(`Na tua data de nascimento, ${pl.join('; ')}.`, `Na data de nascimento de ${nome}, ${pl.join('; ')}.`)] }); }
     if (pf.mestreDia && pf.mestreDia.mestre) it.push({ nome:`Mestre ascensionado: ${pf.mestreDia.mestre}`, paras:[`Nasceu ${pf.mestreDia.nasceuNum}. ${pf.mestreDia.texto}`, `Para além da cura, este raio traz ${pf.mestreDia.dons}.`, `O que merece atenção: ${pf.mestreDia.atencao}.`] });
-    if (pf.arcanoPNome) it.push({ nome:`Arcano Pessoal: ${pf.arcanoPNome}`, paras:[T('A carta que descreve a sua energia de fundo.', `A carta que descreve a energia de fundo de ${nome}.`)] });
+    if (pf.arcanoPNome) it.push({ nome:`Arcano Pessoal: ${pf.arcanoPNome}`, paras:[T('O que descreve a tua energia de fundo.', `O que descreve a energia de fundo de ${nome}.`)] });
     if (pf.nodos){
       it.push({ nome:`Nodo Sul (vidas passadas): ${pf.nodos.nodoSul.signo}`, paras:[NODO_SUL_TEXTOS[pf.nodos.nodoSul.signo] || ''] });
-      it.push({ nome:`Nodo Norte (propósito): ${pf.nodos.nodoNorte.signo}`, paras:[T('Para onde a sua alma procura crescer.', `Para onde a alma de ${nome} procura crescer.`)] });
+      it.push({ nome:`Nodo Norte (propósito): ${pf.nodos.nodoNorte.signo}`, paras:[T('Para onde a tua alma procura crescer.', `Para onde a alma de ${nome} procura crescer.`)] });
     }
-    antes.push({ tipo:'secoes', icone:'✨', titulo: T('O seu perfil energético', `O perfil energético de ${nome}`), itens: it.filter(x => x.nome) });
+    return { tipo:'secoes', icone:'✨', titulo: T('Um pouco sobre ti', `O perfil energético de ${nome}`), itens: it.filter(x => x.nome) };
   }
-  const ch = d.chakrasTodos || [];
-  if (ch.length){
-    const afet = ch.filter(triChakraAfetado);
-    meio.push(afet.length
-      ? { tipo:'detalhe', icone:'🌀', titulo:'Centros de energia que pedem atenção', intro:'Estes são os centros de energia que encontrei a pedir mais carinho. Toque em cada um para perceber o que representa e como se costuma notar. Os restantes estão equilibrados.', itens: afet.map(c => ({ nome: c.nome + ' — ' + triRotuloEstado(triEstadoChakra(c)).toLowerCase(), descricao: c.descricao, exemplo: c.exemplo })) }
-      : { tipo:'texto', icone:'🌀', titulo: T('Os seus centros de energia', `Os centros de energia de ${nome}`), paras:['Todos os centros de energia estão equilibrados neste momento. ✨'] });
+  return null;
+}
+function triagemModeloBonito(d){
+  const terc = d.origemPedido === 'terceiro' && !!(d.pedinteNome || '').trim();
+  const data = d.data || new Date().toLocaleDateString('pt-PT');
+  const causas = (d.causasDetetadas || []).map(c => c.nome);
+  const extra = [];
+  if ((d.alvos || []).length){
+    extra.push({ tipo:'lista', icone:'🏠', titulo:'Os espaços que também vi', marca:'•', itens: d.alvos.map(a => (a.nome || (a.tipo === 'casa' ? 'Casa' : 'Espaço')) + ': ' + (a.causas || []).map(rpNome).join(', ')) });
   }
-
-  // Corpos subtis (aura) pesquisados com o pêndulo
-  { const NOMES = { fisico:['Corpo físico','o corpo que se vê e se toca'], etereo:['Corpo etérico','a energia vital, que alimenta o corpo'], astral:['Corpo astral','as emoções e os desejos'], 'mental-inf':['Mental inferior','os pensamentos do dia a dia'], 'mental-sup':['Mental superior','o sentido de vida e a visão de conjunto'], budico:['Corpo búdico','o amor sem condições e a compaixão'], atmico:['Corpo átmico','a essência de cada pessoa'] };
-    const cp = d.corpos || {}, its = Object.keys(cp).filter(k => cp[k] > 0 && NOMES[k]).map(k => ({ nome: NOMES[k][0] + (cp[k] >= 2 ? ' — bloqueado' : ' — em desarmonia'), descricao: 'Representa ' + NOMES[k][1] + '. Foi uma das camadas que encontrei a pedir atenção.' }));
-    if (its.length) meio.push({ tipo:'detalhe', icone:'🧬', titulo: T('Os seus corpos subtis (a sua aura)', `Os corpos subtis de ${nome} (a aura)`), intro:'A aura tem várias camadas. Estas foram as que encontrei em desequilíbrio.', itens: its }); }
-  const secAb = cli && cli.sec ? cli.sec.find(x => x.titulo === 'Abertura de caminhos') : null;
-  if (secAb) meio.push({ tipo:'texto', icone:'🛤️', titulo:'Abertura de caminhos', paras: secAb.paras.concat((secAb.lista || []).map(y => '• ' + y)) });
-  else if (d.aberturaNivel) meio.push({ tipo:'texto', icone:'🛤️', titulo:'Abertura de caminhos', paras:[String(d.aberturaNivel)] });
-  // Cartas tiradas durante a triagem: ficam registadas no relatório
-  (d.extraBlocos || []).forEach(b => meio.push(b));
-  ((cli && cli.sec) || []).filter(x => x && (x.titulo === 'O que está por trás de tudo isto' || /^A pergunta:|^O que se vê sobre/.test(x.titulo || ''))).forEach(x => meio.push({ tipo:'texto', icone:'🃏', titulo:x.titulo, paras:(x.paras || []).concat((x.lista || []).map(y => '• ' + y)) }));
-  const c = d.comparacao;
-  if (c){
-    const l = [];
-    (c.resolvidas || []).forEach(x => l.push('✅ Resolvido: ' + x));
-    (c.persistentes || []).forEach(x => l.push('🔁 A continuar a trabalhar: ' + x));
-    (c.novas || []).forEach(x => l.push('🆕 Novo desde a última vez: ' + x));
-    (c.chakrasComparados || []).filter(x => x.delta !== 0).forEach(x => l.push((x.delta > 0 ? '🌿 Melhorou: ' : '⚠️ Pede mais atenção: ') + 'centro ' + x.nome + ' (' + triRotuloEstado(x.antes).toLowerCase() + ' → ' + triRotuloEstado(x.agora).toLowerCase() + ')'));
-    if (l.length) meio.push({ tipo:'lista', icone:'🌱', titulo:'O que mudou', marca:'•', itens:l });
-  }
-  if (d.aplicadas && d.aplicadas.length){
-    const rg = etqRegisto().mapa;
-    depois.push({ tipo:'lista', icone:'✨', titulo:'O trabalho feito hoje (limpeza etérica)', marca:'•', itens: d.aplicadas.map(it => { const q = rg[etqChave(it.pt)]; return (q ? q.codigo + ': ' : '') + (it.simples || it.pt); }) });
-    depois.push({ tipo:'sentir', icone:'🫶', titulo:'Como se pode sentir agora', intro:'Depois de uma limpeza é normal o corpo e as emoções mexerem um pouco. Não é mau sinal, é sinal de que algo se está a soltar.', itens:[
-      { estado:'ok', nome:'Mais leve', texto: T('Pode sentir alívio, calma ou vontade de respirar fundo, como depois de arrumar uma divisão da casa.', `${nome} pode sentir alívio, calma ou vontade de respirar fundo, como depois de arrumar uma divisão da casa.`) },
-      { estado:'de', nome:'Mais sensível', texto: T('Pode surgir vontade de chorar, sono diferente ou cansaço. É o corpo a pôr as coisas em ordem. Beber água e descansar ajuda.', `Pode surgir em ${nome} vontade de chorar, sono diferente ou cansaço. É o corpo a pôr as coisas em ordem. Beber água e descansar ajuda.`) },
-      { estado:'bl', nome:'Se pesar demais', texto:'Se algo incomodar muito ou durar mais de uns dias, fale comigo para ajustarmos.' } ] });
-  }
-
-  (d.meioExtra || []).forEach(b => meio.push(b));
-  (d.depoisExtra || []).forEach(b => depois.push(b));
-  const causas = d.causasDetetadas || [];
-  const ficha = c => (window.CAUSA_FICHA && window.CAUSA_FICHA[c.n]) || null;
-  const afet = (d.chakrasTodos || []).filter(triChakraAfetado);
-  const bloq = afet.filter(c => triEstadoChakra(c) === 'bloqueado').map(c => c.nome);
-  const abIdx = TRIAGEM_NIVEIS_ABERTURA.indexOf(d.aberturaNivel);
-  // Leitura do momento: escrita a partir do que foi mesmo encontrado nesta pessoa
-  const leitura = [];
-  if (!causas.length && !afet.length) leitura.push(`${nome} está, neste momento, num ponto de bastante equilíbrio. Não encontrei nada que precise de limpeza, e isso é uma boa notícia. 🌿`);
-  else {
-    if (causas.length) leitura.push(`O que mais pesa agora é ${rbJunta(causas.slice(0, 3).map(c => c.nome.toLowerCase()))}${causas.length > 3 ? ' (e mais ' + (causas.length - 3) + ')' : ''}.`);
-    if (afet.length) leitura.push(`Em termos de energia, os centros que pedem mais carinho são ${rbJunta(afet.map(c => c.nome))}${bloq.length ? ', sendo ' + rbJunta(bloq) + ' ' + (bloq.length > 1 ? 'os mais fechados' : 'o mais fechado') : ''}.`);
-    if (abIdx >= 2) leitura.push(T('Os seus caminhos estão a precisar de ajuda para se abrirem.', `Os caminhos de ${nome} estão a precisar de ajuda para se abrirem.`));
-    leitura.push('Nada disto é uma sentença: é o retrato de agora, e tudo isto tem solução.');
-  }
-  const perguntas = terc
-    ? [`Desde quando nota ${nome} assim? O que aconteceu na vida de ${nome} por essa altura?`, `Como costuma ${nome} reagir quando está a passar por um momento difícil? O que costuma ajudar?`, `De que forma pode estar presente, sem pressionar, respeitando o ritmo de ${nome}?`]
-    : causas.map(c => ficha(c) && ficha(c).pergunta).filter(Boolean).slice(0, 3);
-  const como = soTriagem
-    ? [T(`Por agora fiz só a triagem, ainda não fiz nenhuma limpeza. Faço-a quando combinarmos, com calma, com o seu nome ao centro e com as etiquetas certas para cada coisa que encontrei.`, `Por agora fiz só a triagem, ainda não fiz nenhuma limpeza. Faço-a quando combinarmos, com calma, com o nome de ${nome} ao centro e com as etiquetas certas para cada coisa que encontrei.`)]
-    : [];
-  const passos = [];
-  if (d.sessoesNecessarias) passos.push({ rotulo:'Sessões recomendadas', texto:`${d.sessoesNecessarias} sessão(ões) de limpeza.` });
-  if (d.temAlgumaCoisaDetetada) passos.push({ rotulo:'Nos dias seguintes', texto: T('É normal sentir mais cansaço, emotividade ou sono alterado nos 1 a 3 dias a seguir. É o corpo a processar. Ajuda beber água, descansar e ter momentos calmos.', `É normal que ${nome} sinta mais cansaço, emotividade ou sono alterado nos 1 a 3 dias a seguir. É o corpo a processar. Ajuda beber água, descansar e ter momentos calmos.`) });
-  passos.push({ rotulo:'Acompanhamento', texto:'Vamos fazendo o ponto da situação em cada sessão.' });
-  const encontrados = causas.map(c => ({ nome: c.nome, descricao: c.descricao, notar: ficha(c) ? ficha(c).sinais : '', exemplo: c.exemplo }));
-  // Orações e salmos adequados ao que foi detetado (sugestão do terapeuta, a partir da ficha de cada energia)
-  if (causas.length){
-    const SAL = { 1:['o caminho firme','Ajuda a escolher bem os hábitos e as companhias.'], 4:['o descanso','Para adormecer em paz e largar o dia.'], 23:['a confiança','Lembra que não está sozinho(a) e que há cuidado e guia.'], 24:['abrir portas','Para abrir o coração e deixar entrar o que é bom.'], 25:['a orientação','Para pedir clareza e perdão, e recomeçar com o pé direito.'], 27:['a coragem','Para o medo perder força e ficar firme.'], 32:['o alívio da culpa','Para largar o peso do que ficou por perdoar.'], 34:['o livramento','Para as aflições aliviarem e a paz voltar.'], 35:['a defesa','Pede proteção diante de quem possa querer mal.'], 37:['a confiança','Para não se consumir com a injustiça nem com a pressa.'], 42:['o consolo','Para quando há tristeza ou um vazio por dentro.'], 51:['a purificação','Para limpar, recomeçar e sentir-se renovado(a).'], 56:['a confiança no medo','Para quando o medo aperta, lembrar que há ajuda.'], 90:['o tempo e o descanso','Traz serenidade e sabedoria para a vida.'], 91:['a proteção','O salmo mais usado para proteção e segurança.'], 100:['a gratidão','Para agradecer e abrir espaço à alegria.'], 103:['a gratidão e a cura','Para agradecer, perdoar e sentir cuidado.'], 112:['a bênção','Para uma prosperidade justa e em paz.'], 113:['o louvor','Para elevar o ânimo e agradecer.'], 121:['a guarda no caminho','Pede proteção ao sair de casa e nos caminhos.'], 127:['a casa e a família','Para a casa e a família assentarem em paz.'], 130:['o pedido do fundo','Para quando se está em baixo e se quer recomeçar.'], 139:['ser conhecido(a) por inteiro','Ajuda a aceitar-se e a sentir-se acolhido(a).'], 140:['o livramento','Pede livramento de más intenções à volta.'], 141:['guardar a boca e a mente','Para palavras e pensamentos ficarem limpos.'] };
-    const porSalmo = {};
-    causas.forEach(c => { const f = ficha(c); if (!f || !f.salmo) return; (String(f.salmo).match(/\d+/g) || []).forEach(n => { (porSalmo[n] = porSalmo[n] || []).push(c.nome); }); });
-    const ordem = Object.keys(porSalmo).sort((a, b) => porSalmo[b].length - porSalmo[a].length || a - b).slice(0, 6);
-    if (ordem.length){
-      depois.push({ tipo:'texto', icone:'🙏', titulo: T('Orações e salmos para si', `Orações e salmos para ${nome}`), paras:[
-        T('Escolhi os salmos que mais combinam com o que encontrei. São uma sugestão: servem para acompanhar o dia a dia e dar força, enquanto a limpeza não é feita.', `Escolhi os salmos que mais combinam com o que encontrei em ${nome}. São uma sugestão para acompanhar o dia a dia e dar força, enquanto a limpeza não é feita.`),
-        'Os textos completos estão em qualquer Bíblia. Se preferir, digo-lhe qual a ordem e envio-lhe uma página com tudo escrito.' ] });
-      depois.push({ tipo:'secoes', icone:'📖', titulo:'Os salmos sugeridos', itens: ordem.map(n => ({ nome:`Salmo ${n}${SAL[n] ? ' · ' + SAL[n][0] : ''}`, paras:[ `Ajuda em: ${rbJunta(porSalmo[n].map(x => x.toLowerCase()))}.`, SAL[n] ? SAL[n][1] : '' ].filter(Boolean) })) });
-      if (d.linkOracao) depois.push({ tipo:'botao', icone:'🙏', titulo: T('Faz as orações guiada, passo a passo', `Orações guiadas para ${nome}`),
-        paras:[ 'Não precisas de saber nada de cor. Toca no botão: abre-se uma página pessoal com tudo escrito e por ordem, uma oração de cada vez (o pedido de licença, os salmos e o pedido de proteção).',
-          'Cada dia que rezares, tocas em «Já fiz o dia» e o dia fica marcado. São 7 dias seguidos; se falhares um, recomeças do Dia 1, sem problema.' ],
-        rotulo:'🙏 Abrir a minha página de orações', href: d.linkOracao, nota:'Se o botão não abrir, copia este endereço: ' + d.linkOracao });
-      depois.push({ tipo:'lista', icone:'🕯️', titulo:'Como rezar', marca:'•', itens:[
-        T('Escolha um momento calmo e, se puder, sempre à mesma hora.', `Escolham um momento calmo e, se puder, sempre à mesma hora para ${nome}.`),
-        'Comece por pedir licença, por exemplo: «Se for para o bem e com a vontade de Deus, peço proteção, paz e libertação.»',
-        'Leia o primeiro salmo devagar, em voz alta ou em silêncio. Faça-o uma vez por dia, durante 7 dias seguidos, e depois passe ao seguinte.',
-        'Reze só para a proteção e a libertação, nunca para desejar mal a ninguém.',
-        'Se falhar um dia, recomece sem culpa. O que conta é a constância.' ] });
-      depois.push({ tipo:'texto', icone:'🤍', titulo:'Uma oração curta, com as suas palavras', paras:[
-        T('Pode dizer, no fim, algo assim: «Entrego a Deus o que me pesa. Peço proteção, paz e clareza. Que a luz entre onde havia peso. Obrigado(a).»', `Podem dizer, no fim, algo assim: «Entrego a Deus o que pesa em ${nome}. Peço proteção, paz e clareza. Que a luz entre onde havia peso. Obrigado(a).»`),
-        'Fale com as suas palavras: o que vem do coração vale mais do que decorar.' ] });
-    }
-  }
-  const extraAb = [];
-  const ped = (d.pedido || '').trim().replace(/[.\s]+$/, '');
-  const relTxt = (d.pedinteRel || '').trim();
-  let abertura, porque;
-  if (terc){
-    abertura = `Fiz a triagem energética com o pêndulo a pensar em ${nome}, a seu pedido${relTxt ? ` (${relTxt})` : ''}.`;
-    porque = `Serve para perceber, uma a uma, as coisas que podem estar a pesar em ${nome} e que muitas vezes não se veem. Abaixo explico cada uma, como ${nome} pode estar a sentir-se e o que vamos fazer.`;
-    if (ped) extraAb.push(`Pediu ajuda para ${nome}: ${ped}. Escolhi as etiquetas a pensar nisso.`);
-  } else if (d.origemPedido === 'terapeuta'){
-    abertura = `Fiz a triagem energética com o pêndulo a pensar só em si${ped ? `, tendo em conta o que conheço da sua situação: “${ped}”` : ''}.`;
-    if (ped) extraAb.push(`Escolhi as etiquetas a pensar no que conheço da sua situação.`);
-  } else if (ped){
-    extraAb.push(`Disse-me que precisa de ajuda com: ${ped}. Escolhi as etiquetas a pensar nisso.`);
-  }
-  const comoSeSente = terc ? [{ tipo:'texto', icone:'🫂', titulo:`Como ${nome} pode estar a sentir-se`, paras:[
-    `Pelo que a triagem mostrou, ${nome} pode estar a atravessar um período de peso emocional e energético${ped ? ', ligado ao que me descreveu' : ''}. Não são sinais de alarme: são formas de dar nome ao que pode estar a sentir sem conseguir explicar.`,
-    causas.length ? `O que mais pesa neste momento: ${rbJunta(causas.slice(0, 4).map(c => c.nome.toLowerCase()))}. Mais abaixo explico cada ponto e como costuma notar-se no dia a dia.` : `Neste momento não encontrei nada de baixa vibração a pesar em ${nome}.` ] }] : [];
-
-  const m = rbModeloPessoal({
-    tema:'triagem', emoji:'🌿', titulo: T('A sua triagem energética', `A triagem energética de ${nome}`), nome: nome, nome1: terc ? pn1 : nome, abertura, porque, data: new Date().toLocaleDateString('pt-PT'), assinatura: (__triagem._terapeuta && __triagem._terapeuta.nome) ? (__triagem._terapeuta.nome + ' · Hikari Fafe') : 'Ricardo Correia · Hikari Fafe',
-    oQueFiz:'a triagem energética com o pêndulo', pedido: d.pedido || '', extraAbertura: extraAb,
-    antes: antes.concat(comoSeSente, d.antesExtra || []), encontrados, tituloEncontrados:'O que encontrei, explicado', nadaEncontrado: T('Não encontrei nada de baixa vibração: o seu campo está equilibrado. ✨', `Não encontrei nada de baixa vibração: o campo de ${nome} está equilibrado. ✨`),
-    meio, como, leitura, perguntas, proximos: passos, depois,
-    resumo: [ causas.length || afet.length ? `Encontrei ${causas.length} ${causas.length === 1 ? 'coisa' : 'coisas'} a limpar${(d.chakrasTodos || []).length ? ` e ${afet.length} ${afet.length === 1 ? 'centro' : 'centros'} de energia a pedir atenção` : ''}.` : 'Está tudo em equilíbrio neste momento.',
-      soTriagem ? T('A limpeza fica para quando combinarmos. Até lá, beba água e descanse.', `A limpeza fica para quando combinarmos. Até lá, que ${nome} beba água e descanse.`) : T('Nos próximos dias é normal sentir mais sono ou emoção, e também mais leveza. É o campo a assentar.', `Nos próximos dias é normal que ${nome} sinta mais sono ou emoção, e também mais leveza. É o campo a assentar.`), 'Qualquer dúvida, fale comigo.' ],
-    mensagem: 'Isto é um retrato do momento, não uma sentença. Obrigado pela confiança. 🌿'
+  (d.depoisExtra || []).forEach(b => extra.push(b));
+  const ter = (__triagem && __triagem._terapeuta && __triagem._terapeuta.nome) || d.terapeuta || '';
+  return rpModelo({ nome: d.nomeCompleto || d.primeiroNome, pedinte: terc ? d.pedinteNome : '', data, anteriores: d.historico || [],
+    atual:{ causas, chakras: d.chakrasTodos, abertura: d.aberturaNivel }, corpos: d.corpos, leitura: d.leitura, tratado: !!(d.aplicadas || []).length, pedido: terc ? '' : (d.pedido || ''),
+    perfil: d.perfil ? triagemPerfilBloco(d) : null, ultima: !!d.ultima, nota: d.nota || '', link: d.linkOracao || '', alvos: d.alvos, blocosExtra: extra,
+    terapeuta: ter, negocio: (currentTenantDoc && currentTenantDoc.businessName) || '' });
+}
+/* Escolhas do terapeuta antes de criar o relatório */
+function opcoesRelatorio(def){
+  return new Promise(res => {
+    const ov = document.createElement('div'); ov.style.cssText = 'position:fixed;inset:0;z-index:100001;background:rgba(20,10,30,.7);display:flex;align-items:center;justify-content:center;padding:16px;';
+    const L = 'display:flex;gap:10px;align-items:center;margin:12px 0;';
+    ov.innerHTML = `<div class="card" style="max-width:420px;width:100%;max-height:90vh;overflow:auto;"><h3 style="margin-top:0;">📝 O que vai no relatório?</h3>
+      <label style="${L}"><input type="checkbox" id="orPerfil" style="width:auto;" ${def.perfil ? 'checked' : ''}> Incluir o Mapa da Alma (planeta regente, mestre ascensionado…)</label>
+      <label style="${L}"><input type="checkbox" id="orUltima" style="width:auto;" ${def.ultima ? 'checked' : ''}> É a última consulta combinada (percurso completo)</label>
+      <label>Uma nota tua para esta pessoa (opcional)</label><textarea id="orNota" rows="3" style="width:100%;">${escapeHtml(def.nota || '')}</textarea>
+      <button class="primary" id="orOk" style="width:100%;margin-top:12px;">Criar relatório</button></div>`;
+    document.body.appendChild(ov);
+    ov.querySelector('#orOk').onclick = () => { const r = { perfil: ov.querySelector('#orPerfil').checked, ultima: ov.querySelector('#orUltima').checked, nota: ov.querySelector('#orNota').value.trim() }; ov.remove(); res(r); };
   });
-  m.aviso = 'Este é um trabalho energético e complementar. Não substitui o acompanhamento médico ou psicológico.';
-  return m;
 }
 
-/* ═══ Relatório do tratamento: só o que foi feito (limpeza) + aconselhamento, em linguagem próxima.
-   Pode ser dirigido ao próprio ou a quem pediu (mãe, pai, amigo, familiar...). ═══ */
-function tratamentoModelo(d){
-  const nome = d.nome || '', n1 = String(nome).split(/\s+/)[0], terc = !!d.terc, pn = (d.pedinteNome || '').trim(), pn1 = pn.split(/\s+/)[0] || 'olá', rel = (d.pedinteRel || '').trim();
-  const alvo = terc ? n1 : 'ti', ped = (d.pedido || '').trim().replace(/[.\s]+$/, '');
-  const ap = d.aplicadas || [];
-  const antes = [{ tipo:'ficha', icone:'🪪', titulo:'Ficha do tratamento', itens:[{ rotulo: terc ? 'Tratamento feito a' : 'Nome', valor: nome }, { rotulo:'Data', valor: d.data || '' }, { rotulo:'Terapeuta', valor: d.terapeuta || '' },
-    terc ? { rotulo:'Pedido por', valor: [pn, rel && '(' + rel + ')'].filter(Boolean).join(' ') } : null, { rotulo:'Limpezas aplicadas', valor: ap.length ? String(ap.length) : '' }].filter(Boolean) }];
-  const meio = [];
-  const detetadas = d.detetadas || [], cmp = d.comparacao || null, completo = detetadas.length > 0 || !!cmp;
-  if (detetadas.length){
-    antes.push({ tipo:'detalhe', icone:'🔎', titulo:'O que a pesquisa mostrou', intro: terc ? `Estas foram as energias que o pêndulo mostrou que precisavam de atenção em ${n1}. Toca em cada uma para ver o que significa.` : 'Estas foram as energias que o pêndulo mostrou que precisavam de atenção. Toca em cada uma para ver o que significa.',
-      itens: detetadas.map(c => { const f = window.CAUSA_FICHA && window.CAUSA_FICHA[c.n]; return { nome: c.nome, descricao: (f && f.sinais) || 'Foi uma das energias que mostrou precisar de limpeza.', exemplo:'' }; }) });
-  }
-  if (cmp){
-    const itensC = [];
-    (cmp.resolvidas || []).forEach(x => itensC.push('Resolvido: ' + x));
-    (cmp.persistentes || []).forEach(x => itensC.push('Ainda por assentar: ' + x));
-    (cmp.novas || []).forEach(x => itensC.push('Apareceu agora: ' + x));
-    antes.push({ tipo:'texto', icone:'📊', titulo: 'Comparação com as consultas anteriores', paras:[
-      `Esta é a consulta n.º ${cmp.numeroConsulta || ''}${cmp.dataAnterior ? ', e comparei com a anterior (' + cmp.dataAnterior + ')' : ''}.`,
-      (cmp.resolvidas || []).length ? `Boa notícia: ${cmp.resolvidas.length} ${cmp.resolvidas.length === 1 ? 'ponto ficou resolvido' : 'pontos ficaram resolvidos'} desde a última vez.` : 'Desde a última vez não ficou nenhum ponto totalmente resolvido, mas vamos devagar e com firmeza.' ] });
-    if (itensC.length) antes.push({ tipo:'lista', icone:'🔁', titulo:'O que mudou', marca:'•', itens: itensC });
-  }
-  if (ap.length) meio.push({ tipo:'lista', icone:'✨', titulo:'O que foi feito', marca:'✓', itens: ap.map(a => (a.pt || a.nome || '')) });
-  if (d.bovisIni || d.bovisFin) meio.push({ tipo:'destaque', icone:'📈', titulo:'Antes e depois', chips:[{ rotulo:'Antes', valor: String(d.bovisIni || '') }, { rotulo:'Depois', valor: String(d.bovisFin || '') }], paras:['É uma medição do campo de energia, feita antes e depois do trabalho.'] });
-  const como = [terc ? `Trabalhei com o pêndulo e com o nome de ${nome} ao centro, ${d.modo === 'todas' ? 'a invocar a energia de todas as etiquetas ao mesmo tempo' : 'a invocar a energia de cada etiqueta, uma a uma'}, até sentir o campo assentar.` : `Trabalhei com o pêndulo e com o teu nome ao centro, ${d.modo === 'todas' ? 'a invocar a energia de todas as etiquetas ao mesmo tempo' : 'a invocar a energia de cada etiqueta, uma a uma'}, até sentir o teu campo assentar.`];
-  const orient = terc ? [`Está presente sem pressionar. Às vezes basta perguntar “como estás?” e ouvir.`, `Ajuda ${n1} a beber água ao longo do dia e a descansar mais do que o costume.`, `Nos 1 a 3 dias a seguir, é normal ${n1} sentir mais sono, emoção ou um cansaço leve. É o corpo a assentar, não é motivo de alarme.`, `Evitem discussões e ambientes pesados nestes dias, se possível. Um passeio ou um momento calmo ajuda muito.`, `Se ${n1} sentir dor forte ou algo que preocupe, o melhor é falar com o médico. E podes sempre falar comigo.`]
-    : ['Bebe bastante água ao longo do dia.', 'Descansa um bocadinho mais do que o costume e dorme cedo, se puderes.', 'Nos 1 a 3 dias a seguir, é normal sentires mais sono, emoção ou um cansaço leve. É o teu corpo a assentar, não é motivo de alarme.', 'Evita ambientes pesados e discussões nestes dias. Um passeio ou um momento de silêncio ajuda.', 'Se sentires dor forte ou algo que te preocupe, fala com o teu médico. E podes sempre falar comigo.'];
-  const balanco = [];
-  if (d.ultimaConsulta){
-    const rest = d.restantes || [];
-    balanco.push({ tipo:'texto', icone:'🌟', titulo:'Balanço final', paras:[
-      `Esta foi a última consulta que combinámos${terc ? ' para ' + n1 : ''}.`,
-      rest.length ? (rest.length <= 2 ? `Já está quase tudo limpo: só ficou${rest.length > 1 ? 'aram' : ''} ${rest.length} ponto${rest.length > 1 ? 's' : ''} por assentar (${rest.join(' e ')}). É normal que ${rest.length > 1 ? 'estes assentem' : 'este assente'} com o tempo, com as orações e os cuidados que vêm a seguir.` : `Ainda ficaram ${rest.length} pontos por assentar. Vamos continuando com as orações e os cuidados que vêm a seguir.`) : 'Já está tudo limpo. Foi um caminho bonito, e agora é manter os cuidados que vêm a seguir.',
-      'Se sentires que precisas, voltamos a ver como estás daqui a algumas semanas.' ] });
-  }
-  const proximos = [];
-  if (d.sessoesNecessarias) proximos.push({ rotulo:'Sessões recomendadas', texto: d.sessoesNecessarias + ' sessão(ões) de limpeza.' });
-  proximos.push({ rotulo:'Acompanhamento', texto:'Vamos vendo como as coisas assentam e ajustamos juntos o que for preciso.' });
-  // Orações e salmos: uma prática simples de 7 dias, com página própria (textos completos e marcação dos dias)
-  const oracoes = [];
-  oracoes.push({ tipo:'texto', icone:'💛', titulo: terc ? `A tua parte também conta` : 'A tua parte também conta', paras: terc ? [
-    `O tratamento é um apoio, mas não faz tudo sozinho. Quando ${n1} e quem está à volta se envolvem, com presença, oração e pequenos cuidados, o resultado tende a ser melhor e mais rápido.`,
-    `Por isso, as sugestões abaixo são só sugestões, mas vale mesmo a pena fazê-las. Não esperes que tudo se resolva sem ${n1} e tu darem também um passo.` ] : [
-    'O tratamento é um apoio, mas não faz tudo sozinho. Quando também fazes a tua parte, com oração, descanso e pequenos cuidados, o resultado tende a ser melhor e mais rápido.',
-    'As sugestões abaixo são só sugestões, mas vale mesmo a pena fazê-las. Não esperes que tudo se resolva sem dares também um passo.' ] });
-  const dicas = []; (d.causas || []).forEach(c => { const f = window.CAUSA_FICHA && window.CAUSA_FICHA[c.n]; if (f && f.casa && dicas.indexOf(f.casa) < 0) dicas.push(f.casa); });
-  if (dicas.length) oracoes.push({ tipo:'lista', icone:'🎯', titulo:'Para este caso, ajuda ainda', marca:'•', itens: dicas.slice(0, 4) });
-  if (d.linkOracao){
-    oracoes.push({ tipo:'botao', icone:'🙏', titulo: terc ? `Orações para fazeres por ${n1}` : 'Orações para fazeres em casa',
-      paras: [ terc ? `Sugiro que rezes por ${n1} durante 7 dias seguidos, uma vez por dia.` : 'Sugiro que rezes durante 7 dias seguidos, uma vez por dia.',
-        'Não precisas de saber nada de cor. Toca no botão: abre-se a tua página pessoal, com tudo o que tens de dizer, escrito e por ordem, uma oração de cada vez (o pedido de licença, os salmos, São Miguel e o pedido aos Anjos).',
-        'Cada dia que rezares, tocas em «Já fiz o dia» e o dia fica marcado. Se falhares um dia, a página avisa e recomeças do Dia 1, sem problema.',
-        terc ? `Se ${n1} não souber ou não acreditar, não faz mal: a página começa com um pedido de licença, para rezares com respeito pela vontade de ${n1} e sem ficares com nenhuma carga.` : '' ].filter(Boolean),
-      rotulo: '🙏 Abrir a minha página de orações', href: d.linkOracao, nota: 'Se o botão não abrir, copia este endereço: ' + d.linkOracao });
-    oracoes.push({ tipo:'texto', icone:'🤍', titulo:'Com calma e sem medo', paras:[ 'A oração é um momento de fé e de paz. Reza só para a proteção e libertação, nunca para desejar mal a ninguém. Se sentires medo forte ou mal-estar, fala comigo e com o teu médico. Isto não substitui o acompanhamento médico ou psicológico.' ] });
-  }
-  const abertura = terc ? `Olá, ${pn1}! A teu pedido${rel ? ` (${rel})` : ''}, fiz um tratamento de limpeza energética a pensar em ${nome}.` : `Olá, ${n1}! Aqui tens o resumo do tratamento que fiz por ti.`;
-  const depoisT = balanco.concat([{ tipo:'orientacoes', icone:'🏡', titulo: terc ? `Como podes ajudar ${n1}` : 'Para te ajudares nos próximos dias', intro: '', itens: orient }]).concat(oracoes);
-  const m = rbModeloPessoal({ tema:'triagem', emoji:'🌿', titulo: completo ? (terc ? 'O relatório completo de ' + nome : 'O teu relatório completo') : (terc ? 'O tratamento de ' + nome : 'O teu tratamento'), subtitulo: completo ? 'O que foi detetado, o que foi feito e como te podes ajudar' : 'O que foi feito e como te podes ajudar', nome, nome1: terc ? pn1 : n1, tom:'tu',
-    abertura, porque: terc ? `Escrevi tudo de forma simples, para saberes o que foi feito e como podes ajudar ${n1} nos próximos dias.${ped ? ` Tive em conta o que me pediste: “${ped}”.` : ''}` : `Escrevi tudo de forma simples, para saberes exatamente o que foi feito e como te podes ajudar nos próximos dias.${ped ? ` Tive em conta o que me pediste: “${ped}”.` : ''}`,
-    data: d.data, assinatura: [d.terapeuta, d.negocio].filter(Boolean).join(' · '), antes, meio, como, tituloComo:'Como foi feito',
-    proximos, depois: depoisT,
-    resumo:[ap.length ? `Foram aplicadas ${ap.length} ${ap.length === 1 ? 'limpeza' : 'limpezas'}${terc ? ' a pensar em ' + n1 : ''}.` : 'O trabalho foi feito com todo o cuidado.', terc ? `Obrigado pela confiança, ${pn1}. Estou cá para o que precisares. 🌿` : 'Obrigado pela confiança. Estou cá para o que precisares. 🌿' ],
-    mensagem:'Cuida bem de ti e dos teus. 🌿' });
-  m.aviso = 'Este é um trabalho energético e complementar. Não substitui o acompanhamento médico ou psicológico.';
-  m._depoisT = depoisT;
-  return m;
-}
-window.tratamentoRelatorioHtml = function(d){ return rbFragmento(tratamentoModelo(d)).replace('Palavras para si', 'Palavras para ti'); };
+/* Relatório simples quando não há triagem guardada */
+window.tratamentoRelatorioHtml = function(d){ return rbFragmento(rpModelo({ nome: d.nome, pedinte: d.terc ? d.pedinteNome : '', data: d.data || new Date().toLocaleDateString('pt-PT'), atual:{ causas: (d.detetadas && d.detetadas.length ? d.detetadas : (d.causas || [])).map(c => c.nome) }, tratado:true, pedido: d.pedido, ultima: d.ultimaConsulta, link: d.linkOracao, terapeuta: d.terapeuta, negocio: d.negocio })); };
 /* Pergunta a quem se dirige o relatório: ao próprio ou a quem pediu (mãe, pai, amigo...). */
 function perguntarDestinatario(def){
   return new Promise(res => {
@@ -19948,13 +19791,13 @@ window.__tratamentoDeTriagem = async function(patientId, reportId){
       const ant = val.find(r => r._id !== reportId && r._id !== u.continuacaoDe && ms(r.generatedAt) && ms(r.generatedAt) < meuT);
       if (ant){ const c = compararComAnterior(ant, u); cmp = { ...c, dataAnterior: ms(ant.generatedAt) ? new Date(ms(ant.generatedAt)).toLocaleDateString('pt-PT') : '' }; }
       const nc = u.numeroConsulta || (cmp ? cmp.numeroConsulta : 1), sn = parseInt(u.sessoesNecessarias, 10);
-      ultima = (sn && nc >= sn) ? true : await reikiConfirmar('É a última consulta combinada?', 'Se sim, o relatório inclui um balanço final com o que ficou por assentar.', 'Sim, é a última');
+      ultima = !!(sn && nc >= sn);
     } catch(e){ console.warn('Comparação não disponível:', e); }
     const restantes = (u.baixaVibracaoDetetada || []).filter(x => !cmp || (cmp.persistentes || []).indexOf(x) >= 0 || (cmp.novas || []).indexOf(x) >= 0);
     const d = { detetadas, comparacao: cmp, ultimaConsulta: ultima, restantes: ultima ? restantes : [], causas, linkOracao: lo.link, textosOracao: lo.textos, nome: nomePac, terc: dst.terc, pedinteNome: dst.pedinteNome, pedinteRel: dst.pedinteRel, pedido: u.pedido || '', aplicadas: u.etiquetasAplicadas, bovisIni: u.bovisInicial, bovisFin: u.bovisFinal,
       sessoesNecessarias: u.sessoesNecessarias, terapeuta: ter.nome, negocio: (currentTenantDoc && currentTenantDoc.businessName) || '', data: new Date().toLocaleDateString('pt-PT') };
     let html = '';
-    try { html = (await triagemCompletoHtml(patientId, reportId, { dst, ter, lo, ultima })).html; } catch(e){ console.error('Relatório completo falhou, uso o modelo simples:', e); }
+    try { html = (await triagemCompletoHtml(patientId, reportId, { dst, ter, lo })).html; } catch(e){ console.error('Relatório completo falhou, uso o modelo simples:', e); }
     if (!html) html = window.tratamentoRelatorioHtml(d);
     const texto = ['RELATÓRIO DO TRATAMENTO', d.nome + ' · ' + d.data, '', 'O QUE FOI FEITO'].concat(u.etiquetasAplicadas.map((a, i) => (i + 1) + '. ' + a.pt)).join('\n');
     const ok = await guardarNaFicha(patientId, { tipo:'tratamento', titulo:'Relatório completo — ' + d.data, texto: texto.replace(/\\\\n/g, '\\n'), dados:{ terapeuta: ter.nome, terceiro: dst.terc, pedinteNome: dst.pedinteNome, pedinteRel: dst.pedinteRel, deTriagem: reportId }, reportHtml: html });
@@ -20084,7 +19927,7 @@ window.__refazerCompleto = async function(patientId, reportId){
 /* Casa, negócio ou espaço com energia carregada: copo de sal + Salmo 66 durante 7 dias. */
 function copoSalBlocos(link){
   const b = [{ tipo:'texto', icone:'🧂', titulo:'O copo de sal para o espaço', paras:[
-      'Quando o pêndulo mostra que uma casa, um negócio ou um local está carregado, há uma ajuda simples que podes fazer: o copo de sal. Serve para limpar o ambiente e também para perceberes como ele está. Também podes usar noutros locais, desde que tenhas um sítio abrigado e discreto onde pôr o copo.' ] },
+      'Quando uma casa, um negócio ou um local está carregado, há uma ajuda simples que podes fazer: o copo de sal. Serve para limpar o ambiente e também para perceberes como ele está. Também podes usar noutros locais, desde que tenhas um sítio abrigado e discreto onde pôr o copo.' ] },
     { tipo:'lista', icone:'🥛', titulo:'Como preparar', marca:'•', itens:[
       'Pega num copo de vidro liso e transparente.',
       'Põe dois dedos de sal grosso no fundo e junta três dedos de água.',
@@ -20122,60 +19965,20 @@ async function triagemCompletoHtml(pid, rid, o){
   const comparacao = ant ? compararComAnterior(ant, r) : null;
   const numConsulta = antigas.length + 1;
   const snec = parseInt(r.sessoesNecessarias, 10);
-  if (o.ultima === undefined) o.ultima = (snec && numConsulta >= snec) ? true : await reikiConfirmar('É a última consulta combinada?', 'Se sim, o relatório inclui um balanço final com o que ficou por assentar.', 'Sim, é a última');
-  // evolução: todas as consultas até hoje
-  const serie = antigas.concat([{ ...r, _id: rid }]);
-  const meioExtra = [];
-  if (serie.length > 1){
-    const n0 = (serie[0].baixaVibracaoDetetada || []).length, n1 = (r.baixaVibracaoDetetada || []).length;
-    const linhas = serie.map((x, i) => `Consulta ${i + 1} (${fmt(ms(x.generatedAt))}): ${(x.baixaVibracaoDetetada || []).length} ${(x.baixaVibracaoDetetada || []).length === 1 ? 'energia a limpar' : 'energias a limpar'}${x.bovisInicial || x.bovisFinal ? ' · Bovis ' + (x.bovisInicial || '—') + ' → ' + (x.bovisFinal || '—') : ''}`);
-    const primeira = serie[0], resolvidasTotal = (primeira.baixaVibracaoDetetada || []).filter(c => (r.baixaVibracaoDetetada || []).indexOf(c) < 0);
-    meioExtra.push({ tipo:'texto', icone:'📈', titulo:'A evolução, consulta a consulta', paras:[
-      n1 < n0 ? `Na primeira consulta encontrei ${n0} ${n0 === 1 ? 'energia' : 'energias'} a pedir limpeza. Hoje encontrei ${n1}. Isto é evolução a sério.` : (n1 === n0 ? `Desde a primeira consulta o número de energias a limpar manteve-se (${n1}), mas vamos trabalhando em camadas.` : `Hoje apareceram mais energias do que no início (${n1} contra ${n0}). Acontece, quando se mexe em camadas mais fundas, e vamos trabalhando nelas.`),
-      resolvidasTotal.length ? `Já ficaram resolvidas desde o princípio: ${resolvidasTotal.join(', ')}.` : '' ].filter(Boolean) });
-    meioExtra.push({ tipo:'lista', icone:'🗓️', titulo:'Todas as consultas', marca:'•', itens: linhas });
-  }
-  // trabalho: etiquetas ligadas ao trabalho, à confiança e à abertura de caminhos
-  const eTrab = aplicadas.filter(a => /prosperidade|confian|poder pessoal|desbloqueio|sucesso|trabalho|reconhec|abund/i.test(a.pt || ''));
-  const terc = !!o.dst.terc, pnome = (o.dst.pedinteNome || '').trim(), n1 = primeiroNome;
-  if (eTrab.length){
-    meioExtra.push({ tipo:'texto', icone:'💼', titulo: terc ? `Abrir caminhos no trabalho de ${n1}` : 'Abrir caminhos no teu trabalho', paras:[
-      terc ? `Neste tratamento trabalhei também a vida profissional de ${n1}, para motivar, dar confiança e ajudar a que seja reconhecido(a) pelo que vale.` : 'Neste tratamento trabalhei também a tua vida profissional, para te motivar, dar-te confiança e ajudar a que sejas reconhecido(a) pelo que vales.',
-      'As limpezas ligadas a isto foram: ' + eTrab.map(a => a.pt).join('; ') + '.',
-      terc ? `Para ajudares: acredita em ${n1} em voz alta, elogia o que faz bem e evita comparações com os outros. A confiança cresce quando alguém de casa acredita.` : 'Ajuda-te: celebra cada pequeno passo e fala de ti com respeito. A confiança cresce com pequenos gestos.' ] });
-  }
-  // orações, balanço e ajuda em casa (reaproveita o modelo do tratamento)
-  const causasMin = causasDetetadas.map(c => ({ n: c.n, nome: c.nome }));
-  const restantes = (r.baixaVibracaoDetetada || []);
-  const tm = tratamentoModelo({ detetadas: [], comparacao: null, ultimaConsulta: o.ultima, restantes: o.ultima ? restantes : [], causas: causasMin, linkOracao: o.lo.link, textosOracao: [], nome, terc, pedinteNome: pnome, pedinteRel: o.dst.pedinteRel, pedido: r.pedido || '', aplicadas, terapeuta: o.ter.nome, negocio: '', data: new Date().toLocaleDateString('pt-PT') });
-  let depoisExtra = tm._depoisT || [];
+  const terc = !!o.dst.terc, pnome = (o.dst.pedinteNome || '').trim();
+  const op = await opcoesRelatorio({ perfil: numConsulta <= 1, ultima: !!(snec && numConsulta >= snec) });
+  const depoisExtra = [];
   const alvC = alvosCarregados(r.alvos);
   if (alvC.length){
-    const lerNome = (o.dst && o.dst.terc) ? ([o.dst.pedinteNome, o.dst.pedinteRel && '(' + o.dst.pedinteRel + ')'].filter(Boolean).join(' ') || 'Familiar') : (nome || 'Paciente');
+    const lerNome = terc ? ([o.dst.pedinteNome, o.dst.pedinteRel && '(' + o.dst.pedinteRel + ')'].filter(Boolean).join(' ') || 'Familiar') : (nome || 'Paciente');
     const lk2 = await __linkOracaoTratamento({ patientId: pid, nomePac: nome, terc: false, padraoId: 'salmo-66-espaco-7', nomeLeitor: lerNome });
-    meioExtra.push({ tipo:'lista', icone:'🏠', titulo:'Os espaços que também pesquisei', marca:'•', itens: alvC.map(a => ((a.tipo === 'casa' ? 'Casa' : 'Espaço') + (a.nome ? ' — ' + a.nome : '') + ': ' + (a.causas || []).join(', '))) });
-    depoisExtra = depoisExtra.concat(copoSalBlocos(lk2.link));
+    copoSalBlocos(lk2.link).forEach(x => depoisExtra.push(x));
   }
   const nasc = r.dataNascimento || pdoc.birthDate || '';
-  const perfil = (numConsulta <= 1 && nasc) ? (() => { try{ return calcularPerfilMapaAlma(nome, nasc); }catch(e){ return null; } })() : null;
-  let lc = null; const L = r.leituraComplementar;
-  if (L){ const arc = n => TRIAGEM_ARCANOS.find(x => x.nome === n); const m1 = arc(L.momento), p2 = arc(L.porTras), t = arc(L.tendencia); lc = (m1 && p2 && t) ? { momento:m1, porTras:p2, tendencia:t } : null; }
-  const temAlgumaCoisaDetetada = causasDetetadas.length > 0 || chakrasTodos.some(triChakraAfetado) || TRIAGEM_NIVEIS_ABERTURA.indexOf(aberturaNivel) >= 2;
-  let cli = null;
-  try{
-    cli = triagemRelatorioCliente({ primeiroNome, dataNascimento: nasc, paisNascimento: r.paisNascimento || pdoc.birthCountry || '', perfil, causasDetetadas, chakrasTodos, aberturaNivel, comparacao, cruzamento: null,
-      leituraComplementar: lc, perguntasCartas: [], sessoesNecessarias: r.sessoesNecessarias, preco: r.preco, temAlgumaCoisaDetetada, aplicadas, numConsulta, bovisIni: r.bovisInicial, bovisFin: r.bovisFinal,
-      sessoesAntes: null, motivoPlano: r.motivoPlano, pagamento: r.pagamento || null, pedido: r.pedido || '', pedidoTemas: [], origemPedido: terc ? 'terceiro' : 'paciente', pedinteNome: pnome, pedinteRel: o.dst.pedinteRel || '' });
-  }catch(e){ console.warn('Texto do cliente não regenerado:', e); }
-  const triGuardado = __triagem; __triagem = { ...(__triagem || {}), _terapeuta: { nome: o.ter.nome }, patientId: pid, patientNome: nome };
-  let mdl;
-  try {
-  mdl = triagemModeloBonito({ primeiroNome, causasDetetadas, chakrasTodos, aberturaNivel, comparacao, sessoesNecessarias: r.sessoesNecessarias, temAlgumaCoisaDetetada, aplicadas, pedido: r.pedido || '', pedidoTemas: [], origemPedido: terc ? 'terceiro' : 'paciente', pedinteNome: pnome, pedinteRel: o.dst.pedinteRel || '', perfil, corpos: r.corposPesquisa || {}, meioExtra, depoisExtra }, cli);
-  } finally { __triagem = triGuardado; }
-  mdl.titulo = terc ? `O relatório completo de ${n1}` : 'O teu relatório completo';
-  mdl.assinatura = [o.ter.nome, (currentTenantDoc && currentTenantDoc.businessName) || ''].filter(Boolean).join(' · ');
-  let html = rbFragmento(mdl);
-  [['Toque em','Toca em'],['toque em','toca em'],['fale comigo','fala comigo'],['Fale comigo','Fala comigo'],['a seu pedido','a teu pedido'],['Pediu ajuda','Pediste ajuda'],['Palavras para si','Palavras para ti']].forEach(p => { html = html.split(p[0]).join(p[1]); });
+  const perfil = (op.perfil && nasc) ? (() => { try{ return calcularPerfilMapaAlma(nome, nasc); }catch(e){ return null; } })() : null;
+  const html = rbFragmento(triagemModeloBonito({ primeiroNome, nomeCompleto: nome, causasDetetadas, chakrasTodos, aberturaNivel, aplicadas, pedido: r.pedido || '',
+    leitura: lc, origemPedido: terc ? 'terceiro' : 'paciente', pedinteNome: pnome, perfil, corpos: r.corposPesquisa || {}, historico: antigas, alvos: alvC, depoisExtra,
+    ultima: op.ultima, nota: op.nota, linkOracao: o.lo.link, terapeuta: o.ter.nome }));
   return { html, r, nome, numConsulta };
 }
 
@@ -20236,6 +20039,7 @@ async function triagemGerarRelatorio(){
   let comparacao = null;
   let ehPrimeiraSessao = true;
   let anteriorDoc = null;
+  let historico = [];
   const itensAplicar = triagemItensAplicar();
   const etiquetasAplicadas = itensAplicar.filter(it => __triagem.aplicadas.indexOf(it.key) >= 0);
   const pagamentoInfo = __triagem._famSegundo ? null : await triagemRegistarPagamento();
@@ -20245,7 +20049,8 @@ async function triagemGerarRelatorio(){
       collection(db, 'tenants', tenantId, 'patients', __triagem.patientId, 'reports'),
       orderBy('generatedAt', 'desc')
     ));
-    anteriorDoc = triagemTriagensValidas(todosSnap.docs.map(d => ({ ...d.data(), _id: d.id }))).find(r => r._id !== __triagem.continuacaoDe) || null;
+    historico = triagemTriagensValidas(todosSnap.docs.map(d => ({ ...d.data(), _id: d.id }))).filter(r => r._id !== __triagem.continuacaoDe);
+    anteriorDoc = historico[0] || null;
     if (anteriorDoc){
       ehPrimeiraSessao = false;
       comparacao = compararComAnterior(anteriorDoc, {
@@ -20337,7 +20142,7 @@ async function triagemGerarRelatorio(){
       __loTri = await __linkOracaoTratamento({ patientId: __triagem.patientId, nomePac: __triagem.patientNome, terc: __terc, pedinteNome: (__triagem.pedinteNome || '').trim(), pedinteRel: (__triagem.pedinteRel || '').trim() });
     }
     const dadosModelo = {
-      linkOracao: __loTri.link || '',
+      leitura: __triagem.leituraComplementar, linkOracao: __loTri.link || '', alvos: extra.alvos, depoisExtra: alvosCarregados((extra.alvos || []).map(a => ({ tipo:a.tipo, causas:a.causas }))).length ? copoSalBlocos('') : [], historico, nomeCompleto: __triagem.patientNome,
       corpos: __triagem.corpos || {},
       primeiroNome: __triagem.patientNome.split(/\s+/)[0], causasDetetadas, chakrasTodos: chkP, aberturaNivel, comparacao,
       sessoesNecessarias: __triagem.sessoesNecessarias, temAlgumaCoisaDetetada, aplicadas: etiquetasAplicadas,
@@ -20346,7 +20151,9 @@ async function triagemGerarRelatorio(){
       perfil: (ehPrimeiraSessao && perfil) ? perfil : null, extraBlocos: extra.blocos
     };
     window.__triagemModeloArgs = { dados: dadosModelo, cli: clienteRel, perfil };
-    reportHtmlBonitoTriagem = rbFragmento(triagemModeloBonito(dadosModelo, clienteRel));
+    const mdlP = triagemModeloBonito(dadosModelo);
+    reportHtmlBonitoTriagem = rbFragmento(mdlP);
+    clienteRel.texto = rpTexto(mdlP); window.__triagemTextoClienteAtual = clienteRel.texto;
   } catch(e){ console.warn('Relatório ilustrado da triagem falhou, uso o simples:', e); }
   const reportHtmlAntigo = gerarReportHtmlPaciente({
     primeiroNome: __triagem.patientNome.split(/\s+/)[0],
@@ -20764,7 +20571,7 @@ function triagemRenderRelatorioFinal(causasDetetadas, chakrasTodos, chakrasAfeta
         <button class="primary" onclick="triagemVerBonito()">✨ Ver relatório ilustrado</button>
         <button class="primary" onclick="enviarRelatorioPortal('${__triagem.patientId}')">📲 Enviar link do portal</button>
         <button class="ghost" onclick="pdfRelatorioIlustrado(window.__triagemUltimoPayload && window.__triagemUltimoPayload.reportHtml, 'Triagem energética')">📄 PDF ilustrado</button>
-        ${(!ehPrimeiraSessao && perfil) ? `<button class="ghost" onclick="triagemIncluirPerfil()">➕ Incluir perfil energético</button>` : ''}
+        <button class="ghost" onclick="triagemIncluirPerfil()">⚙️ Mapa da Alma, última consulta ou nota</button>
         <button class="ghost" onclick="downloadReportPDF('Relatório de ${escapeAttrJs(__triagem.patientNome)}', document.getElementById('triagemTextoCliente').value)">📄 PDF só texto</button>
       </div>
     </div>

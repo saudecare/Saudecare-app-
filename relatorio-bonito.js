@@ -262,12 +262,12 @@ function bloco(b, T) {
     case 'tabela':
       return `<section class="bloco">${tit}${b.intro ? `<p class="mut">${nl(b.intro)}</p>` : ''}<table class="tab"><thead><tr>${(b.cab || []).map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${(b.linhas || []).map(l => `<tr>${l.map(c => `<td>${nl(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></section>`;
     case 'quadro': {
-      const cols = b.colunas || [], LB = { ok: 'Equilibrado', de: 'Em desarmonia', bl: 'Bloqueado', na: '—' };
+      const cols = b.colunas || [], LB = Object.assign({ ok: 'Equilibrado', de: 'Em desarmonia', bl: 'Bloqueado', na: '—' }, b.rotulos || {});
       const grid = `grid-template-columns:minmax(0,1.3fr) repeat(${cols.length},minmax(0,1fr))`;
       const cont = cols.map((_, i) => { const c = { ok: 0, de: 0, bl: 0 }; (b.linhas || []).forEach(l => { const e = l.estados[i]; if (c[e] != null) c[e]++; }); return c; });
       return `<section class="bloco">${tit}${b.intro ? `<p class="mut">${nl(b.intro)}</p>` : ''}<div class="qd" style="${grid}"><div></div>${cols.map(c => `<div class="h">${esc(c)}</div>`).join('')}${(b.linhas || []).map(l => `<div class="n">${esc(l.nome)}</div>${l.estados.map(e => `<div class="c ${LB[e] ? e : 'na'}">${LB[e] || '—'}</div>`).join('')}`).join('')}</div>
-        <p style="margin-top:14px;font-weight:700;color:var(--a);font-size:14px">Quantos centros em cada estado</p>${cols.map((c, i) => `<div style="font-size:12px;color:var(--mut)">${esc(c)}</div><div class="pilha">${['ok', 'de', 'bl'].map(k => cont[i][k] ? `<span class="${k}" style="flex:${cont[i][k]}">${cont[i][k]}</span>` : '').join('')}</div>`).join('')}
-        <div class="leg2"><span><i style="background:#2e9d57"></i>Equilibrado</span><span><i style="background:#e8a317"></i>Em desarmonia</span><span><i style="background:#d0453b"></i>Bloqueado</span></div>${b.nota ? `<p class="mut" style="font-size:12px">${nl(b.nota)}</p>` : ''}</section>`;
+${b.semTotais ? '' : `<p style="margin-top:14px;font-weight:700;color:var(--a);font-size:14px">Quantos centros em cada estado</p>${cols.map((c, i) => `<div style="font-size:12px;color:var(--mut)">${esc(c)}</div><div class="pilha">${['ok', 'de', 'bl'].map(k => cont[i][k] ? `<span class="${k}" style="flex:${cont[i][k]}">${cont[i][k]}</span>` : '').join('')}</div>`).join('')}
+        `}<div class="leg2"><span><i style="background:#2e9d57"></i>${LB.ok}</span><span><i style="background:#e8a317"></i>${LB.de}</span><span><i style="background:#d0453b"></i>${LB.bl}</span></div>${b.nota ? `<p class="mut" style="font-size:12px">${nl(b.nota)}</p>` : ''}</section>`;
     }
     case 'guiado': {
       const ps = (b.passos || []).filter(p => p && p.titulo), idg = 'g' + Math.random().toString(36).slice(2, 7);
@@ -280,7 +280,7 @@ function bloco(b, T) {
       return ps.length ? `<section class="bloco gd">${tit}${b.intro ? `<p class="gi">${nl(b.intro)}</p>` : ''}${h}<div class="gprog" data-n="${ps.length}"></div></section>` : '';
     }
     case 'mapa':
-      return b.html ? `<section class="bloco">${tit}<div style="text-align:center">${b.html}</div><p class="mut" style="font-size:12px;text-align:center">Os pontos encontrados estão em destaque.</p></section>` : '';
+      return b.html ? `<section class="bloco">${tit}<div style="text-align:center">${b.html}</div><p class="mut" style="font-size:12px;text-align:center">${esc(b.legenda || 'Os pontos encontrados estão em destaque.')}</p></section>` : '';
     case 'figuras':
       return (b.itens && b.itens.length) ? `<section class="bloco">${tit}<div class="figuras">${b.itens.map(i => `<figure><img src="${esc(i.src)}" alt="${esc(i.legenda || '')}" style="width:${Number(i.tam) || 110}px">${i.legenda ? `<figcaption>${esc(i.legenda)}</figcaption>` : ''}</figure>`).join('')}</div></section>` : '';
     case 'imagens':
