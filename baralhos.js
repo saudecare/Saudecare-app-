@@ -105,12 +105,26 @@ export async function renderBaralhos(main, ctx){
     return { titulo:`Relatório de ${nome}`, nome:'', data: new Date().toLocaleDateString('pt-PT'), blocos, assinatura: ctx.assinatura, semAutonomia: true };
   }
 
+  // pacientes já criados: aparecem em botões por baixo do nome (ignora acentos e maiúsculas)
+  const limpa = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  const ficha = () => ctx.pacientes.find(p => limpa(p.fullName) === limpa(S.nome));
+  function sugerir(aberto){
+    const alvo = $('bzSug'); if (!alvo) return;
+    if (ficha()){ alvo.innerHTML = '<p class="muted" style="margin:4px 0;">✔ Paciente com ficha: a leitura pode ser guardada.</p>'; return; }
+    if (!aberto){ alvo.innerHTML = ''; return; }
+    const q = limpa(S.nome), lista = ctx.pacientes.filter(p => p.fullName && limpa(p.fullName).includes(q));
+    alvo.innerHTML = lista.slice(0, 8).map(p => `<button type="button" class="ghost" data-pac="${e(p.id)}" style="display:block;width:100%;text-align:left;margin:4px 0;padding:10px;">👤 ${e(p.fullName)}</button>`).join('') +
+      (lista.length > 8 ? `<p class="muted">Há mais ${lista.length - 8}: escreva mais letras.</p>` : '') +
+      (!lista.length ? '<p class="muted" style="margin:4px 0;">Não há ficha com este nome. Pode fazer a leitura na mesma.</p>' : '');
+    alvo.querySelectorAll('[data-pac]').forEach(b => b.onclick = () => { S.nome = ctx.pacientes.find(p => p.id === b.dataset.pac).fullName; $('bzNome').value = S.nome; sugerir(false); });
+  }
+
   function htmlLeitura(){
     const t = tiragem();
     const escolhas = listas().map(b => `<p style="margin:10px 0 4px;"><b>${b === 'normal' ? '🃏 Baralho normal' : '🧘 Baralho Zen'}</b></p>` + t.pos.map((p, i) => `<label>${i + 1}. ${p}</label><select data-carta="${b + i}"><option value="">Que carta saiu?</option>${
       b === 'normal' ? Object.keys(NAIPE_N).map(n => `<optgroup label="${NAIPE_N[n]}">${normais().filter(c => c.naipe === n).map(c => `<option value="${c.id}" ${S.escolhidas[b + i] === c.id ? 'selected' : ''}>${nomeN(c.id)}</option>`).join('')}</optgroup>`).join('')
       : Object.keys(NAIPE).map(n => `<optgroup label="${NAIPE[n][1]}">${D.cartas.filter(c => c.naipe === n).map(c => `<option value="${c.id}" ${S.escolhidas[b + i] === c.id ? 'selected' : ''}>${c.numero} · ${e(c.nome)} (${e(c.en)})</option>`).join('')}</optgroup>`).join('')}</select>`).join('')).join('');
-    return `<button type="button" class="primary" id="bzAuto" style="width:100%;padding:14px;margin-bottom:10px;">⚡ Triagem automática: a app tira e interpreta</button><div class="card"><label>Paciente</label><input id="bzNome" list="bzLista" placeholder="Nome" value="${e(S.nome)}"><datalist id="bzLista">${ctx.pacientes.map(p => `<option value="${e(p.fullName || '')}">`).join('')}</datalist>
+    return `<button type="button" class="primary" id="bzAuto" style="width:100%;padding:14px;margin-bottom:10px;">⚡ Triagem automática: a app tira e interpreta</button><div class="card"><label>Paciente</label><input id="bzNome" autocomplete="off" placeholder="🔍 Toque e escreva o nome" value="${e(S.nome)}"><div id="bzSug"></div>
       <label>Sobre o que é a pergunta?</label><div>${TEMAS.map(x => chip(S.tema === x[0], x[1], `data-tema="${x[0]}"`)).join('')}</div>
       <label>A pergunta (opcional)</label><textarea id="bzPerg" rows="2">${e(S.pergunta)}</textarea></div>
     <div class="card">${S.so ? '' : `<label>Que baralho?</label><div>${[['sugerir','💡 A app sugere'],['normal','🃏 Normal'],['zen','🧘 Zen'],['ambos','✨ Os dois']].map(x => chip(S.baralho === x[0], x[1], `data-bar="${x[0]}"`)).join('')}</div>
@@ -171,7 +185,7 @@ export async function renderBaralhos(main, ctx){
     todos('[data-carta]', s => s.onchange = () => S.escolhidas[s.dataset.carta] = s.value);
     todos('[data-det]', d => d.ontoggle = () => { if (d.open) detalhe(d); });
     if ($('bzFich')) $('bzFich').onchange = ev => ev.target.files[0] && carregarFicheiro(ev.target.files[0]);
-    if ($('bzNome')) $('bzNome').oninput = ev => S.nome = ev.target.value;
+    if ($('bzNome')){ $('bzNome').oninput = ev => { S.nome = ev.target.value; sugerir(true); }; $('bzNome').onfocus = () => sugerir(true); sugerir(false); }
     if ($('bzPerg')) $('bzPerg').oninput = ev => S.pergunta = ev.target.value;
     if ($('bzObs')) $('bzObs').oninput = ev => S.obs = ev.target.value;
     if ($('bzTirar')) $('bzTirar').onclick = tirar;
@@ -182,7 +196,7 @@ export async function renderBaralhos(main, ctx){
     if ($('bzNova')) $('bzNova').onclick = () => { S.res = null; S.escolhidas = {}; S.obs = ''; S.pergunta = ''; desenhar(); };
     if ($('bzVer')) $('bzVer').onclick = () => { const m = modelo(); ctx.verRelatorio(m); };
     if ($('bzGravar')) $('bzGravar').onclick = async () => {
-      const p = ctx.pacientes.find(x => (x.fullName || '').trim().toLowerCase() === S.nome.trim().toLowerCase());
+      const p = ficha();
       if (!p) return toast('Escolha um paciente que já tenha ficha.', true);
       const m = modelo();
       const registo = S.res.map(r => r.pos + ': ' + r.cartas.map(c => nomeCarta(c.b, c.id)).join(' + ')).join('; ');
