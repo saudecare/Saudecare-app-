@@ -38,13 +38,117 @@ const GRUPOS = {
   caminhos: { nome:'Abertura de caminhos', ic:'🛤️', rot:{ ok:'Aberto', de:'A abrir', bl:'Fechado' }, itens:[['caminhos','Caminhos no geral'],['amor','Caminho no amor','amor'],['trabalho','Caminho no trabalho','trabalho'],['dinheiro','Caminho no dinheiro','dinheiro'],['saude','Caminho na saúde','saude'],['familia','Caminho na família','familia']] },
   momento: { nome:'Momento atual', ic:'🌙', rot:{ ok:'Favorável', de:'A definir', bl:'Pede atenção' }, itens:[['sentir','Como se sente'],['mo:vive','O que está a viver'],['bloqueio','Desbloqueio'],['mo:ajuda','O que o ajuda'],['tendencia','Para onde caminha'],['conselho','Conselho','conselho']] }
 };
+// Avaliação energética completa: as 40 energias (categorias da pesquisa), agrupadas em 12 famílias.
+// Uma carta por família; quando é pesada, é a própria carta que diz qual das energias dessa família aparece.
+// [nome no ecrã, nome no relatório, exemplo, família]
+const ENERGIAS40 = {"1": ["Miasma", "Peso energético acumulado", "pode sentir cansaço sem razão, como se carregasse um peso", "miasma"],
+  "2": ["Olho Gordo / Inveja", "Olho gordo e inveja", "depois de partilhar uma coisa boa, algo emperra ou perde força", "inveja"],
+  "3": ["Magia Consciente", "Energia enviada de propósito", "coisas que corriam bem começaram a desandar sem explicação", "magia"],
+  "4": ["Magia Inconsciente", "Energia de raiva ou desejo de outra pessoa", "depois de uma zanga, pode ter ficado um mal-estar que não passa", "magia"],
+  "5": ["Trabalho Feito / Ritual", "Trabalho feito", "pode notar que há um antes e um depois de certa altura", "magia"],
+  "6": ["Bumerangue", "Energia que regressou", "o que foi enviado em momento de zanga pode estar agora a pesar-lhe", "magia"],
+  "7": ["Obsessor / Entidade Agarrada", "Encosto", "há mudanças de humor e pensamentos que nem parecem seus", "encosto"],
+  "8": ["Possessão Parcial", "Interferência espiritual mais forte", "há momentos em que não se reconhece na forma como reage", "encosto"],
+  "9": ["Larva Astral", "Larva astral", "um hábito ou pensamento que volta, por mais que o queira largar", "astral"],
+  "10": ["Ataque Psíquico Ativo", "Pensamentos hostis de alguém", "sente mal-estar ao falar ou pensar em certa pessoa", "ataque"],
+  "11": ["Implante Energético", "Implante energético", "sente um peso sempre no mesmo ponto do corpo", "ataque"],
+  "12": ["Chip Energético", "Influência à distância", "pode sentir-se observado ou influenciado sem saber por quem", "ataque"],
+  "13": ["Campo Electromagnético", "Ambiente elétrico carregado", "dorme pior ou cansa-se mais numa certa divisão", "local"],
+  "14": ["Geopatia", "Perturbação do local", "há um sítio da casa ou do trabalho onde nunca se sente bem", "local"],
+  "15": ["Vínculo/Cordão Kármico Negativo", "Cordão kármico", "fica exausto depois de estar com certa pessoa, mesmo sem discussão", "cordao"],
+  "16": ["Amarração", "Amarração", "quer seguir em frente e há algo que o puxa para trás", "amarra"],
+  "17": ["Ligação a Pessoa Tóxica", "Ligação que suga energia", "sente-se pior depois de falar com certa pessoa", "cordao"],
+  "18": ["Miasma Ancestral", "Herança familiar pesada", "repete dificuldades que já viu nos pais ou avós", "familia"],
+  "19": ["Praga/Maldição de Linhagem", "Peso antigo na linhagem", "a mesma contrariedade atravessa várias gerações", "familia"],
+  "20": ["Padrão Repetido na Família", "Ciclo de família", "certas histórias repetem-se na família sem se perceber porquê", "familia"],
+  "21": ["Karma de Vidas Passadas", "Karma de vidas passadas", "há um bloqueio forte sem explicação nesta vida", "karma"],
+  "22": ["Voto de Pobreza", "Voto de pobreza antigo", "trabalha muito e o dinheiro não fica", "karma"],
+  "23": ["Voto de Solidão/Castidade", "Voto de solidão antigo", "quando uma relação fica séria, algo a trava", "karma"],
+  "24": ["Voto de Silêncio", "Voto de silêncio antigo", "custa fazer-se ouvir, mesmo quando tem razão", "karma"],
+  "25": ["Contrato Kármico de Dependência", "Laço antigo de dependência", "custa afastar-se de alguém, mesmo sabendo que lhe faz mal", "karma"],
+  "26": ["Bloqueio Emocional Reprimido", "Emoções guardadas", "chora ou irrita-se sem saber bem porquê", "emocional"],
+  "27": ["Trauma Não Resolvido", "Ferida antiga por sarar", "há situações que o fazem reviver o que já passou", "emocional"],
+  "28": ["Padrão Autossabotador", "Autossabotagem", "quando algo começa a correr bem, acaba por recuar", "emocional"],
+  "29": ["Culpa Inconsciente", "Culpa escondida", "custa-lhe aceitar um elogio ou uma ajuda", "emocional"],
+  "30": ["Medo Paralisante", "Medo que trava", "sabe o que tem de fazer, mas não avança", "emocional"],
+  "31": ["Ansiedade Energética Crónica", "Ansiedade constante", "sente o peito ou o estômago apertado mesmo em momentos calmos", "emocional"],
+  "32": ["Memória Celular de Trauma", "Marca guardada no corpo", "uma tensão no corpo volta quando recorda certas coisas", "emocional"],
+  "33": ["Egrégora Negativa", "Energia pesada de um grupo", "sente-se mal ao entrar em certo ambiente", "local"],
+  "34": ["Fragmentação da Alma", "Desligamento interior", "vive em piloto automático, como se uma parte de si tivesse ficado para trás", "karma"],
+  "35": ["Baixo Astral em Sonhos", "Energias pesadas no sono", "acorda mais cansado do que se deitou", "astral"],
+  "36": ["Sobrecarga de Empatia", "Absorção das energias dos outros", "vem de sítios com muita gente sem forças", "cordao"],
+  "37": ["Fadiga Energética Crónica", "Cansaço energético", "o cansaço mantém-se mesmo depois de descansar", "emocional"],
+  "38": ["Abundância bloqueada por crença herdada", "Crença que trava a abundância", "sente desconforto quando começa a ganhar mais", "familia"],
+  "39": ["Medo do Sucesso", "Medo do sucesso", "perto de conseguir, adia ou desiste", "emocional"],
+  "40": ["Bloqueio de Criatividade/Fertilidade", "Bloqueio criativo", "há um projeto ou desejo que não consegue fazer nascer", "emocional"]};
+const PESQUISA = [
+  ['bx:miasma','Miasma','limpeza'], ['bx:inveja','Olho gordo e inveja','protecao'], ['bx:magia','Magia','desfazer'], ['bx:amarra','Amarração','lacos'],
+  ['bx:encosto','Encostos e espiritual','espiritual'], ['bx:astral','Larvas e sono','limpeza'], ['bx:ataque','Ataques à distância','protecao'], ['bx:local','Casa, local e ambientes','casa'],
+  ['bx:cordao','Cordões e ligações','lacos'], ['bx:karma','Karma e votos','karma'], ['bx:familia','Herança familiar','karma'], ['bx:emocional','Bloqueios emocionais','emocional']
+];
+const INTERV = {
+  limpeza:['Limpeza energética','Limpeza energética com radiestesia e etiquetas de cura.'],
+  protecao:['Proteção','Trabalho de proteção, para fechar o campo a invejas e más intenções.'],
+  desfazer:['Desfazer trabalhos','Limpeza específica para desfazer o que foi enviado, seguida de proteção.'],
+  espiritual:['Limpeza espiritual','Limpeza espiritual para afastar e encaminhar a presença, com oração e proteção.'],
+  casa:['Limpeza da casa ou local','Limpeza energética da casa ou do local onde se sente pior.'],
+  lacos:['Corte de laços','Corte de laços e ligações que esgotam.'],
+  karma:['Limpeza kármica','Trabalho sobre padrões antigos e de família.'],
+  chakras:['Reiki aos chakras','Sessões de Reiki para desbloquear e equilibrar os chakras.'],
+  aura:['Harmonização da aura','Harmonização das camadas da aura.'],
+  emocional:['Cuidado emocional','Acompanhamento para libertar mágoas e medos.']
+};
+const PERM = { sim:'Tenho permissão para avançar com o tratamento.', esperar:'Por agora é preciso esperar um pouco antes de avançar. Voltarei a confirmar.', nao:'Neste momento não tenho permissão para intervir. Respeito esse sinal e voltamos a ver mais tarde.' };
+GRUPOS.baixa = { nome:'Interferências e espiritual', ic:'🔎', rot:{ ok:'Não aparece', de:'A confirmar', bl:'Há sinais' }, itens: PESQUISA.map(x => [x[0], x[1]]) };
+GRUPOS.perm = { nome:'Permissão', ic:'🙏', rot:{ ok:'Permitido', de:'Esperar', bl:'Ainda não' }, itens:[['perm','Permissão para intervir']] };
 const chavesTudo = ['momento','energias','interf','chakras','aura','caminhos'];
 const triagemDe = (id, nome, grupos) => {
   const itens = grupos.flatMap(g => GRUPOS[g].itens.map(x => ({ g, k:x[0], pos:x[1], campo:x[2] || 'essencia' })));
   return { id, nome, tri:true, grupos, itens, pos: itens.map(x => x.pos), campos: itens.map(x => x.campo), ajuda:`Triagem de ${grupos.map(g => GRUPOS[g].nome.toLowerCase()).join(', ')}.` };
 };
-TIRAGENS.push(...chavesTudo.map(g => triagemDe('tri-' + g, GRUPOS[g].ic + ' ' + GRUPOS[g].nome, [g])), triagemDe('tri-tudo', '✨ Tudo junto', chavesTudo));
+TIRAGENS.push(...chavesTudo.map(g => triagemDe('tri-' + g, GRUPOS[g].ic + ' ' + GRUPOS[g].nome, [g])), triagemDe('tri-tudo', '✨ Tudo junto', chavesTudo), triagemDe('tri-aval', '🔎 Avaliação energética completa', ['momento','energias','baixa','chakras','aura','caminhos','perm']));
 const NOMES_ITEM = Object.fromEntries(Object.values(GRUPOS).flatMap(g => g.itens.map(x => [x[0], x[1]])));
+
+// Exemplos do dia a dia para o resumo: [pesado, pesado (outra forma), quando está bem]
+const EXEMPLOS = {"geral": ["anda a fazer o que tem de fazer, mas em esforço, como quem carrega um saco que ninguém vê", "há dias em que só apetece que o deixem em paz e não lhe peçam mais nada", "há mais leveza nos dias e as coisas pequenas voltam a saber bem"],
+  "en:vital": ["acorda com a sensação de não ter descansado e a meio do dia já só pensa em sentar-se", "vai adiando coisas simples, como arrumar ou sair, porque o corpo não acompanha", "levanta-se com mais vontade e chega ao fim do dia sem estar de rastos"],
+  "en:emocional": ["uma palavra mal dita estraga-lhe o dia, e às vezes vem um nó na garganta sem saber porquê", "responde torto a quem gosta e depois fica a remoer", "consegue ouvir uma crítica sem se desfazer por dentro"],
+  "en:mental": ["deita-se e a cabeça não desliga: repete conversas e imagina o que pode correr mal", "lê a mesma coisa duas vezes e custa decidir até o que é simples", "pensa com mais clareza e consegue pôr as preocupações de lado quando quer"],
+  "en:espiritual": ["sente um vazio, como se fizesse tudo em piloto automático", "deixou de ter aquela fé de que as coisas se vão compor", "volta a sentir que há um sentido no que faz e que não está só"],
+  "en:casa": ["chega a casa e, em vez de descansar, sente o ambiente a pesar", "há discussões por coisas pequenas que antes passavam ao lado", "a casa volta a ser o sítio onde apetece estar"],
+  "in:inveja": ["quando algo começa a correr bem, parece que logo aparece um contratempo", "depois de estar com certas pessoas, fica sem energia e sem saber explicar", "pode partilhar as suas alegrias sem sentir que perde força"],
+  "in:palavras": ["há comentários de outros que ficam a ecoar e lhe tiram a confiança", "sente que há quem não lhe queira assim tanto bem", "o que os outros dizem pesa muito menos"],
+  "in:presa": ["há uma tristeza ou um cansaço que nem parece seu e que não passa com descanso", "o sono anda agitado, com sonhos pesados", "sente-se mais em si, com o sono mais sossegado"],
+  "in:casa": ["há um canto ou uma divisão onde não se sente bem", "em casa andam todos mais irritadiços do que o costume", "respira-se melhor em casa"],
+  "in:trabalho": ["só de pensar em ir trabalhar já vem o aperto", "sai do trabalho com a cabeça cheia e leva o ambiente para casa", "o trabalho fica no trabalho"],
+  "in:proprios": ["é a pessoa que mais se critica: diz a si o que nunca diria a um amigo", "antecipa o pior e acaba por nem tentar", "trata-se com mais paciência"],
+  "chk:Raiz": ["o dinheiro e a segurança não saem da cabeça, mesmo quando não há urgência", "custa sentir os pés assentes: tudo parece incerto", "sente mais chão e segurança"],
+  "chk:Sacro": ["coisas que davam prazer agora passam sem graça", "há culpa quando tira tempo só para si", "volta a ter gosto e vontade de aproveitar"],
+  "chk:Plexo Solar": ["vem o aperto no estômago antes de uma conversa difícil", "diz que sim quando queria dizer que não", "decide com mais firmeza e sabe dizer que não"],
+  "chk:Coração": ["dá muito aos outros e fica à espera de um carinho que não chega", "há uma mágoa antiga que, de vez em quando, ainda dói", "consegue dar e receber sem se defender tanto"],
+  "chk:Garganta": ["engole o que queria dizer para não haver confusão", "ensaia a conversa na cabeça e, na hora, cala-se", "diz o que sente com calma"],
+  "chk:Terceiro Olho": ["sente uma coisa, pensa outra, e acaba por não saber em que acreditar", "tem a cabeça cheia e a intuição não se faz ouvir", "confia mais no que sente"],
+  "chk:Coroa": ["pergunta-se muitas vezes para quê tanto esforço", "sente que rezar ou parar já não lhe diz o mesmo", "sente paz e ligação"],
+  "chk:Estrela da Alma": ["sente que a vida podia ser outra coisa, mas não sabe qual", "há uma saudade de algo que não consegue nomear", "sente que está no seu caminho"],
+  "chk:Portal Estelar": ["anda com a cabeça longe e custa estar no momento", "sente tudo com muita intensidade e sem filtro", "está presente e sereno por dentro"],
+  "corpo:fisico": ["o corpo vai dando sinais: tensão nos ombros, peso, cansaço", "só repara que precisa de parar quando já não aguenta", "o corpo responde melhor"],
+  "corpo:etereo": ["a energia gasta-se depressa e demora a repor", "depois de sítios com muita gente, precisa de se recolher", "recupera forças com mais facilidade"],
+  "corpo:astral": ["as emoções sobem e descem no mesmo dia", "guarda, guarda, e um dia rebenta por uma coisa pequena", "as emoções andam mais assentes"],
+  "corpo:mental-inf": ["fica a fazer contas e cenários que não param", "agarra-se a uma preocupação e não larga", "a cabeça está mais arrumada"],
+  "corpo:mental-sup": ["custa ver a situação por outro lado", "sente que anda às voltas no mesmo sítio", "vê soluções que antes não via"],
+  "corpo:budico": ["a intuição avisa, mas não lhe dá ouvidos", "sente falta de ligação, mesmo acompanhado", "segue a intuição com mais confiança"],
+  "corpo:atmico": ["sente que perdeu um pouco o rumo", "custa encontrar um motivo que entusiasme", "sabe melhor o que quer"],
+  "caminhos": ["esforça-se, mas parece que tudo encrava à última hora", "as respostas que espera demoram e nada avança", "as coisas começam a desenrolar-se"],
+  "amor": ["há alturas em que se sente só, mesmo tendo alguém por perto", "fica à espera de um gesto ou de uma mensagem que tarda", "há mais entendimento e carinho"],
+  "trabalho": ["faz muito e sente que pouco reconhecem", "pensa em mudar, mas o medo de falhar trava", "o esforço começa a dar retorno"],
+  "dinheiro": ["o dinheiro entra e parece que desaparece", "faz contas antes de dormir", "há mais folga para respirar"],
+  "saude": ["vai aguentando e deixa a saúde para depois", "o cansaço anda a falar mais alto", "há mais disposição"],
+  "familia": ["quer proteger toda a gente e esquece-se de si", "há uma conversa por ter em família, que vai sendo adiada", "há mais paz entre os seus"],
+  "sentir": ["por fora diz que está tudo bem, por dentro sabe que não está", "sente um aperto no peito que não sabe explicar", "sente mais calma por dentro"],
+  "mo:vive": ["está numa fase em que parece que vem tudo ao mesmo tempo", "vive um impasse: já não quer como está, mas ainda não sabe como mudar", "a fase é mais favorável"],
+  "bloqueio": ["começa com vontade e, a meio, há sempre algo que o faz recuar", "há um receio antigo que ainda decide por si", "o que travava está a soltar"],
+  "mo:ajuda": ["custa pedir ajuda e prefere resolver tudo sozinho", "quem podia apoiar não sabe o que se passa", "tem com quem contar e sabe aproveitar"],
+  "tendencia": ["se nada mudar, o cansaço tende a arrastar-se", "o caminho pede paciência antes de abrir", "o que vem tem boas perspetivas"]};
 
 export async function renderBaralhos(main, ctx){
   const { db, fs, tenantId, escapeHtml: e, toast } = ctx;
@@ -117,9 +221,45 @@ export async function renderBaralhos(main, ctx){
   const media = cs => cs.reduce((a, c) => a + PONTOS[tomDe(c.b, c.id)], 0) / cs.length;
   const dia = r => { const g = r && r.generatedAt; const d = g && g.toDate ? g.toDate() : (g && g.seconds ? new Date(g.seconds * 1000) : null); return d ? d.toLocaleDateString('pt-PT') : ''; };
   const quando = r => { const g = r.generatedAt; return g && g.toMillis ? g.toMillis() : (g && g.seconds ? g.seconds * 1000 : 0); };
+  const aval = () => S.res && S.tiragem === 'tri-aval';
+  const posDe = k => tiragem().itens.findIndex(x => x.k === k);
+  const cartasDe = k => S.res[posDe(k)].cartas;
+  const aparece = k => nivel(media(cartasDe(k))) === 'bl';
+  const permissao = () => ({ ok:'sim', de:'esperar', bl:'nao' })[nivel(media(S.res[posDe('perm')].cartas))];
+  // qual das 40: a carta pesada dessa família decide
+  function energiaDe(k){
+    const fam = k.slice(3), nums = Object.keys(ENERGIAS40).filter(n => ENERGIAS40[n][3] === fam);
+    const semente = cartasDe(k).map(c => c.id).join('+').split('').reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7);
+    const n = nums[semente % nums.length];
+    return { n, ecra: ENERGIAS40[n][0], nome: ENERGIAS40[n][1], exemplo: ENERGIAS40[n][2] };
+  }
+  const detetadas = () => PESQUISA.filter(x => aparece(x[0])).map(x => ({ ...energiaDe(x[0]), k:x[0], iv:x[2] }));
+  function intervencoes(){
+    const A = areasAgora(), sug = new Set(detetadas().map(x => x.iv));
+    if (Object.keys(A).some(k => k.startsWith('chk:') && nivel(A[k]) === 'bl')) sug.add('chakras');
+    if (Object.keys(A).some(k => k.startsWith('corpo:') && nivel(A[k]) === 'bl')) sug.add('aura');
+    return Object.keys(INTERV).filter(k => sug.has(k));
+  }
+  function relatorioPesquisa(){
+    if (!aval()) return [];
+    const A = areasAgora(), paras = [];
+    const sim = detetadas(), nao = PESQUISA.filter(x => !aparece(x[0]));
+    paras.push({ titulo:'🔎 Energias que as cartas mostram', linhas: sim.length ? sim.map(x => '• ' + x.nome + ': ' + x.exemplo + '.').concat('Tudo isto se trabalha com calma, sem motivo para medo.') : ['As cartas não mostram invejas, trabalhos, encostos nem outras das 40 energias pesquisadas.'] });
+    if (nao.length && sim.length) paras.push({ titulo:'✅ O que não aparece', linhas: nao.map(x => '• ' + x[1]) });
+    const blq = (pre) => Object.keys(A).filter(k => k.startsWith(pre) && nivel(A[k]) !== 'ok').map(k => nomeArea(k).replace(/^Chakra /, '') + (nivel(A[k]) === 'bl' ? ' (bloqueado)' : ' (em desarmonia)'));
+    paras.push({ titulo:'🌀 Chakras', linhas:[blq('chk:').length ? blq('chk:').join(', ') + '.' : 'Estão equilibrados.'] });
+    paras.push({ titulo:'🧬 Camadas da aura', linhas:[blq('corpo:').length ? blq('corpo:').join(', ') + '.' : 'Estão equilibradas.'] });
+    const cam = GRUPOS.caminhos.itens.map(x => x[0]).filter(k => A[k] != null);
+    const fech = cam.filter(k => nivel(A[k]) !== 'ok').map(k => '• ' + nomeArea(k) + ': ' + (nivel(A[k]) === 'bl' ? 'bloqueado' : 'ainda a abrir'));
+    paras.push({ titulo:'🛤️ Caminhos', linhas: fech.length ? fech : ['Os caminhos estão abertos.'] });
+    paras.push({ titulo:'🙏 Permissão', linhas:[PERM[permissao()]] });
+    const iv = intervencoes();
+    paras.push({ titulo:'🛠️ O que aconselho', linhas: iv.length ? iv.map(k => '• ' + INTERV[k][1]) : ['Neste momento não vejo necessidade de uma nova intervenção.'] });
+    return paras;
+  }
   function areasAgora(){
     const A = {}, t = tiragem();
-    if (t.tri) t.itens.forEach((x, i) => { if (x.k !== 'conselho') A[x.k] = media(S.res[i].cartas); });
+    if (t.tri) t.itens.forEach((x, i) => { if (x.k === 'conselho' || x.k === 'perm') return; A[x.k] = x.g === 'baixa' ? (aparece(x.k) ? 0 : 2) : media(S.res[i].cartas); });
     else if (S.tema !== 'geral' && S.tema !== 'conselho') A[S.tema] = media(S.res.flatMap(r => r.cartas));
     A.geral = media(S.res.flatMap(r => r.cartas));
     return A;
@@ -160,7 +300,7 @@ export async function renderBaralhos(main, ctx){
     const A = areasAgora(), ks = Object.keys(A).filter(k => k !== 'geral');
     const pesadas = ks.filter(k => nivel(A[k]) === 'bl').length, piorou = new Set(comp.flatMap(c => c.linhas.filter(l => l.k !== 'geral' && mudanca(l) === 'pior').map(l => l.k))).size;
     const fechado = A.caminhos != null && nivel(A.caminhos) === 'bl';
-    if (!tiragem().tri && !comp.length) return 'omitir';
+    if (!tiragem().tri && !comp.length) return nivel(A.geral) === 'bl' ? 'confirmar' : 'nao';
     const parte = ks.length ? pesadas / ks.length : 0;
     if ((tiragem().tri && parte >= 0.45) || (fechado && piorou >= 2)) return 'sim';
     if ((tiragem().tri && parte >= 0.25) || piorou >= 2 || fechado || (!ks.length && nivel(A.geral) === 'bl')) return 'confirmar';
@@ -175,16 +315,50 @@ export async function renderBaralhos(main, ctx){
       g ? ({ melhor:'No geral, está melhor do que estava.', pior:'No geral, está um momento mais exigente do que o anterior.', igual:'No geral, mantém-se parecido.' })[mudanca(g)] : '' ].filter(Boolean);
   }
   function resumo(comNomes){
-    const todas = S.res.flatMap((r, i) => r.cartas.map(c => ({ ...c, pos: r.pos, x: corpoCarta(c.b, c.id), tom: tomDe(c.b, c.id) })));
+    const itens = tiragem().itens || [];
+    const todas = S.res.flatMap((r, i) => r.cartas.map(c => ({ ...c, item: itens[i] || {}, pos: r.pos, x: corpoCarta(c.b, c.id), tom: tomDe(c.b, c.id) })));
     const n = t => todas.filter(c => c.tom === t).length;
     const conta = {}; todas.forEach(c => conta[c.x.naipe] = (conta[c.x.naipe] || 0) + 1);
     const forte = Object.keys(conta).sort((a, b) => conta[b] - conta[a])[0];
     // na posição «Conselho» lê-se o conselho da carta, não a descrição
     const curto = c => { const [n, v] = c.id.split(':'), aconselha = c.pos === 'Conselho'; return c.b === 'zen' ? D.cartas.find(z => z.id === c.id)[aconselha ? 'conselho' : 'essencia'] : ((aconselha && ((ctx.normal.RICO[n] || {})[v] || [])[2]) || ctx.normal.SIGNIF[n][v]); };
-    const lista = todas.map(c => { const t = String(curto(c)).replace(/\.$/, ''); return `${c.tom === 's' ? '🟢' : (c.tom === 't' ? '🟡' : '🔴')} ${c.pos}${comNomes ? ' — ' + c.x.titulo : ''}: ${t.charAt(0).toLowerCase() + t.slice(1)}.`; });
+    const lista = todas.map(c => { const t = String(curto(c)).replace(/\.$/, ''); if (c.item.g === 'baixa') return `🔎 ${c.pos}${comNomes ? ' — ' + c.x.titulo : ''}: ${aparece(c.item.k) ? 'aparece (' + energiaDe(c.item.k).nome.toLowerCase() + ')' : 'não aparece'}.`;
+      if (c.item.g === 'perm') return `🙏 ${c.pos}${comNomes ? ' — ' + c.x.titulo : ''}.`;
+      return `${c.tom === 's' ? '🟢' : (c.tom === 't' ? '🟡' : '🔴')} ${c.pos}${comNomes ? ' — ' + c.x.titulo : ''}: ${t.charAt(0).toLowerCase() + t.slice(1)}.`; });
     const sintese = `Ao todo ${todas.length === 1 ? 'saiu 1 carta' : 'saíram ' + todas.length + ' cartas'}: ${n('s')} favoráveis, ${n('t')} em movimento e ${n('n')} que pedem atenção.` + (todas.length > 2 && conta[forte] > 1 ? ` No conjunto, ${RUMO[forte]}.` : '') +
       (n('s') > n('n') ? ' O balanço é positivo.' : (n('n') > n('s') ? ' É uma fase que pede cuidado e paciência, e que se pode trabalhar.' : ' Há um equilíbrio entre o que ajuda e o que ainda pesa.'));
     return { lista, sintese };
+  }
+
+  // Resumo corrido, na linguagem da pessoa: o que sente, como estava, como está e o que fazer
+  function retrato(){
+    const A = areasAgora(), comp = comparar(), primeiro = (S.nome.trim() || 'Paciente').split(/\s+/)[0];
+    const sem = [...S.res.flatMap(r => r.cartas.map(c => c.id)).join('') + S.nome].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7);
+    const ex = (k, v, i) => { const x = EXEMPLOS[k]; return x ? (nivel(v) === 'ok' ? x[2] : x[(sem + i) % 2]) : ''; };
+    const Ma = t => t.charAt(0).toUpperCase() + t.slice(1);
+    let ks = Object.keys(A).filter(k => k !== 'geral' && EXEMPLOS[k]); if (!ks.length) ks = ['geral'];
+    const pesa = ks.filter(k => nivel(A[k]) !== 'ok').sort((a, b) => A[a] - A[b]).slice(0, 5);
+    const bem = ks.filter(k => nivel(A[k]) === 'ok').slice(0, 3);
+    const paras = [];
+    const bloco = (titulo, linhas) => { if (linhas.length) paras.push({ titulo, linhas }); };
+    bloco('💬 Veja se se reconhece', pesa.length ? [`${primeiro}, pelo que vi, é possível que ultimamente se passe isto consigo:`, ...pesa.map((k, i) => (nivel(A[k]) === 'bl' ? '• ' : '• Por vezes, ') + (nivel(A[k]) === 'bl' ? Ma(ex(k, A[k], i)) : ex(k, A[k], i)) + '.')]
+      : [`${primeiro}, pelo que vi, está numa fase mais serena: ${ex('geral', 2, 0)}.`]);
+    bloco('✨ O que já está bem', bem.map((k, i) => '• ' + Ma(ex(k, A[k], i)) + '.'));
+    // como estava e como está (comparação com a limpeza, se houver; senão com a última leitura)
+    const c = comp[comp.length - 1];
+    if (c){
+      const de = q => c.linhas.filter(l => l.k !== 'geral' && EXEMPLOS[l.k] && mudanca(l) === q).slice(0, 3);
+      const linhas = [
+        ...de('melhor').map((l, i) => `🌱 ${nomeArea(l.k)}: da última vez via-se isto: «${Ma(ex(l.k, l.antes, i))}». Hoje ${nivel(l.agora) === 'ok' ? ex(l.k, l.agora, i) : 'já há sinais de melhoria, embora ainda não esteja resolvido'}.`),
+        ...de('igual').filter(l => nivel(l.agora) !== 'ok').map(l => `🟡 ${nomeArea(l.k)}: mantém-se como estava e ainda precisa de cuidado.`),
+        ...de('pior').map((l, i) => `🔎 ${nomeArea(l.k)}: pesa mais do que antes. Pode notar que ${ex(l.k, l.agora, i)}.`)];
+      const g = c.linhas.find(l => l.k === 'geral');
+      if (g) linhas.push({ melhor:'No conjunto, está melhor do que estava. O que fez valeu a pena.', pior:'No conjunto, este momento está mais pesado do que o anterior. Não é voltar ao zero: é sinal de que há coisas a cuidar.', igual:'No conjunto, está parecido com a última vez.' }[mudanca(g)]);
+      bloco('🔁 Como estava e como está', linhas);
+    } else bloco('🔁 Como estava e como está', ['Ainda não tenho uma consulta anterior para comparar. Na próxima, mostro-lhe o que mudou.']);
+    if (!aval() && LIMPEZA[S.limpeza]) bloco('🕊️ Precisa de nova limpeza?', [LIMPEZA[S.limpeza] + (S.limpeza !== 'nao' && pesa.some(k => !['sentir','mo:vive','tendencia','mo:ajuda','geral'].includes(k)) ? ' O que mais pede atenção: ' + pesa.filter(k => !['sentir','mo:vive','tendencia','mo:ajuda','geral'].includes(k)).slice(0, 3).map(k => nomeArea(k).toLowerCase()).join(', ') + '.' : '')]);
+    bloco('🤍 E agora diga-me', ['Qual destas frases é mais a sua? Responda-me com sinceridade, mesmo que alguma não lhe diga nada: ajuda-me a cuidar melhor de si.']);
+    return paras;
   }
 
   function modelo(){
@@ -194,7 +368,7 @@ export async function renderBaralhos(main, ctx){
     const blocos = [{ tipo:'texto', titulo:'💛 Para começar', paras:[`${primeiro}, olhei com calma para a sua situação${S.tema === 'geral' ? '' : ', com atenção a este assunto: ' + tema}. ${S.pergunta ? 'A pergunta era: «' + S.pergunta.trim() + '». ' : ''}Deixo aqui o que senti.`] }];
     if (S.tiragem === 'simnao' || S.tiragem === 'caminhos') blocos.push({ tipo:'texto', titulo: S.tiragem === 'simnao' ? 'Resposta' : 'Os seus caminhos', paras:[veredicto(S.res)] });
     const T = tiragem();
-    if (T.tri) T.grupos.forEach(g => {
+    if (T.tri) T.grupos.filter(g => g !== 'baixa' && g !== 'perm').forEach(g => {
       const G = GRUPOS[g], itens = T.itens.map((x, i) => ({ ...x, r:S.res[i] })).filter(x => x.g === g);
       const linhas = itens.filter(x => x.k !== 'conselho');
       blocos.push({ tipo:'quadro', titulo: G.ic + ' ' + G.nome, colunas:['Agora'], rotulos: G.rot, semTotais: true, linhas: linhas.map(x => ({ nome: x.pos, estados:[nivel(media(x.r.cartas))] })) });
@@ -215,7 +389,8 @@ export async function renderBaralhos(main, ctx){
     if (passadas.length) blocos.push({ tipo:'barras', titulo:'📈 A sua evolução', itens: passadas.map(x => ({ data: dia(x), v: x.dados.areas.geral })).concat({ data:'Hoje', v: areasAgora().geral }).map(x => ({ nome: x.data, valor: x.v * 50, texto: ROT[nivel(x.v)] })) });
     const r = resumo(S.nomes);
     blocos.push({ tipo:'texto', titulo:'🃏 Resumo das cartas que saíram', paras:[...r.lista, r.sintese] });
-    if (LIMPEZA[S.limpeza]) blocos.push({ tipo:'texto', titulo:'🕊️ E a seguir?', paras:[LIMPEZA[S.limpeza]] });
+    relatorioPesquisa().forEach(p => blocos.push({ tipo:'texto', titulo: p.titulo, paras: p.linhas }));
+    retrato().forEach(p => blocos.push({ tipo:'texto', titulo: p.titulo, paras: p.linhas }));
     blocos.push({ tipo:'texto', titulo:'🌱 A sua parte também conta', paras:['Uma leitura mostra tendências, não decide por si. O que mudar depende também das escolhas que fizer e da constância com que cuidar de si.'] });
     return { titulo:`Relatório de ${nome}`, nome:'', data: new Date().toLocaleDateString('pt-PT'), blocos, assinatura: ctx.assinatura, semAutonomia: true };
   }
@@ -239,7 +414,7 @@ export async function renderBaralhos(main, ctx){
     const escolhas = listas().map(b => `<p style="margin:10px 0 4px;"><b>${b === 'normal' ? '🃏 Baralho normal' : '🧘 Baralho Zen'}</b></p>` + t.pos.map((p, i) => `<label>${i + 1}. ${p}</label><select data-carta="${b + i}"><option value="">Que carta saiu?</option>${
       b === 'normal' ? Object.keys(NAIPE_N).map(n => `<optgroup label="${NAIPE_N[n]}">${normais().filter(c => c.naipe === n).map(c => `<option value="${c.id}" ${S.escolhidas[b + i] === c.id ? 'selected' : ''}>${nomeN(c.id)}</option>`).join('')}</optgroup>`).join('')
       : Object.keys(NAIPE).map(n => `<optgroup label="${NAIPE[n][1]}">${D.cartas.filter(c => c.naipe === n).map(c => `<option value="${c.id}" ${S.escolhidas[b + i] === c.id ? 'selected' : ''}>${c.numero} · ${e(c.nome)} (${e(c.en)})</option>`).join('')}</optgroup>`).join('')}</select>`).join('')).join('');
-    return `<div class="card" style="border:2px solid var(--primary);"><h3>⚡ Triagem automática</h3><p class="muted">Escreva o nome em baixo e toque no que quer ver.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">${TIRAGENS.filter(x => x.tri).map(x => `<button type="button" class="${x.id === 'tri-tudo' ? 'primary' : 'ghost'}" data-auto="${x.id}" style="padding:11px 4px;${x.id === 'tri-tudo' ? 'grid-column:1/-1;' : ''}">${x.nome}</button>`).join('')}</div></div><div class="card"><label>Paciente</label><input id="bzNome" autocomplete="off" placeholder="🔍 Toque e escreva o nome" value="${e(S.nome)}"><div id="bzSug"></div>
+    return `<div class="card" style="border:2px solid var(--primary);"><h3>⚡ Triagem automática</h3><p class="muted">Escreva o nome em baixo e toque no que quer ver.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">${TIRAGENS.filter(x => x.tri).map(x => `<button type="button" class="${x.id === 'tri-aval' ? 'primary' : 'ghost'}" data-auto="${x.id}" style="padding:11px 4px;${x.id === 'tri-aval' ? 'grid-column:1/-1;order:-1;' : (x.id === 'tri-tudo' ? 'grid-column:1/-1;' : '')}">${x.nome}</button>`).join('')}</div></div><div class="card"><label>Paciente</label><input id="bzNome" autocomplete="off" placeholder="🔍 Toque e escreva o nome" value="${e(S.nome)}"><div id="bzSug"></div>
       <label>Sobre o que é a pergunta?</label><div>${TEMAS.map(x => chip(S.tema === x[0], x[1], `data-tema="${x[0]}"`)).join('')}</div>
       <label>A pergunta (opcional)</label><textarea id="bzPerg" rows="2">${e(S.pergunta)}</textarea></div>
     <div class="card">${S.so ? '' : `<label>Que baralho?</label><div>${[['sugerir','💡 A app sugere'],['normal','🃏 Normal'],['zen','🧘 Zen'],['ambos','✨ Os dois']].map(x => chip(S.baralho === x[0], x[1], `data-bar="${x[0]}"`)).join('')}</div>
@@ -255,18 +430,20 @@ export async function renderBaralhos(main, ctx){
   function htmlExtra(){
     const comp = comparar(), r = resumo(true), cor = { ok:'#2e7d32', de:'#d68910', bl:'#c0392b' }, rot = { ok:'Favorável', de:'A definir', bl:'Atenção' };
     const bola = v => `<span style="color:${cor[nivel(v)]};font-weight:700;">${rot[nivel(v)]}</span>`;
-    return `<div class="card"><h3>🃏 Resumo das cartas</h3>${r.lista.map(x => `<p style="margin:6px 0;">${e(x)}</p>`).join('')}<p style="margin-top:10px;font-weight:700;">${e(r.sintese)}</p>
+    const P = relatorioPesquisa();
+    return `${P.length ? `<div class="card"><h3>🔎 Avaliação energética</h3>${P.map(p => `<p style="font-weight:700;margin:12px 0 4px;">${p.titulo}</p>${p.linhas.map(l => `<p style="margin:5px 0;">${e(l)}</p>`).join('')}`).join('')}</div>` : ''}<div class="card" style="border:2px solid var(--primary);"><h3>📝 Resumo completo para o paciente</h3>${retrato().map(p => `<p style="font-weight:700;margin:12px 0 4px;">${p.titulo}</p>${p.linhas.map(l => `<p style="margin:5px 0;">${e(l)}</p>`).join('')}`).join('')}</div>
+    <div class="card"><h3>🃏 Resumo das cartas</h3>${r.lista.map(x => `<p style="margin:6px 0;">${e(x)}</p>`).join('')}<p style="margin-top:10px;font-weight:700;">${e(r.sintese)}</p>
       <label style="display:flex;gap:8px;align-items:center;font-weight:400;"><input type="checkbox" id="bzNomes" style="width:auto;" ${S.nomes ? 'checked' : ''}> Mostrar os nomes das cartas no relatório</label></div>
     <div class="card"><h3>📊 Comparação</h3>${comp.length ? comp.map(c => `<p style="font-weight:700;margin:10px 0 4px;">${e(c.titulo)}</p>${c.linhas.map(l => `<p style="margin:3px 0;">${nomeArea(l.k)}: ${bola(l.antes)} → ${bola(l.agora)}</p>`).join('')}${textoMudancas(c).map(t => `<p class="muted" style="margin:4px 0;">${e(t)}</p>`).join('')}`).join('') : `<p class="muted">${ficha() ? 'Ainda não há consultas anteriores para comparar. Guarde esta leitura na ficha e a próxima já compara.' : 'Escolha um paciente com ficha para comparar com o anterior.'}</p>`}
-      <p class="muted" style="font-size:.8rem;">A comparação é uma indicação dada pelas cartas. Para decidir uma limpeza, confirme com o pêndulo.</p></div>
-    <div class="card"><h3>🕊️ Precisa de nova limpeza?</h3><p class="muted">A app sugere, mas quem decide é o terapeuta.</p><div>${[['sim','Sim, precisa'],['confirmar','A confirmar'],['nao','Não precisa'],['omitir','Não escrever']].map(x => chip(S.limpeza === x[0], x[1], `data-limp="${x[0]}"`)).join('')}</div></div>`;
+      <p class="muted" style="font-size:.8rem;">A comparação é uma indicação dada pelas cartas.</p></div>
+    <div class="card" style="${aval() ? 'display:none;' : ''}"><h3>🕊️ Precisa de nova limpeza?</h3><p class="muted">A app sugere, mas quem decide é o terapeuta.</p><div>${[['sim','Sim, precisa'],['confirmar','A confirmar'],['nao','Não precisa'],['omitir','Não escrever']].map(x => chip(S.limpeza === x[0], x[1], `data-limp="${x[0]}"`)).join('')}</div></div>`;
   }
   function htmlGrupos(){
     const t = tiragem(), cor = { ok:'#2e7d32', de:'#d68910', bl:'#c0392b' };
     return t.grupos.map(g => `<h4 style="margin:16px 0 4px;">${GRUPOS[g].ic} ${GRUPOS[g].nome}</h4>` + t.itens.map((x, i) => x.g !== g ? '' : (() => {
-      const n = nivel(media(S.res[i].cartas)); if (x.k === 'conselho') return `<details style="border-left:6px solid #7a5fb0;padding:8px 10px;margin:4px 0;background:#faf9fc;border-radius:6px;"><summary>🧭 Conselho: <b>toque para ler</b></summary>${S.res[i].cartas.map(c => cartaHTML(c, x.campo)).join('')}</details>`;
-      return `<details style="border-left:6px solid ${cor[n]};padding:8px 10px;margin:4px 0;background:#faf9fc;border-radius:6px;"><summary>${e(x.pos)}: <b style="color:${cor[n]};">${GRUPOS[g].rot[n]}</b></summary>${S.res[i].cartas.map(c => cartaHTML(c, x.campo)).join('')}</details>`;
-    })()).join('')).join('') + '<p class="muted" style="font-size:.8rem;">Toque numa linha para ver a carta. É uma indicação das cartas: confirme com o pêndulo.</p>';
+      const n = x.g === 'baixa' ? (aparece(x.k) ? 'bl' : 'ok') : nivel(media(S.res[i].cartas)); if (x.k === 'conselho') return `<details style="border-left:6px solid #7a5fb0;padding:8px 10px;margin:4px 0;background:#faf9fc;border-radius:6px;"><summary>🧭 Conselho: <b>toque para ler</b></summary>${S.res[i].cartas.map(c => cartaHTML(c, x.campo)).join('')}</details>`;
+      return `<details style="border-left:6px solid ${cor[n]};padding:8px 10px;margin:4px 0;background:#faf9fc;border-radius:6px;"><summary>${e(x.pos)}: <b style="color:${cor[n]};">${x.g === 'baixa' ? (n === 'bl' ? 'Aparece: ' + e(energiaDe(x.k).ecra) : 'Não aparece') : GRUPOS[g].rot[n]}</b></summary>${S.res[i].cartas.map(c => cartaHTML(c, x.campo)).join('')}</details>`;
+    })()).join('')).join('') + '<p class="muted" style="font-size:.8rem;">Toque numa linha para ver a carta. É uma indicação das cartas.</p>';
   }
   function htmlResultado(){
     return `<div class="card"><h3>Leitura${S.nome ? ' de ' + e(S.nome) : ''}</h3>${['simnao','caminhos'].includes(S.tiragem) ? `<p style="font-size:1.3rem;font-weight:800;">${veredicto(S.res)}</p>` : ''}
