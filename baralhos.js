@@ -106,7 +106,7 @@ const triagemDe = (id, nome, grupos) => {
   const itens = grupos.flatMap(g => GRUPOS[g].itens.map(x => ({ g, k:x[0], pos:x[1], campo:x[2] || 'essencia' })));
   return { id, nome, tri:true, grupos, itens, pos: itens.map(x => x.pos), campos: itens.map(x => x.campo), ajuda:`Triagem de ${grupos.map(g => GRUPOS[g].nome.toLowerCase()).join(', ')}.` };
 };
-TIRAGENS.push(...chavesTudo.map(g => triagemDe('tri-' + g, GRUPOS[g].ic + ' ' + GRUPOS[g].nome, [g])), triagemDe('tri-tudo', '✨ Tudo junto', chavesTudo), triagemDe('tri-aval', '🔎 Avaliação energética completa', ['momento','energias','baixa','chakras','aura','caminhos','perm']));
+TIRAGENS.push(...chavesTudo.map(g => triagemDe('tri-' + g, GRUPOS[g].ic + ' ' + GRUPOS[g].nome, [g])), triagemDe('tri-tudo', '✨ Tudo junto', chavesTudo), triagemDe('tri-aval', '🔎 Avaliação energética completa', ['energias','baixa','chakras','aura','caminhos','perm']));
 const NOMES_ITEM = Object.fromEntries(Object.values(GRUPOS).flatMap(g => g.itens.map(x => [x[0], x[1]])));
 
 // Exemplos do dia a dia para o resumo: [pesado, pesado (outra forma), quando está bem]
@@ -159,7 +159,7 @@ export async function renderBaralhos(main, ctx){
   try {
     (await fs.getDocs(fs.collection(db, ...base))).forEach(x => { if (x.id === 'cartas') D.cartas = x.data().cartas; else if (x.id.startsWith('foto_')) D.fotos[x.id.slice(5)] = x.data().img; });
   } catch (err){ main.innerHTML = `<div class="card">Não consegui abrir o baralho (${e(err.code || err.message)}).</div>`; return; }
-  const S = { so: ctx.so || '', aba:'leitura', paciente:'', nome:'', tema:'geral', baralho: ctx.so || 'sugerir', tiragem:'tres', pergunta:'', modo:'escolher', escolhidas:{}, res:null, obs:'', hist:null, limpeza:'omitir', nomes:true, pack:'', quem:'', gravado:'' };
+  const S = { so: ctx.so || '', aba:'leitura', paciente:'', nome:'', tema:'geral', baralho: ctx.so || 'sugerir', tiragem:'tres', pergunta:'', modo:'escolher', escolhidas:{}, res:null, obs:'', hist:null, limpeza:'omitir', nomes:true, pack:'', quem:'', gravado:'', cruzar:false };
   const $ = id => main.querySelector('#' + id);
   const chip = (on, txt, attr) => `<button type="button" ${attr} class="${on ? 'primary' : 'ghost'}" style="width:auto;padding:8px 12px;margin:3px;">${txt}</button>`;
   const qual = () => { const q = S.baralho === 'sugerir' ? SUGESTAO[S.tema] : S.baralho; return D.cartas ? q : 'normal'; };
@@ -239,6 +239,7 @@ export async function renderBaralhos(main, ctx){
     const A = areasAgora(), sug = new Set(detetadas().map(x => x.iv));
     if (Object.keys(A).some(k => k.startsWith('chk:') && nivel(A[k]) === 'bl')) sug.add('chakras');
     if (Object.keys(A).some(k => k.startsWith('corpo:') && nivel(A[k]) === 'bl')) sug.add('aura');
+    if (Object.keys(A).some(k => (k.startsWith('en:') || GRUPOS.caminhos.itens.some(x => x[0] === k)) && nivel(A[k]) === 'bl')) sug.add('limpeza');
     return Object.keys(INTERV).filter(k => sug.has(k));
   }
   // consultas já pagas, a partir dos pacotes da ficha (o terapeuta pode corrigir)
@@ -255,35 +256,47 @@ export async function renderBaralhos(main, ctx){
   const etiquetas = () => ctx.protocolo(dadosTriagem(), (S.hist || {}).todos || []);
   function plano(){
     const iv = intervencoes(), c = consultas(), perm = permissao(), n1 = c.faltam === 1 ? '1 consulta paga' : c.faltam + ' consultas pagas';
-    if (!iv.length) return [{ titulo:'🛠️ É preciso fazer alguma coisa?', linhas:['Não. Pelo que as cartas mostram, neste momento não é necessário fazer nada.'].concat(c.estado === 'pagas' && c.faltam ? [`Tem ainda ${n1}: podemos usar para manutenção, se quiser, ou ficam guardadas para quando precisar.`] : c.estado === 'terminado' ? ['As consultas combinadas já terminaram e não vejo necessidade de continuar.'] : []) }];
-    const faco = iv.map(k => '• ' + INTERV[k][1]).concat('O método é a limpeza com pêndulo e etiquetas de cura, acompanhada de salmos e orações.');
-    if (perm !== 'sim') return [{ titulo:'🛠️ O que é preciso fazer', linhas: faco.concat('Antes de avançar é preciso ter permissão. Volto a ver e depois digo-lhe.') }];
-    const fim = c.estado === 'pagas' ? [`Isto está incluído: tem ainda ${c.faltam ? n1 : 'consultas pagas'}. É o que vou fazer consigo nas próximas.`]
-      : c.estado === 'terminado' ? ['As consultas combinadas já terminaram. Pelo que vejo, aconselho uma nova consulta para tratar disto.', 'Quer avançar? Diga-me, e combinamos. A decisão é sua.']
-      : ['Para tratar disto aconselho uma consulta.', 'Quer avançar? Diga-me, e combinamos. A decisão é sua.'];
-    return [{ titulo:'🛠️ O que é preciso fazer', linhas: faco }, { titulo:'📅 Os próximos passos', linhas: fim }];
+    if (!iv.length) return [{ titulo:'🛠️ É preciso fazer alguma coisa?', linhas:['Não. Neste momento não é necessário fazer nada.'].concat(c.estado === 'pagas' && c.faltam ? [`Tem ainda ${n1}: podemos usar para manutenção, se quiser, ou ficam guardadas.`] : c.estado === 'terminado' ? ['As consultas combinadas já terminaram e não vejo necessidade de continuar.'] : []) }];
+    const A = areasAgora(), det = detetadas(), mau = g => GRUPOS[g].itens.map(x => x[0]).filter(k => A[k] != null && nivel(A[k]) !== 'ok').map(k => k === 'caminhos' ? 'no geral' : nomeArea(k).replace(/^Chakra /, ''));
+    const limpar = [];
+    if (det.length) limpar.push('• Limpar: ' + det.map(x => x.nome.toLowerCase()).join(', ') + '.');
+    if (mau('energias').length) limpar.push('• Repor a energia: ' + mau('energias').join(', ').toLowerCase() + '.');
+    if (mau('chakras').length) limpar.push('• Desbloquear e equilibrar os chakras: ' + mau('chakras').join(', ') + '.');
+    if (mau('aura').length) limpar.push('• Limpar e harmonizar a aura: ' + mau('aura').join(', ').toLowerCase() + '.');
+    if (mau('caminhos').length) limpar.push('• Abrir os caminhos: ' + mau('caminhos').join(', ').toLowerCase() + '.');
+    if (perm !== 'sim') return [{ titulo:'🙏 Permissão', linhas:[PERM[perm]] }, { titulo:'🧹 O que é aconselhável limpar', linhas: limpar }];
+    const et = etiquetas().map(x => x.pt);
+    const out = [{ titulo:'🙏 Permissão', linhas:[PERM.sim] },
+      { titulo:'🧹 O que vai ser limpo', linhas: limpar.concat('A limpeza é feita com pêndulo e etiquetas de cura, acompanhada de salmos e orações.') }];
+    if (et.length) out.push({ titulo:'🌿 Protocolo', linhas:[[...new Set(et)].join(' · ') + '.'] });
+    out.push({ titulo:'📅 Próximos passos', linhas: c.estado === 'pagas' ? [`Está incluído: tem ainda ${c.faltam ? n1 : 'consultas pagas'}. É o que vou fazer nas próximas.`]
+      : [(c.estado === 'terminado' ? 'As consultas combinadas já terminaram. ' : '') + 'Para tratar disto aconselho uma nova consulta. Quer avançar? A decisão é sua.'] });
+    return out;
   }
   function htmlPlano(){
     if (!aval()) return '';
-    const c = consultas(), et = intervencoes().length ? etiquetas() : [];
+    const c = consultas(), precisa = intervencoes().length > 0, et = precisa && permissao() === 'sim' ? etiquetas() : [];
     return `<div class="card" style="border:2px solid var(--primary);"><h3>🌿 Plano de tratamento</h3><p style="margin:0 0 4px;"><b>Consultas deste paciente</b></p><div>${[['pagas', c.faltam ? 'Pagas (faltam ' + c.faltam + ')' : 'Pagas'],['terminado','Já terminaram'],['sem','Nova consulta']].map(x => chip(c.estado === x[0], x[1], `data-pack="${x[0]}"`)).join('')}</div>
-      ${et.length ? `<p style="margin:12px 0 4px;"><b>Etiquetas escolhidas (${et.length})</b></p>${et.map(x => `<p style="margin:3px 0;">🏷️ ${x.codigo ? '<b>' + e(x.codigo) + '</b> · ' : ''}${e(x.pt)}</p>`).join('')}` : '<p style="margin:12px 0 0;"><b>Não é necessário fazer nada.</b></p>'}
+      ${et.length ? `<p style="margin:12px 0 4px;"><b>Etiquetas escolhidas (${et.length})</b></p>${et.map(x => `<p style="margin:3px 0;">🏷️ ${x.codigo ? '<b>' + e(x.codigo) + '</b> · ' : ''}${e(x.pt)}</p>`).join('')}` : '<p style="margin:12px 0 0;"><b>' + (precisa ? 'Ainda não há permissão para avançar.' : 'Não é necessário fazer nada.') + '</b></p>'}
       <label style="margin-top:12px;">Vai enviar a outra pessoa? (ex.: a mãe)</label><input id="bzQuem" placeholder="Deixe vazio se for o próprio" value="${e(S.quem)}">
       ${S.gravado && et.length ? `<button type="button" class="primary" id="bzAvancar" style="width:100%;margin-top:10px;padding:13px;">🌿 A pessoa quer avançar: fazer o tratamento</button>` : (et.length ? '<p class="muted">Guarde na ficha para poder avançar depois para o tratamento.</p>' : '')}</div>`;
   }
   function relatorioPesquisa(){
     if (!aval()) return [];
-    const A = areasAgora(), paras = [];
-    const sim = detetadas(), nao = PESQUISA.filter(x => !aparece(x[0]));
-    paras.push({ titulo:'🔎 Energias que as cartas mostram', linhas: sim.length ? sim.map(x => '• ' + x.nome + ': ' + x.exemplo + '.').concat('Tudo isto se trabalha com calma, sem motivo para medo.') : ['As cartas não mostram invejas, trabalhos, encostos nem outras das 40 energias pesquisadas.'] });
-    if (nao.length && sim.length) paras.push({ titulo:'✅ O que não aparece', linhas: nao.map(x => '• ' + x[1]) });
-    const blq = (pre) => Object.keys(A).filter(k => k.startsWith(pre) && nivel(A[k]) !== 'ok').map(k => nomeArea(k).replace(/^Chakra /, '') + (nivel(A[k]) === 'bl' ? ' (bloqueado)' : ' (em desarmonia)'));
-    paras.push({ titulo:'🌀 Chakras', linhas:[blq('chk:').length ? blq('chk:').join(', ') + '.' : 'Estão equilibrados.'] });
-    paras.push({ titulo:'🧬 Camadas da aura', linhas:[blq('corpo:').length ? blq('corpo:').join(', ') + '.' : 'Estão equilibradas.'] });
-    const cam = GRUPOS.caminhos.itens.map(x => x[0]).filter(k => A[k] != null);
-    const fech = cam.filter(k => nivel(A[k]) !== 'ok').map(k => '• ' + nomeArea(k) + ': ' + (nivel(A[k]) === 'bl' ? 'bloqueado' : 'ainda a abrir'));
-    paras.push({ titulo:'🛤️ Caminhos', linhas: fech.length ? fech : ['Os caminhos estão abertos.'] });
-    paras.push({ titulo:'🙏 Permissão', linhas:[PERM[permissao()]] });
+    const A = areasAgora(), paras = [], det = detetadas();
+    const sem = det.map(x => x.n).join('') + S.nome, v = [...sem].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7);
+    const maus = ks => ks.filter(k => A[k] != null && nivel(A[k]) !== 'ok').sort((a, b) => A[a] - A[b]);
+    const grau = (k, bl, de) => nivel(A[k]) === 'bl' ? bl : de;
+    const en = maus(GRUPOS.energias.itens.map(x => x[0])), chk = maus(GRUPOS.chakras.itens.map(x => x[0])), corpo = maus(GRUPOS.aura.itens.map(x => x[0])), cam = maus(GRUPOS.caminhos.itens.map(x => x[0]));
+    const junta = (titulo, linhas) => { if (linhas.length) paras.push({ titulo, linhas }); };
+    junta('🔎 Energias detetadas', det.map(x => '• ' + x.nome + ': ' + x.exemplo + '.'));
+    junta('⚡ A sua energia', en.map(k => '• ' + nomeArea(k) + ': ' + grau(k, 'em baixo', 'a oscilar')));
+    junta('🌀 Chakras', chk.map(k => '• ' + nomeArea(k).replace(/^Chakra /, '') + ': ' + grau(k, 'bloqueado', 'em desarmonia')));
+    junta('🧬 Camadas da aura', corpo.map(k => '• ' + nomeArea(k) + ': ' + grau(k, 'bloqueado', 'em desarmonia')));
+    junta('🛤️ Caminhos', cam.map(k => '• ' + (k === 'caminhos' ? 'No geral' : nomeArea(k)) + ': ' + grau(k, 'fechado', 'ainda a abrir')));
+    const sente = [...en, ...chk, ...corpo, ...cam].sort((a, b) => A[a] - A[b]).filter(k => EXEMPLOS[k]).slice(0, 5);
+    junta('💬 Como pode andar a sentir-se', sente.map((k, i) => { const t = EXEMPLOS[k][(v + i) % 2]; return '• ' + t.charAt(0).toUpperCase() + t.slice(1) + '.'; }));
+    if (!paras.length && !intervencoes().length) return [{ titulo:'✅ Resultado', linhas:['Não foi detetada nenhuma energia, bloqueio ou caminho fechado.'] }, ...plano()];
     paras.push(...plano());
     return paras;
   }
@@ -362,7 +375,7 @@ export async function renderBaralhos(main, ctx){
 
   // Resumo corrido, na linguagem da pessoa: o que sente, como estava, como está e o que fazer
   function retrato(){
-    const A = areasAgora(), comp = comparar(), primeiro = (S.nome.trim() || 'Paciente').split(/\s+/)[0];
+    const A = areasAgora(), comp = S.cruzar ? comparar() : [], primeiro = (S.nome.trim() || 'Paciente').split(/\s+/)[0];
     const sem = [...S.res.flatMap(r => r.cartas.map(c => c.id)).join('') + S.nome].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7);
     const ex = (k, v, i) => { const x = EXEMPLOS[k]; return x ? (nivel(v) === 'ok' ? x[2] : x[(sem + i) % 2]) : ''; };
     const Ma = t => t.charAt(0).toUpperCase() + t.slice(1);
@@ -385,13 +398,24 @@ export async function renderBaralhos(main, ctx){
       const g = c.linhas.find(l => l.k === 'geral');
       if (g) linhas.push({ melhor:'No conjunto, está melhor do que estava. O que fez valeu a pena.', pior:'No conjunto, este momento está mais pesado do que o anterior. Não é voltar ao zero: é sinal de que há coisas a cuidar.', igual:'No conjunto, está parecido com a última vez.' }[mudanca(g)]);
       bloco('🔁 Como estava e como está', linhas);
-    } else bloco('🔁 Como estava e como está', ['Ainda não tenho uma consulta anterior para comparar. Na próxima, mostro-lhe o que mudou.']);
+    } else if (S.cruzar) bloco('🔁 Como estava e como está', ['Ainda não tenho uma consulta anterior para comparar. Na próxima, mostro-lhe o que mudou.']);
     if (!aval() && LIMPEZA[S.limpeza]) bloco('🕊️ Precisa de nova limpeza?', [LIMPEZA[S.limpeza] + (S.limpeza !== 'nao' && pesa.some(k => !['sentir','mo:vive','tendencia','mo:ajuda','geral'].includes(k)) ? ' O que mais pede atenção: ' + pesa.filter(k => !['sentir','mo:vive','tendencia','mo:ajuda','geral'].includes(k)).slice(0, 3).map(k => nomeArea(k).toLowerCase()).join(', ') + '.' : '')]);
     bloco('🤍 E agora diga-me', ['Qual destas frases é mais a sua? Responda-me com sinceridade, mesmo que alguma não lhe diga nada: ajuda-me a cuidar melhor de si.']);
     return paras;
   }
 
+  function modeloAval(){
+    const nome = S.nome.trim() || 'Paciente', primeiro = nome.split(/\s+/)[0], blocos = [];
+    const t = (titulo, paras) => blocos.push({ tipo:'texto', titulo, paras });
+    if (S.quem.trim()) t('✉️ Para ' + S.quem.trim(), [`Este relatório é sobre ${nome}. Onde se lê «si», refere-se a ${primeiro}.`]);
+    relatorioPesquisa().forEach(p => t(p.titulo, p.linhas));
+    if (S.cruzar) comparar().slice(-1).forEach(c => { const l = textoMudancas(c); if (l.length) t('🔁 ' + c.titulo, l); });
+    if (S.obs.trim()) t('✍️ O que quero acrescentar', [S.obs.trim()]);
+    t('🌱 A sua parte também conta', ['O resultado depende também das escolhas que fizer e da constância com que cuidar de si.']);
+    return { titulo:`Relatório de ${nome}`, nome:'', data: new Date().toLocaleDateString('pt-PT'), blocos, assinatura: ctx.assinatura, semAutonomia: true };
+  }
   function modelo(){
+    if (aval()) return modeloAval();
     const nome = S.nome.trim() || 'Paciente', primeiro = nome.split(/\s+/)[0];
     const tema = TEMAS.find(t => t[0] === S.tema)[1].replace(/^\S+\s/, '').toLowerCase();
     const frase = t => String(t || '').replace(/\.$/, '') + '.';
@@ -410,12 +434,12 @@ export async function renderBaralhos(main, ctx){
     const cons = corpoCarta(S.res[S.res.length - 1].cartas.slice(-1)[0].b, S.res[S.res.length - 1].cartas.slice(-1)[0].id).conselho;
     if (cons && !T.tri) blocos.push({ tipo:'texto', titulo:'🧭 O meu conselho', paras:[frase(cons.charAt(0).toUpperCase() + cons.slice(1))] });
     if (S.obs.trim()) blocos.push({ tipo:'texto', titulo:'✍️ O que quero acrescentar', paras:[S.obs.trim()] });
-    const comp = comparar(), ROT = { ok:'Favorável', de:'A definir', bl:'Pede atenção' };
+    const comp = S.cruzar ? comparar() : [], ROT = { ok:'Favorável', de:'A definir', bl:'Pede atenção' };
     comp.forEach(c => {
       blocos.push({ tipo:'quadro', titulo:'📊 ' + c.titulo, colunas:['Antes','Agora'], rotulos: ROT, semTotais: true, linhas: c.linhas.map(l => ({ nome: nomeArea(l.k), estados:[nivel(l.antes), nivel(l.agora)] })) });
       const t = textoMudancas(c); if (t.length) blocos.push({ tipo:'texto', titulo:'O que mudou', paras: t });
     });
-    const passadas = ((S.hist || {}).leituras || []).filter(x => x.dados.areas.geral != null).slice(0, 5).reverse();
+    const passadas = ((S.cruzar && S.hist || {}).leituras || []).filter(x => x.dados.areas.geral != null).slice(0, 5).reverse();
     if (passadas.length) blocos.push({ tipo:'barras', titulo:'📈 A sua evolução', itens: passadas.map(x => ({ data: dia(x), v: x.dados.areas.geral })).concat({ data:'Hoje', v: areasAgora().geral }).map(x => ({ nome: x.data, valor: x.v * 50, texto: ROT[nivel(x.v)] })) });
     const r = resumo(S.nomes);
     blocos.push({ tipo:'texto', titulo:'🃏 Resumo das cartas que saíram', paras:[...r.lista, r.sintese] });
@@ -446,6 +470,7 @@ export async function renderBaralhos(main, ctx){
       b === 'normal' ? Object.keys(NAIPE_N).map(n => `<optgroup label="${NAIPE_N[n]}">${normais().filter(c => c.naipe === n).map(c => `<option value="${c.id}" ${S.escolhidas[b + i] === c.id ? 'selected' : ''}>${nomeN(c.id)}</option>`).join('')}</optgroup>`).join('')
       : Object.keys(NAIPE).map(n => `<optgroup label="${NAIPE[n][1]}">${D.cartas.filter(c => c.naipe === n).map(c => `<option value="${c.id}" ${S.escolhidas[b + i] === c.id ? 'selected' : ''}>${c.numero} · ${e(c.nome)} (${e(c.en)})</option>`).join('')}</optgroup>`).join('')}</select>`).join('')).join('');
     return `<div class="card" style="border:2px solid var(--primary);"><h3>⚡ Triagem automática</h3><p class="muted">Escreva o nome em baixo e toque no que quer ver.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">${TIRAGENS.filter(x => x.tri).map(x => `<button type="button" class="${x.id === 'tri-aval' ? 'primary' : 'ghost'}" data-auto="${x.id}" style="padding:11px 4px;${x.id === 'tri-aval' ? 'grid-column:1/-1;order:-1;' : (x.id === 'tri-tudo' ? 'grid-column:1/-1;' : '')}">${x.nome}</button>`).join('')}</div></div><div class="card"><label>Paciente</label><input id="bzNome" autocomplete="off" placeholder="🔍 Toque e escreva o nome" value="${e(S.nome)}"><div id="bzSug"></div>
+      <label>Cruzar com relatórios anteriores?</label><div>${chip(!S.cruzar, 'Não', 'data-cruzar="0"')}${chip(S.cruzar, 'Sim', 'data-cruzar="1"')}</div>
       <label>Sobre o que é a pergunta?</label><div>${TEMAS.map(x => chip(S.tema === x[0], x[1], `data-tema="${x[0]}"`)).join('')}</div>
       <label>A pergunta (opcional)</label><textarea id="bzPerg" rows="2">${e(S.pergunta)}</textarea></div>
     <div class="card">${S.so ? '' : `<label>Que baralho?</label><div>${[['sugerir','💡 A app sugere'],['normal','🃏 Normal'],['zen','🧘 Zen'],['ambos','✨ Os dois']].map(x => chip(S.baralho === x[0], x[1], `data-bar="${x[0]}"`)).join('')}</div>
@@ -462,10 +487,11 @@ export async function renderBaralhos(main, ctx){
     const comp = comparar(), r = resumo(true), cor = { ok:'#2e7d32', de:'#d68910', bl:'#c0392b' }, rot = { ok:'Favorável', de:'A definir', bl:'Atenção' };
     const bola = v => `<span style="color:${cor[nivel(v)]};font-weight:700;">${rot[nivel(v)]}</span>`;
     const P = relatorioPesquisa();
+    if (aval()) return `<div class="card"><label>Cruzar com relatórios anteriores?</label><div>${chip(!S.cruzar, 'Não', 'data-cruzar="0"')}${chip(S.cruzar, 'Sim', 'data-cruzar="1"')}</div></div><div class="card"><h3>📝 O que vai no relatório</h3>${P.map(p => `<p style="font-weight:700;margin:12px 0 4px;">${p.titulo}</p>${p.linhas.map(l => `<p style="margin:5px 0;">${e(l)}</p>`).join('')}`).join('')}</div>${htmlPlano()}`;
     return `${P.length ? `<div class="card"><h3>🔎 Avaliação energética</h3>${P.map(p => `<p style="font-weight:700;margin:12px 0 4px;">${p.titulo}</p>${p.linhas.map(l => `<p style="margin:5px 0;">${e(l)}</p>`).join('')}`).join('')}</div>` : ''}${htmlPlano()}<div class="card" style="border:2px solid var(--primary);"><h3>📝 Resumo completo para o paciente</h3>${retrato().map(p => `<p style="font-weight:700;margin:12px 0 4px;">${p.titulo}</p>${p.linhas.map(l => `<p style="margin:5px 0;">${e(l)}</p>`).join('')}`).join('')}</div>
     <div class="card"><h3>🃏 Resumo das cartas</h3>${r.lista.map(x => `<p style="margin:6px 0;">${e(x)}</p>`).join('')}<p style="margin-top:10px;font-weight:700;">${e(r.sintese)}</p>
       <label style="display:flex;gap:8px;align-items:center;font-weight:400;"><input type="checkbox" id="bzNomes" style="width:auto;" ${S.nomes ? 'checked' : ''}> Mostrar os nomes das cartas no relatório</label></div>
-    <div class="card"><h3>📊 Comparação</h3>${comp.length ? comp.map(c => `<p style="font-weight:700;margin:10px 0 4px;">${e(c.titulo)}</p>${c.linhas.map(l => `<p style="margin:3px 0;">${nomeArea(l.k)}: ${bola(l.antes)} → ${bola(l.agora)}</p>`).join('')}${textoMudancas(c).map(t => `<p class="muted" style="margin:4px 0;">${e(t)}</p>`).join('')}`).join('') : `<p class="muted">${ficha() ? 'Ainda não há consultas anteriores para comparar. Guarde esta leitura na ficha e a próxima já compara.' : 'Escolha um paciente com ficha para comparar com o anterior.'}</p>`}
+    <div class="card"><label>Cruzar com relatórios anteriores?</label><div>${chip(!S.cruzar, 'Não', 'data-cruzar="0"')}${chip(S.cruzar, 'Sim', 'data-cruzar="1"')}</div></div><div class="card" style="${S.cruzar ? '' : 'display:none;'}"><h3>📊 Comparação</h3>${comp.length ? comp.map(c => `<p style="font-weight:700;margin:10px 0 4px;">${e(c.titulo)}</p>${c.linhas.map(l => `<p style="margin:3px 0;">${nomeArea(l.k)}: ${bola(l.antes)} → ${bola(l.agora)}</p>`).join('')}${textoMudancas(c).map(t => `<p class="muted" style="margin:4px 0;">${e(t)}</p>`).join('')}`).join('') : `<p class="muted">${ficha() ? 'Ainda não há consultas anteriores para comparar. Guarde esta leitura na ficha e a próxima já compara.' : 'Escolha um paciente com ficha para comparar com o anterior.'}</p>`}
       <p class="muted" style="font-size:.8rem;">A comparação é uma indicação dada pelas cartas.</p></div>
     <div class="card" style="${aval() ? 'display:none;' : ''}"><h3>🕊️ Precisa de nova limpeza?</h3><p class="muted">A app sugere, mas quem decide é o terapeuta.</p><div>${[['sim','Sim, precisa'],['confirmar','A confirmar'],['nao','Não precisa'],['omitir','Não escrever']].map(x => chip(S.limpeza === x[0], x[1], `data-limp="${x[0]}"`)).join('')}</div></div>`;
   }
@@ -522,6 +548,7 @@ export async function renderBaralhos(main, ctx){
     const todos = (sel, fn) => main.querySelectorAll(sel).forEach(fn);
     const liga = (attr, fn) => todos(`[data-${attr}]`, b => b.onclick = () => { fn(b.dataset[attr]); desenhar(); });
     liga('aba', v => S.aba = v); liga('tema', v => S.tema = v); liga('bar', v => S.baralho = v); liga('tir', v => { S.tiragem = v; S.escolhidas = {}; }); liga('modo', v => S.modo = v); liga('limp', v => S.limpeza = v);
+    todos('[data-cruzar]', b => b.onclick = () => { const y = window.scrollY; S.cruzar = b.dataset.cruzar === '1'; desenhar(); window.scrollTo(0, y); });
     todos('[data-pack]', b => b.onclick = () => { const y = window.scrollY; S.pack = b.dataset.pack; desenhar(); window.scrollTo(0, y); });
     if ($('bzQuem')) $('bzQuem').oninput = ev => S.quem = ev.target.value;
     if ($('bzAvancar')) $('bzAvancar').onclick = () => ctx.avancar(S.gravado, ficha() ? ficha().fullName : S.nome);
@@ -544,7 +571,7 @@ export async function renderBaralhos(main, ctx){
       if (!p) return toast('Escolha um paciente que já tenha ficha.', true);
       const m = modelo();
       const registo = S.res.map(r => r.pos + ': ' + r.cartas.map(c => nomeCarta(c.b, c.id)).join(' + ')).join('; ');
-      const tri = aval() ? { ...dadosTriagem(), etiquetas: intervencoes().length, pedido: S.pergunta.trim() } : null;
+      const tri = aval() ? { ...dadosTriagem(), etiquetas: permissao() === 'sim' ? intervencoes().length : 0, pedido: S.pergunta.trim() } : null;
       if (await ctx.guardar(p.id, m, registo, { baralho:true, tiragem:S.tiragem, areas: areasAgora(), cartas: registo }, tri)){
         toast('Guardado na ficha.');
         if (tri){ S.gravado = p.id; const y = window.scrollY; desenhar(); window.scrollTo(0, y); }
