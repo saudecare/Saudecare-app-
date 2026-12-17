@@ -459,10 +459,12 @@ service cloud.firestore {
         // e só se o registo com o contacto for gravado ao mesmo tempo.
         allow create: if tenantId == 'hikari-terapias' && tenantIsActive(tenantId) &&
           codigo.matches('^[A-HJ-NP-Z2-9]{10}$') &&
-          request.resource.data.keys().hasOnly(['nome','nivel','proximoLiberto','fase','registo','turmaId','turmaNome','atualizadoEm']) &&
+          request.resource.data.keys().hasOnly(['nome','nivel','proximoLiberto','fase','registo','turmaId','turmaNome','atualizadoEm','criadoEm']) &&
           request.resource.data.nome is string && request.resource.data.nome.size() >= 2 && request.resource.data.nome.size() <= 100 &&
           request.resource.data.nivel == null &&
           request.resource.data.fase == 'gratis' &&
+          // Início dos 15 dias grátis: tem de ser a hora do servidor.
+          request.resource.data.criadoEm == request.time &&
           request.resource.data.registo == true &&
           request.resource.data.turmaId == '' && request.resource.data.turmaNome == '' &&
           existsAfter(/databases/$(database)/documents/tenants/$(tenantId)/reikiRegistos/$(codigo));

@@ -1,6 +1,6 @@
 /* Painel "Área do Aluno" do Mestre: registos da página pública, pagamentos,
    sintonização e o que há a receber. Vive dentro de Escola → Inscrições. */
-import { contas, partes, totalDe, hojeISO, somaDias, dataPT, NOMES_FASE, DIAS_PARA_PAGAR } from './reiki-fases.js?v=2026-12-17-3';
+import { contas, periodoGratis, camposCartao, DIAS_GRATIS, partes, totalDe, hojeISO, somaDias, dataPT, NOMES_FASE, DIAS_PARA_PAGAR } from './reiki-fases.js?v=2026-12-17-4';
 
 let X = null;          /* contexto dado pela app */
 let REG = [];
@@ -24,6 +24,12 @@ export async function abrirPainel(contexto){
 }
 
 const emFases = a => !!a.plano || !!a.revisao || a.origem === 'area-aluno';
+/* Em que ponto estão os 15 dias grátis. */
+const diaDe = t => t?.toDate ? t.toDate().toLocaleDateString('sv-SE', { timeZone: 'Europe/Lisbon' }) : '';
+const textoGratis = g => !g ? '' : g.acabou ? '⌛ Os ' + DIAS_GRATIS + ' dias grátis terminaram a ' + dataPT(g.ate) : '🌱 Grátis até ' + dataPT(g.ate) + ' (faltam ' + g.dias + ' dias)';
+const gratisAluno = a => periodoGratis({ nivel: a.nivelAtual || null, ...camposCartao(a) });
+const gratisRegisto = r => periodoGratis({ fase: 'gratis', criadoEm: r.criadoEm });
+const msgGratis = (nome, g) => `Olá ${String(nome || '').split(' ')[0]}! Os teus ${DIAS_GRATIS} dias grátis na Área do Aluno ${g.acabou ? 'terminaram' : 'terminam a ' + dataPT(g.ate)}. Para continuares, é a inscrição de 50 € ou a formação toda. MB WAY 928 122 918 (Ricardo Correia). Alguma dúvida, estou aqui 🙏`;
 const registosNovos = () => REG.filter(r => r.estado === 'novo' && !X.alunos.some(a => a.codigoAcesso === r.codigo));
 
 function botaoWa(tel, msg, rotulo){
@@ -46,11 +52,12 @@ function linhaAluno(a){
       <strong>${esc(a.nome)}</strong>
       <span>${NOMES_FASE[fase]}${pago ? ' · 🎓 Pago' : ''}${atraso ? ' · ⚠️ Em atraso' : ''}</span>
     </div>
-    <p class="muted" style="margin:4px 0;">${c ? `Nível ${esc(a.plano.nivel)} · pago ${eur(c.pago)} de ${eur(c.total)}${c.falta > 0 && c.pagarAte ? ' · prazo ' + dataPT(c.pagarAte) : ''}` : 'Só o acesso grátis'}${a.nivelAtual ? ' · tem o Nível ' + esc(a.nivelAtual) : ''}${a.revisao ? ' · 🔁 a rever o Nível ' + esc(a.revisao.nivel) : ''}</p>
+    <p class="muted" style="margin:4px 0;">${!c && gratisAluno(a) ? textoGratis(gratisAluno(a)) : c ? `Nível ${esc(a.plano.nivel)} · pago ${eur(c.pago)} de ${eur(c.total)}${c.falta > 0 && c.pagarAte ? ' · prazo ' + dataPT(c.pagarAte) : ''}` : 'Só o acesso grátis'}${a.nivelAtual ? ' · tem o Nível ' + esc(a.nivelAtual) : ''}${a.revisao ? ' · 🔁 a rever o Nível ' + esc(a.revisao.nivel) : ''}</p>
     <div class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-start;">
       ${!c || c.falta > 0 ? `<button class="primary" onclick="reikiPainelPagar('a','${a.id}')">💶 Recebi pagamento</button>` : ''}
       ${c && c.fase !== 'sintonizado' ? `<button class="ghost" onclick="reikiPainelSintonizar('${a.id}')">✨ Sintonizei hoje</button>` : ''}
       ${c && c.falta > 0 && c.fase !== 'gratis' ? botaoWa(a.telefone, lembrete(a, c), '💬 Lembrar') : ''}
+      ${gratisAluno(a) ? botaoWa(a.telefone, msgGratis(a.nome, gratisAluno(a)), '⌛ Avisar') : ''}
       <button class="ghost" onclick="reikiPainelRevisao('a','${a.id}')">🔁 Revisão</button>
       ${a.revisao ? `<button class="ghost" onclick="reikiPainelFecharRevisao('${a.id}')">⏹️ Fechar revisão</button>` : ''}
       <button class="ghost" onclick="reikiAbrirLinkAluno('${a.id}')">🔗 Link</button>
@@ -72,18 +79,20 @@ function desenhar(){
     ${erroLeitura ? `<div class="card" style="border:1px solid #e0b4b4;"><strong>Não consegui ler os registos.</strong><p class="muted">${esc(erroLeitura)}</p></div>` : ''}
     <div class="card" style="margin-bottom:10px;">
       <strong>Como funciona</strong>
-      <p class="muted" style="margin:4px 0 8px;">O aluno regista-se sozinho (grátis). Tu só carregas em dois botões: <b>Recebi pagamento</b> e <b>Sintonizei hoje</b>. A app abre o resto.</p>
+      <p class="muted" style="margin:4px 0 8px;">O aluno regista-se sozinho e tem ${DIAS_GRATIS} dias grátis. Tu só carregas em dois botões: <b>Recebi pagamento</b> e <b>Sintonizei hoje</b>. A app abre o resto.</p>
       <button class="ghost" onclick="reikiPainelCopiar(this)">📋 Copiar o link de registo</button>
     </div>
     ${bloco('💶 A receber', receber.map(({ a, c }) => `<div class="card" style="margin-bottom:6px;"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap;"><span><strong>${esc(a.nome)}</strong> · ${eur(c.falta)}${c.pagarAte ? ' · até ' + dataPT(c.pagarAte) : ''}${c.pagarAte && c.pagarAte < hojeISO() ? ' ⚠️' : ''}</span>${botaoWa(a.telefone, lembrete(a, c), '💬 Lembrar')}</div></div>`))}
     ${bloco('🆕 Registos novos', novos.map(r => `<div class="card" style="margin-bottom:8px;"><strong>${esc(r.nome)}</strong>
       <p class="muted" style="margin:4px 0;">${esc(r.telefone)}${r.email ? ' · ' + esc(r.email) : ''}</p>
+      <p style="margin:4px 0;">${textoGratis(gratisRegisto(r))}</p>
       ${r.jaNivel ? `<p style="margin:4px 0;">🎓 Diz que tem o <b>Nível ${esc(r.jaNivel)}</b> (${r.escola === 'minha' ? 'feito contigo' : 'noutra escola'}) · quer ${r.pretende === 'rever' ? '🔁 rever' : '⬆️ avançar'}</p>` : ''}
       <div class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-start;">
         ${r.jaNivel ? `<button class="primary" onclick="reikiPainelNivel('${r.id}')">✅ Confirmei o certificado</button>
         <button class="ghost" onclick="reikiPainelRevisao('r','${r.id}')">🔁 Abrir revisão</button>` : ''}
         <button class="${r.jaNivel ? 'ghost' : 'primary'}" onclick="reikiPainelPagar('r','${r.id}')">💶 Recebi pagamento</button>
         ${botaoWa(r.telefone, `Olá ${String(r.nome || '').split(' ')[0]}! Bem-vindo à Hikari Fafe Escola de Reiki 🙏 Se tiveres alguma dúvida sobre a formação, estou aqui.`, '💬 Dar as boas-vindas')}
+        ${gratisRegisto(r) ? botaoWa(r.telefone, msgGratis(r.nome, gratisRegisto(r)), '⌛ Avisar') : ''}
         <button class="ghost" onclick="reikiPainelApagar('${r.id}')">🗑️</button>
       </div></div>`))}
     ${bloco('🔁 Em revisão', aRever.map(linhaAluno))}
@@ -146,7 +155,7 @@ async function alunoDoRegisto(reg){
     return null;
   }
   const dados = { nome: reg.nome, telefone: reg.telefone, email: reg.email || '', turmaId: '', notas: 'Registo na Área do Aluno',
-    nivelAtual: null, historico: [], origem: 'area-aluno', codigoAcesso: reg.codigo,
+    nivelAtual: null, historico: [], origem: 'area-aluno', codigoAcesso: reg.codigo, gratisDesde: diaDe(reg.criadoEm) || hojeISO(),
     criadoEm: X.fs.serverTimestamp(), atualizadoEm: X.fs.serverTimestamp() };
   const r = await X.fs.addDoc(col('reikiStudents'), dados);
   const a = { ...dados, id: r.id, criadoEm: null, atualizadoEm: null };

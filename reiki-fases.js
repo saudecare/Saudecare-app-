@@ -6,6 +6,7 @@ export const DESCONTO_TOTAL = 30;
 export const PRECOS = { '1': 180, '2': 200, '3A': 260, '3B': 300 };
 export const DIAS_PARA_PAGAR = 30;
 export const TOLERANCIA = 7;
+export const DIAS_GRATIS = 15;
 export const NOMES_FASE = { gratis: '🌱 Grátis', inscrito: '📝 Inscrito', sintonizado: '✨ Sintonizado' };
 /* Último módulo que o inscrito abre antes da sintonização (no Nível 2 o módulo 2 já traz os símbolos). */
 export const limiteInscrito = nivel => String(nivel) === '1' ? 3 : 1;
@@ -47,6 +48,8 @@ export function camposCartao(aluno){
   if (aluno && aluno.revisao) extra.revisao = aluno.revisao;
   if (aluno && aluno.conclAbertos === false) extra.conclAbertos = false;
   if (aluno && aluno.nivelExterno) extra.nivelExterno = aluno.nivelExterno;
+  if (aluno && aluno.gratisDesde) extra.gratisDesde = aluno.gratisDesde;
+  if (aluno && (aluno.pagamentos || []).some(p => !p.plano || String(p.plano).startsWith('rev-'))) extra.jaPagou = true;
   if (c) return { ...extra, fase: c.fase, faseNivel: aluno.plano.nivel, tudoPago: c.tudoPago, pagarAte: c.pagarAte };
   return aluno && aluno.origem === 'area-aluno' ? { ...extra, fase: 'gratis', faseNivel: '', tudoPago: false, pagarAte: '' } : extra;
 }
@@ -57,6 +60,31 @@ export function foraDaqui(cartao, nivel){
   const ORDEM = ['1', '2', '3A', '3B'];
   return !cartao.nivelExterno || ORDEM.indexOf(String(nivel)) <= ORDEM.indexOf(String(cartao.nivelExterno));
 }
+
+/* Os 15 dias grátis. Só contam para quem nunca pagou nada nem fez nível na escola. */
+const paraISO = t => t && t.toDate ? t.toDate().toLocaleDateString('sv-SE', { timeZone: 'Europe/Lisbon' }) : '';
+export function periodoGratis(cartao, hoje){
+  if (!cartao || cartao.fase !== 'gratis' || cartao.revisao || cartao.jaPagou) return null;
+  if (cartao.nivel && cartao.conclAbertos !== false) return null;
+  const inicio = cartao.gratisDesde || paraISO(cartao.criadoEm) || paraISO(cartao.atualizadoEm);
+  if (!inicio) return null;
+  hoje = hoje || hojeISO();
+  const ate = somaDias(inicio, DIAS_GRATIS);
+  const dias = Math.round((Date.parse(ate) - Date.parse(hoje)) / 86400000);
+  return { ate, dias: Math.max(0, dias), acabou: hoje > ate };
+}
+
+/* Quadro de preços, igual no registo e na área do aluno. */
+export function htmlPrecos(niveis){
+  const v = n => String(n).replace('.', ',') + ' €';
+  return (niveis || Object.keys(PRECOS)).sort().map(n => {
+    const p = partes(n, 'faseado');
+    return '<div style="border:1px solid #eadfca;border-radius:12px;padding:10px 12px;margin-top:8px;text-align:left;font-size:.9rem;">'
+      + '<b>Reiki Nível ' + n + '</b><br>Faseado: ' + v(p[0].valor) + ' inscrição + ' + v(p[1].valor) + ' na sintonização + ' + v(p[2].valor) + ' um mês depois = <b>' + v(totalDe(n, 'faseado')) + '</b>'
+      + '<br>De uma só vez: <b>' + v(totalDe(n, 'total')) + '</b> (poupas ' + v(DESCONTO_TOTAL) + ')</div>';
+  }).join('');
+}
+export const TEXTO_FASES = 'Vês já todos os módulos de cada nível, com cadeado. Com a inscrição abrem os primeiros. No dia da sintonização, com o pagamento seguinte, abre o resto. Quem paga tudo de uma só vez tem tudo aberto logo. O certificado sai com tudo pago. O pagamento é por MB WAY para 928 122 918 (Ricardo Correia) e a área abre quando o Mestre o registar.';
 
 /* O que este cartão abre no nível que o aluno está a estudar. */
 export function acesso(cartao, nivel, hoje){
@@ -76,6 +104,9 @@ export function acesso(cartao, nivel, hoje){
   const bloqueado = atraso && hoje > somaDias(cartao.pagarAte, TOLERANCIA);
   const certificado = !!cartao.tudoPago;
   if (fase === 'sintonizado' && !bloqueado) return { ...livre, certificado, fase, atraso };
+  /* Pagou tudo de uma vez: abre tudo logo, sem esperar pela sintonização. */
+  if (fase === 'inscrito' && certificado) return { ...livre, certificado, fase };
   if (fase === 'inscrito') return { simbolos: false, testes: false, revisao: false, restrito: true, modulos: true, limite: limiteInscrito(nivel), certificado: false, fase, atraso: false, bloqueado: false };
-  return { simbolos: false, testes: false, revisao: false, restrito: true, modulos: false, limite: -1, certificado: false, fase: bloqueado ? 'sintonizado' : 'gratis', atraso, bloqueado };
+  /* previa: vê os módulos do nível, todos com cadeado, até pagar a inscrição. */
+  return { simbolos: false, testes: false, revisao: false, restrito: true, modulos: false, previa: !bloqueado, limite: -1, certificado: false, fase: bloqueado ? 'sintonizado' : 'gratis', atraso, bloqueado };
 }

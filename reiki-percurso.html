@@ -141,7 +141,7 @@ import { svgSimbolo, simboloDeUrl, simbolosDoModulo, SIMBOLOS } from "./reiki-si
 import { apresentacoesDoModulo } from './reiki-apresentacoes.js';
 import { praticaId, praticaPadrao, mesclarPratica, semanaDe, audioDoDia, hojeISO, urlEmbed, midiaHtml }
   from "./reiki-pratica.js?v=2026-12-14-16";
-import { acesso, dataPT as dataFase, INSCRICAO } from "./reiki-fases.js?v=2026-12-17-3";
+import { acesso, dataPT as dataFase, INSCRICAO, limiteInscrito, partes as partesFase, totalDe, periodoGratis } from "./reiki-fases.js?v=2026-12-17-4";
 import { POSICOES, SENSACOES, respostaSentir } from "./reiki-sentir.js?v=2026-12-14-16";
 
 const firebaseConfig = {
@@ -336,16 +336,21 @@ async function arrancar(){
   const REV = !PREVIEW && ALUNO.revisao;
   if (REV && (params.get('rev') === '1' || !acesso(ALUNO, NIVEL).modulos)) NIVEL = String(REV.nivel);
   ACC = PREVIEW ? acesso(null) : acesso(ALUNO, NIVEL);
+  const _pg = periodoGratis(ALUNO);
+  const _provar = a => { if (a.previa && !(_pg && _pg.acabou)) a.limite = 0; return a; };   /* nos 15 dias grátis, o módulo 0 está aberto para experimentar */
+  ACC = _provar(ACC);
+  const PN = String(params.get('pn') || '').toUpperCase();
+  if (ACC.previa && ['1','2','3A','3B'].includes(PN)){ NIVEL = PN; ACC = _provar(acesso(ALUNO, NIVEL)); }   /* espreitar outro nível, tudo trancado */
   if (!ACC.modulos && ALUNO.nivel && String(ALUNO.nivel) !== String(NIVEL)){
     NIVEL = String(ALUNO.nivel);          /* o novo nível ainda está fechado: revê o concluído */
     ACC = acesso(ALUNO, NIVEL);
   }
   document.getElementById('subcab').innerHTML = '<span class="selo-nivel">' + (ACC.revisao ? '🔁 A rever o Nível ' : 'A estudar o Nível ') + esc(NIVEL) + '</span>';
-  if (!ACC.modulos){
+  if (!ACC.modulos && !ACC.previa){
     document.getElementById('barraAbas').classList.add('hidden');
     palco().innerHTML = `<div class="card" style="text-align:center;"><div style="font-size:2rem;">🔒</div>
       <h3>${ACC.bloqueado ? 'Falta o último pagamento' : 'Os módulos abrem com a inscrição'}</h3>
-      <p class="nota">${ACC.bloqueado ? 'O prazo terminou a ' + dataFase(ALUNO.pagarAte) + '. Fala com o Mestre para voltares a ter tudo aberto.' : 'A inscrição são ' + INSCRICAO + ' €. O que já é grátis continua na tua Sala de Estudo.'}</p>
+      <p class="nota">${ACC.bloqueado ? 'O prazo terminou a ' + dataFase(ALUNO.pagarAte) + '. Fala com o Mestre para voltares a ter tudo aberto.' : 'A inscrição são ' + INSCRICAO + ' €. Vê na Sala de Estudo os dias grátis que tens e os preços.'}</p>
       <button class="principal" onclick="voltarSala()">Ir para a Sala de Estudo</button></div>`;
     return;
   }
@@ -721,7 +726,7 @@ function desenharLista(){
     if (ehPratica(m)){
       const feitos = diasFeitos(p), tot = Number(m.dias) || 21;
       const estado = p.concluido ? `<div class="estado feito">✓ ${tot} dias concluídos</div>`
-        : fechadoFase ? '<div class="estado">🔒 ' + (ACC.revisao ? 'Não incluído na tua revisão' : 'Abre no dia da sintonização') + '</div>'
+        : fechadoFase ? '<div class="estado">🔒 ' + textoFechado(m) + '</div>'
         : trancado ? '<div class="estado">🔒 Conclui o módulo anterior para abrir</div>'
         : feitos ? `<div class="estado">Em curso · ${feitos} de ${tot} dias</div>`
         : '<div class="estado">Por começar</div>';
@@ -737,7 +742,7 @@ function desenharLista(){
 
     const tot = Math.max(1, passosDe(m)), fe = feitosDe(m, p);
     const estado = p.concluido ? '<div class="estado feito">✓ Concluído</div>'
-      : fechadoFase ? '<div class="estado">🔒 ' + (ACC.revisao ? 'Não incluído na tua revisão' : 'Abre no dia da sintonização') + '</div>'
+      : fechadoFase ? '<div class="estado">🔒 ' + textoFechado(m) + '</div>'
       : trancado ? '<div class="estado">🔒 ' + (i > 0 && ehPratica(seq[i-1]) ? 'Começa a prática dos 21 dias para abrir' : 'Conclui o módulo anterior para abrir') + '</div>'
       : `<div class="estado">${fe ? 'A meio · ' + fe + ' de ' + tot + ' passos' : 'Por começar'}</div>`;
     const nq = (m.responder || []).length, at = temAtividade(m);
@@ -779,7 +784,7 @@ function desenharLista(){
     <a class="leve" style="display:inline-block;margin:8px 8px 0 0;text-decoration:none;" href="${MANUAIS_URL}${esc(F2.manual.ficheiro)}" target="_blank" rel="noopener">📖 Ler o manual</a>
     <a class="leve" style="display:inline-block;margin-top:8px;text-decoration:none;" href="${MANUAIS_URL}${esc(F2.manual.ficheiro)}" download>⬇ Descarregar PDF</a></div>` : '';
   const cartaoMestre = V2 ? `<div class="card" style="margin-top:12px;"><h4>🤝 Aprende-se também em presença</h4><p class="nota" style="margin-top:0;">O Reiki aprende-se na prática. Quando tiveres uma dúvida, ou quiseres treinar com o teu Mestre (uma sessão, um ensaio ou uma sintonização), combina com ele.</p>${ALUNO.turmaWhatsapp ? `<a class="leve" style="display:inline-block;text-decoration:none;" href="${esc(ALUNO.turmaWhatsapp)}" target="_blank" rel="noopener">💬 Falar com o Mestre e a turma</a>` : ''}</div>` : '';
-  palco().innerHTML = `${bannerVersao()}${ACC.atraso ? '<div class="card aviso">💶 Falta o último pagamento (prazo: ' + dataFase(ALUNO.pagarAte) + '). Fala com o Mestre para nada fechar.</div>' : ''}${ACC.restrito && proximo && Number(proximo.ordem) > ACC.limite ? '' : hero}${ACC.simbolos ? cartaoManual + cartaoOficina : ''}${listaModulos}
+  palco().innerHTML = `${bannerFases()}${bannerVersao()}${ACC.atraso ? '<div class="card aviso">💶 Falta o último pagamento (prazo: ' + dataFase(ALUNO.pagarAte) + '). Fala com o Mestre para nada fechar.</div>' : ''}${ACC.restrito && proximo && Number(proximo.ordem) > ACC.limite ? '' : hero}${ACC.simbolos ? cartaoManual + cartaoOficina : ''}${listaModulos}
     <p class="nota" style="text-align:center;margin:4px 0 14px;">Faz um passo de cada vez, sem pressa. O que escreveres fica guardado e a escola acompanha o teu percurso.</p>
     ${cartaoMestre}${blocoTreino}${blocoFeito}${blocoTurma}`;
 }
@@ -949,6 +954,24 @@ function passosDoModulo(m){
   return passos;
 }
 const proximoPasso = (m, atual) => { const ps = passosDoModulo(m); return ps[ps.indexOf(atual) + 1] || null; };
+
+/* Porque está fechado, e quando abre. */
+function textoFechado(m){
+  if (ACC.revisao) return 'Não incluído na tua revisão';
+  if (ACC.previa) return 'Abre com a inscrição (' + INSCRICAO + ' €)' + (Number(m.ordem) > limiteInscrito(NIVEL) || ehPratica(m) ? ' · parte do pagamento seguinte' : '');
+  return 'Abre no dia da sintonização';
+}
+function bannerFases(){
+  if (ACC.revisao || ACC.fase === 'sintonizado' || !ACC.restrito) return '';
+  const p = partesFase(NIVEL, 'faseado');
+  const eur = v => String(v).replace('.', ',') + ' €';
+  const abre = (ACC.previa && ACC.limite === 0 ? '🎁 <b>O módulo 0 está aberto: experimenta já!</b><br>' : '') + '<b>Como se abre:</b><br>1️⃣ <b>Inscrição ' + eur(INSCRICAO) + '</b>: abre o início do nível (módulos 0 a ' + limiteInscrito(NIVEL) + ').<br>2️⃣ <b>Sintonização + ' + eur(p[1].valor) + '</b>: abre tudo o resto, até aos símbolos e ao exame.<br>3️⃣ <b>Pagando tudo de uma vez (' + eur(totalDe(NIVEL, 'total')) + ')</b>: fica tudo aberto logo.';
+  const chips = ACC.previa ? '<div style="margin:10px 0 2px;">Ver outro nível: ' + ['1','2','3A','3B'].map(n => '<a class="leve" style="display:inline-block;margin:2px 4px 2px 0;text-decoration:none;' + (n === String(NIVEL) ? 'font-weight:700;' : '') + '" href="?t=' + encodeURIComponent(TENANT) + '&c=' + encodeURIComponent(CODIGO) + '&pn=' + n + '">' + n + '</a>').join('') + '</div>' : '';
+  const titulo = ACC.previa ? '🔒 Vês tudo do Nível ' + esc(NIVEL) + ', mas ainda está fechado' : '🔒 Parte do Nível ' + esc(NIVEL) + ' ainda está fechada';
+  return '<div class="card aviso"><h4>' + titulo + '</h4><p class="nota" style="margin-top:4px;">' + abre + '</p>' + chips
+    + '<p class="nota" style="margin-top:8px;">MB WAY 928 122 918 (Ricardo Correia). A área abre quando o Mestre registar o pagamento.</p>'
+    + '<button class="principal" onclick="voltarSala()">Ver preços na Sala de Estudo</button></div>';
+}
 
 /* O que a fase (ou a revisão) do aluno não inclui. */
 function fechadoPelaFase(m){

@@ -175,7 +175,7 @@
 
 <script type="module">
 import { cartaoMusicaHtml, TENANT_MUSICA } from './musica-escola.js';
-import { acesso, foraDaqui, dataPT as dataFase, INSCRICAO, PRECOS, DESCONTO_TOTAL, partes as partesFase } from "./reiki-fases.js?v=2026-12-17-3";
+import { acesso, foraDaqui, periodoGratis, htmlPrecos, TEXTO_FASES, DIAS_GRATIS, dataPT as dataFase, INSCRICAO, PRECOS, DESCONTO_TOTAL, partes as partesFase } from "./reiki-fases.js?v=2026-12-17-4";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { mesclarPratica, praticaId } from "./reiki-pratica.js?v=2026-12-14-16";
 import { prepararApp, jaInstalada, dentroDeOutraApp, ehIOS } from "./sala-app.js?v=2026-12-14-16";
@@ -336,6 +336,17 @@ async function arrancar(){
   }
 
   if (!PREV){ try { localStorage.setItem('sala_ultimo', JSON.stringify({ t: tenant, c: codigo })); } catch(e){} }
+  /* Acabaram os 15 dias e não houve pagamento: só o quadro para continuar. */
+  const gr = !PREV && periodoGratis(aluno);
+  if (gr && gr.acabou){
+    const msg = 'https://wa.me/351928122918?text=' + encodeURIComponent('Olá! Sou ' + (aluno.nome || '') + ', os meus dias grátis terminaram e quero inscrever-me na formação de Reiki.');
+    alvo.innerHTML = '<div class="cartao" style="text-align:center;border:2px solid #b8893b;"><div style="font-size:2rem;">⌛</div>'
+      + '<b style="font-size:1.1rem;">Os teus ' + DIAS_GRATIS + ' dias grátis terminaram</b>'
+      + '<p style="font-size:.92rem;">Terminaram a ' + dataFase(gr.ate) + '. Para continuares, paga a inscrição (' + INSCRICAO + ' €) ou a formação toda. O que escreveste fica guardado.</p>'
+      + htmlPrecos() + '<p style="font-size:.82rem;">' + TEXTO_FASES + ' O que foi pago não tem devolução.</p>'
+      + '<a class="abrir" style="display:inline-block;text-decoration:none;" target="_blank" rel="noopener" href="' + msg + '">💬 Quero inscrever-me</a></div>';
+    return;
+  }
   let concluido = aluno.nivel || null;
   const proxN = concluido ? NIVEIS[NIVEIS.indexOf(String(concluido)) + 1] : null;
   let fechado = !!(proxN && aluno.proximoLiberto === false);
@@ -1010,6 +1021,11 @@ function cartaoFaseHtml(){
   if (a.atraso) return caixa('💶 Falta o último pagamento', 'O prazo foi a ' + dataFase(C.aluno.pagarAte) + '. Trata dele para nada fechar.', bt('Falar com o Mestre', 'Olá! Sou ' + nome + ' e quero tratar do último pagamento da formação.'));
   if (a.fase === 'inscrito') return caixa('📝 Estás inscrito', 'Já tens os primeiros módulos. O resto abre no dia da sintonização.');
   if (a.fase === 'gratis'){
+    const g = periodoGratis(C.aluno);
+    if (g) return caixa('🌱 ' + (g.dias > 1 ? 'Faltam ' + g.dias + ' dias grátis' : g.dias === 1 ? 'Falta 1 dia grátis' : 'Hoje é o último dia grátis'),
+      'A tua área é grátis até ' + dataFase(g.ate) + '. Depois, para continuares, pagas a inscrição (' + INSCRICAO + ' €) ou a formação toda.',
+      '<details style="margin:8px 0;"><summary>Ver preços e como funciona</summary>' + htmlPrecos() + '<p style="font-size:.82rem;">' + TEXTO_FASES + ' O que foi pago não tem devolução.</p></details>'
+      + bt('Quero inscrever-me', 'Olá! Sou ' + nome + ' e quero inscrever-me no Reiki Nível ' + nivel + '.'));
     const p = PRECOS[nivel] || PRECOS['1'], f = partesFase(nivel, 'faseado');
     return caixa('🎓 Queres fazer a formação?', 'Nível ' + esc(nivel) + ': inscrição ' + INSCRICAO + ' € (abre os primeiros módulos), ' + String(f[1].valor).replace('.', ',') + ' € na sintonização (abre tudo) e ' + String(f[2].valor).replace('.', ',') + ' € um mês depois. Total ' + p + ' €, ou ' + (p - DESCONTO_TOTAL) + ' € de uma só vez.<br>MB Way: <b>928 122 918</b> (Ricardo Correia).',
       bt('Quero inscrever-me', 'Olá! Sou ' + nome + ' e quero inscrever-me no Reiki Nível ' + nivel + '.'));

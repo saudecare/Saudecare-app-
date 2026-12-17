@@ -13,10 +13,11 @@ select,input[type=text],input[type=tel],input[type=email]{width:100%;box-sizing:
 .b{display:block;width:100%;box-sizing:border-box;margin-top:14px;padding:14px;border:0;border-radius:12px;background:#8a5518;color:#fff;font-size:1.05rem;text-align:center;text-decoration:none}
 .e{color:#a5392b;margin-top:10px}.x{position:absolute;left:-9999px}
 </style></head><body>
-<header><img src="logo-hikari-fafe.png" alt="Hikari Fafe"><h1 style="margin:8px 0 0;font-size:1.3rem">A tua Área de Aluno</h1><div>Começa grátis 🌱</div></header>
+<header><img src="logo-hikari-fafe.png" alt="Hikari Fafe"><h1 style="margin:8px 0 0;font-size:1.3rem">A tua Área de Aluno</h1><div>15 dias grátis 🌱</div></header>
 <main id="alvo"></main>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { htmlPrecos, TEXTO_FASES, DIAS_GRATIS } from "./reiki-fases.js?v=2026-12-17-4";
 import { getFirestore, doc, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const db = getFirestore(initializeApp({ apiKey: "AIzaSyDKWdXYEG6PO9KEMQMklyPGngtXuZlP7Cg", authDomain: "saudecare-app.firebaseapp.com", projectId: "saudecare-app", storageBucket: "saudecare-app.firebasestorage.app", messagingSenderId: "455466438728", appId: "1:455466438728:web:61cfbf9fac85d59e18c87d" }));
 const TENANT = 'hikari-terapias';
@@ -29,7 +30,14 @@ const esqueci = 'https://wa.me/351928122918?text=' + encodeURIComponent('Olá! J
 alvo.innerHTML = (ultimo && ultimo.t === TENANT && ultimo.c
   ? `<div class="c"><strong>Já tens área neste telemóvel.</strong><a class="b" href="${sala(ultimo.c)}">Entrar na minha área</a></div>` : '')
   + `<div class="c">
-  <p style="margin-top:0"><strong>Grátis, sem cartão:</strong> poemas do Meiji, banho seco, chuva de Reiki, enraizamento, mesinhas, músicas e desafio dos chakras.</p>
+  <p style="margin-top:0;font-size:1.1rem;"><strong>🌱 ${DIAS_GRATIS} dias grátis, sem cartão</strong></p>
+  <ul style="margin:0;padding-left:20px;">
+    <li>Banho seco, chuva de Reiki e enraizamento</li>
+    <li>Desafio dos 7 chakras</li>
+    <li>Poemas do Meiji, músicas e mesinhas</li>
+    <li>Ferramentas: caderno, lembrete diário e conversa com o Mestre</li>
+  </ul>
+  <p style="margin-bottom:0;"><strong>Depois dos ${DIAS_GRATIS} dias</strong>, para continuares na tua área, pagas a inscrição (50 €) ou a formação toda. Nada é cobrado sozinho.</p>
   <form id="f" novalidate>
     <label for="nome">Nome completo</label><input id="nome" type="text" autocomplete="name" maxlength="100">
     <label for="tel">Telemóvel (WhatsApp)</label><input id="tel" type="tel" autocomplete="tel" maxlength="30">
@@ -49,6 +57,7 @@ alvo.innerHTML = (ultimo && ultimo.t === TENANT && ultimo.c
     <div id="erro" class="e"></div>
     <button class="b" id="env">Criar a minha área</button>
   </form></div>
+  <div class="c"><strong>Preços da formação</strong>${htmlPrecos()}<p style="font-size:.85rem;margin-bottom:0;">${TEXTO_FASES} O que foi pago não tem devolução.</p></div>
   <p style="text-align:center;font-size:.9rem"><a href="${esqueci}" target="_blank" rel="noopener">Já me registei e perdi o link</a></p>`;
 
 document.getElementById('ja').onchange = e => document.getElementById('mais').hidden = !e.target.value;
@@ -67,7 +76,7 @@ document.getElementById('f').onsubmit = async ev => {
   try {
     const lote = writeBatch(db);
     lote.set(doc(db, 'tenants', TENANT, 'reikiRegistos', codigo), { nome, telefone: tel, email: mail, codigo, maioridade: true, jaNivel: v('ja'), pretende: v('ja') ? v('pret') : '', escola: v('ja') ? v('escola') : '', estado: 'novo', criadoEm: serverTimestamp() });
-    lote.set(doc(db, 'tenants', TENANT, 'reikiAccess', codigo), { nome, nivel: null, proximoLiberto: true, fase: 'gratis', registo: true, turmaId: '', turmaNome: '', atualizadoEm: serverTimestamp() });
+    lote.set(doc(db, 'tenants', TENANT, 'reikiAccess', codigo), { nome, nivel: null, proximoLiberto: true, fase: 'gratis', registo: true, turmaId: '', turmaNome: '', atualizadoEm: serverTimestamp(), criadoEm: serverTimestamp() });
     await lote.commit();
     try { localStorage.setItem('sala_ultimo', JSON.stringify({ t: TENANT, c: codigo })); } catch(e){}
     location.href = sala(codigo);
