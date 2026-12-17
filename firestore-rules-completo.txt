@@ -438,7 +438,8 @@ service cloud.firestore {
       match /reikiRegistos/{codigo} {
         allow create: if tenantId == 'hikari-terapias' && tenantIsActive(tenantId) &&
           codigo.matches('^[A-HJ-NP-Z2-9]{10}$') &&
-          request.resource.data.keys().hasOnly(['nome','telefone','email','codigo','maioridade','estado','criadoEm','jaNivel','pretende','escola']) &&
+          request.resource.data.keys().hasOnly(['nome','telefone','email','codigo','maioridade','estado','criadoEm','jaNivel','pretende','escola','ref']) &&
+          (!('ref' in request.resource.data) || (request.resource.data.ref is string && request.resource.data.ref.matches('^[A-HJ-NP-Z2-9]{10}$'))) &&
           request.resource.data.codigo == codigo &&
           request.resource.data.nome is string && request.resource.data.nome.size() >= 2 && request.resource.data.nome.size() <= 100 &&
           request.resource.data.telefone is string && request.resource.data.telefone.size() >= 9 && request.resource.data.telefone.size() <= 30 &&
@@ -468,6 +469,20 @@ service cloud.firestore {
           request.resource.data.registo == true &&
           request.resource.data.turmaId == '' && request.resource.data.turmaNome == '' &&
           existsAfter(/databases/$(database)/documents/tenants/$(tenantId)/reikiRegistos/$(codigo));
+        allow write: if isEquipaClinica(tenantId) && tenantIsActive(tenantId);
+      }
+
+      // Entrada do aluno por e-mail e palavra-passe: liga a conta ao seu código (só o próprio lê, só se cria uma vez).
+      match /reikiLogins/{uid} {
+        allow get: if isSignedIn() && request.auth.uid == uid;
+        allow list: if false;
+        allow create: if tenantId == 'hikari-terapias' && tenantIsActive(tenantId) &&
+          isSignedIn() && request.auth.uid == uid &&
+          request.resource.data.keys().hasOnly(['codigo','criadoEm']) &&
+          request.resource.data.codigo is string &&
+          request.resource.data.codigo.matches('^[A-HJ-NP-Z2-9]{10}$') &&
+          request.resource.data.criadoEm == request.time &&
+          existsAfter(/databases/$(database)/documents/tenants/$(tenantId)/reikiAccess/$(request.resource.data.codigo));
         allow write: if isEquipaClinica(tenantId) && tenantIsActive(tenantId);
       }
 

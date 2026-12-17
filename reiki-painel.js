@@ -1,9 +1,10 @@
 /* Painel "Área do Aluno" do Mestre: registos da página pública, pagamentos,
    sintonização e o que há a receber. Vive dentro de Escola → Inscrições. */
-import { contas, periodoGratis, camposCartao, DIAS_GRATIS, partes, totalDe, hojeISO, somaDias, dataPT, NOMES_FASE, DIAS_PARA_PAGAR } from './reiki-fases.js?v=2026-12-17-4';
+import { contas, periodoGratis, camposCartao, DIAS_GRATIS, partes, totalDe, hojeISO, somaDias, dataPT, NOMES_FASE, DIAS_PARA_PAGAR } from './reiki-fases.js?v=2026-12-17-5';
 
 let X = null;          /* contexto dado pela app */
 let REG = [];
+let THR = {};          /* conversas dos alunos, com o registo de atividade */
 let erroLeitura = '';
 const NIVEIS = ['1', '2', '3A', '3B'];
 const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -20,6 +21,8 @@ export async function abrirPainel(contexto){
     REG = []; s.forEach(d => REG.push({ id: d.id, ...d.data() }));
     REG.sort((a, b) => (b.criadoEm?.toMillis?.() || 0) - (a.criadoEm?.toMillis?.() || 0));
   } catch(e){ console.warn(e); REG = []; erroLeitura = e.message || String(e); }
+  THR = {};
+  try { const t = await X.fs.getDocs(col('reikiThreads')); t.forEach(d => { THR[d.id] = d.data(); }); } catch(e){ console.warn('atividade indisponível', e); }
   desenhar();
 }
 
@@ -31,6 +34,29 @@ const gratisAluno = a => periodoGratis({ nivel: a.nivelAtual || null, ...camposC
 const gratisRegisto = r => periodoGratis({ fase: 'gratis', criadoEm: r.criadoEm });
 const msgGratis = (nome, g) => `Olá ${String(nome || '').split(' ')[0]}! Os teus ${DIAS_GRATIS} dias grátis na Área do Aluno ${g.acabou ? 'terminaram' : 'terminam a ' + dataPT(g.ate)}. Para continuares, é a inscrição de 50 € ou a formação toda. MB WAY 928 122 918 (Ricardo Correia). Alguma dúvida, estou aqui 🙏`;
 const registosNovos = () => REG.filter(r => r.estado === 'novo' && !X.alunos.some(a => a.codigoAcesso === r.codigo));
+
+/* Atividade na app: entradas, dias, o que abre e há quanto tempo não aparece. */
+const NOMES_VISTA = { sala: 'Sala', percurso: 'Percurso', modulos: 'Módulos', simbolos: 'Símbolos' };
+function usoDe(codigo){
+  const u = codigo && THR[codigo] && THR[codigo].uso;
+  if (!u) return null;
+  const ultima = diaDe(u.ultima);
+  const dias = ultima ? Math.round((Date.parse(hojeISO()) - Date.parse(ultima)) / 86400000) : 99;
+  return { entradas: u.entradas || 0, ativos: (u.dias || []).length, ultima, dias, vistas: u.vistas || {}, ultimaAcao: u.ultimaAcao || '' };
+}
+const haQuanto = d => d <= 0 ? 'hoje' : d === 1 ? 'ontem' : 'há ' + d + ' dias';
+function htmlUso(codigo){
+  const u = usoDe(codigo);
+  if (!u) return '<p style="margin:4px 0;">😶 Ainda não entrou na app</p>';
+  const ic = u.dias <= 3 ? '🔥' : u.dias <= 7 ? '🙂' : '😴';
+  const vistas = Object.entries(u.vistas).filter(([k]) => NOMES_VISTA[k]).map(([k, n]) => NOMES_VISTA[k] + ' ' + n).join(' · ');
+  return `<p style="margin:4px 0;">${ic} <b>${u.entradas}</b> ${u.entradas === 1 ? 'entrada' : 'entradas'} · ${u.ativos} ${u.ativos === 1 ? 'dia' : 'dias'} com atividade · última ${haQuanto(u.dias)}</p>`
+    + `<p class="muted" style="margin:2px 0;font-size:.85rem;">${esc(vistas)}${u.ultimaAcao ? (vistas ? ' · ' : '') + 'último: ' + esc(u.ultimaAcao) : ''}</p>`;
+}
+const parado = codigo => { const u = usoDe(codigo); return !u || u.dias >= 5; };
+const msgEmpurrao = (nome, codigo) => `Olá ${String(nome || '').split(' ')[0]}! ${usoDe(codigo) ? 'Já há uns dias que não te vejo na tua Área de Aluno.' : 'Ainda não entraste na tua Área de Aluno.'} Experimenta hoje o banho seco ou a chuva de Reiki, é só 1 minuto 🌿 Se precisares de ajuda, estou aqui 🙏`;
+const quemTrouxe = codigo => { const r = REG.filter(x => x.ref && x.ref === codigo).length; return r ? `<p style="margin:4px 0;">💌 Trouxe <b>${r}</b> ${r === 1 ? 'amigo' : 'amigos'}</p>` : ''; };
+const nomeDoCodigo = c => { const a = X.alunos.find(x => x.codigoAcesso === c); if (a) return a.nome; const r = REG.find(x => x.codigo === c); return r ? r.nome : ''; };
 
 function botaoWa(tel, msg, rotulo){
   const d = X.digitosWa(tel);
@@ -52,17 +78,30 @@ function linhaAluno(a){
       <strong>${esc(a.nome)}</strong>
       <span>${NOMES_FASE[fase]}${pago ? ' · 🎓 Pago' : ''}${atraso ? ' · ⚠️ Em atraso' : ''}</span>
     </div>
+    ${htmlUso(a.codigoAcesso)}${quemTrouxe(a.codigoAcesso)}
     <p class="muted" style="margin:4px 0;">${!c && gratisAluno(a) ? textoGratis(gratisAluno(a)) : c ? `Nível ${esc(a.plano.nivel)} · pago ${eur(c.pago)} de ${eur(c.total)}${c.falta > 0 && c.pagarAte ? ' · prazo ' + dataPT(c.pagarAte) : ''}` : 'Só o acesso grátis'}${a.nivelAtual ? ' · tem o Nível ' + esc(a.nivelAtual) : ''}${a.revisao ? ' · 🔁 a rever o Nível ' + esc(a.revisao.nivel) : ''}</p>
     <div class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-start;">
       ${!c || c.falta > 0 ? `<button class="primary" onclick="reikiPainelPagar('a','${a.id}')">💶 Recebi pagamento</button>` : ''}
       ${c && c.fase !== 'sintonizado' ? `<button class="ghost" onclick="reikiPainelSintonizar('${a.id}')">✨ Sintonizei hoje</button>` : ''}
       ${c && c.falta > 0 && c.fase !== 'gratis' ? botaoWa(a.telefone, lembrete(a, c), '💬 Lembrar') : ''}
       ${gratisAluno(a) ? botaoWa(a.telefone, msgGratis(a.nome, gratisAluno(a)), '⌛ Avisar') : ''}
+      ${a.codigoAcesso && parado(a.codigoAcesso) ? botaoWa(a.telefone, msgEmpurrao(a.nome, a.codigoAcesso), '👋 Dar um empurrão') : ''}
       <button class="ghost" onclick="reikiPainelRevisao('a','${a.id}')">🔁 Revisão</button>
       ${a.revisao ? `<button class="ghost" onclick="reikiPainelFecharRevisao('${a.id}')">⏹️ Fechar revisão</button>` : ''}
       <button class="ghost" onclick="reikiAbrirLinkAluno('${a.id}')">🔗 Link</button>
     </div>
   </div>`;
+}
+
+function resumoAtividade(alunos, novos){
+  const cods = [...alunos.map(a => a.codigoAcesso), ...novos.map(r => r.codigo)].filter(Boolean);
+  if (!cods.length) return '';
+  const us = cods.map(usoDe);
+  const entraram = us.filter(Boolean).length, ativos = us.filter(u => u && u.dias <= 3).length, nunca = cods.length - entraram;
+  const amigos = REG.filter(r => r.ref).length;
+  return `<div class="card" style="margin-bottom:10px;"><strong>📊 Atividade na app</strong>
+    <p style="margin:6px 0;">👥 ${cods.length} registados · ✅ ${entraram} já entraram · 🔥 ${ativos} ativos (últimos 3 dias) · 😶 ${nunca} nunca entraram${amigos ? ' · 💌 ' + amigos + ' vieram por recomendação' : ''}</p>
+    <p class="muted" style="margin:0;font-size:.85rem;">A atividade conta a partir de agora. Cada aluno mostra as entradas, os dias, o que abriu e há quanto tempo não aparece.</p></div>`;
 }
 
 function desenhar(){
@@ -82,10 +121,12 @@ function desenhar(){
       <p class="muted" style="margin:4px 0 8px;">O aluno regista-se sozinho e tem ${DIAS_GRATIS} dias grátis. Tu só carregas em dois botões: <b>Recebi pagamento</b> e <b>Sintonizei hoje</b>. A app abre o resto.</p>
       <button class="ghost" onclick="reikiPainelCopiar(this)">📋 Copiar o link de registo</button>
     </div>
+    ${resumoAtividade(alunos, novos)}
     ${bloco('💶 A receber', receber.map(({ a, c }) => `<div class="card" style="margin-bottom:6px;"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap;"><span><strong>${esc(a.nome)}</strong> · ${eur(c.falta)}${c.pagarAte ? ' · até ' + dataPT(c.pagarAte) : ''}${c.pagarAte && c.pagarAte < hojeISO() ? ' ⚠️' : ''}</span>${botaoWa(a.telefone, lembrete(a, c), '💬 Lembrar')}</div></div>`))}
     ${bloco('🆕 Registos novos', novos.map(r => `<div class="card" style="margin-bottom:8px;"><strong>${esc(r.nome)}</strong>
       <p class="muted" style="margin:4px 0;">${esc(r.telefone)}${r.email ? ' · ' + esc(r.email) : ''}</p>
       <p style="margin:4px 0;">${textoGratis(gratisRegisto(r))}</p>
+      ${htmlUso(r.codigo)}${r.ref ? `<p style="margin:4px 0;">💌 Indicado por <b>${esc(nomeDoCodigo(r.ref) || 'um aluno')}</b></p>` : ''}${quemTrouxe(r.codigo)}
       ${r.jaNivel ? `<p style="margin:4px 0;">🎓 Diz que tem o <b>Nível ${esc(r.jaNivel)}</b> (${r.escola === 'minha' ? 'feito contigo' : 'noutra escola'}) · quer ${r.pretende === 'rever' ? '🔁 rever' : '⬆️ avançar'}</p>` : ''}
       <div class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-start;">
         ${r.jaNivel ? `<button class="primary" onclick="reikiPainelNivel('${r.id}')">✅ Confirmei o certificado</button>
@@ -93,6 +134,7 @@ function desenhar(){
         <button class="${r.jaNivel ? 'ghost' : 'primary'}" onclick="reikiPainelPagar('r','${r.id}')">💶 Recebi pagamento</button>
         ${botaoWa(r.telefone, `Olá ${String(r.nome || '').split(' ')[0]}! Bem-vindo à Hikari Fafe Escola de Reiki 🙏 Se tiveres alguma dúvida sobre a formação, estou aqui.`, '💬 Dar as boas-vindas')}
         ${gratisRegisto(r) ? botaoWa(r.telefone, msgGratis(r.nome, gratisRegisto(r)), '⌛ Avisar') : ''}
+        ${parado(r.codigo) ? botaoWa(r.telefone, msgEmpurrao(r.nome, r.codigo), '👋 Dar um empurrão') : ''}
         <button class="ghost" onclick="reikiPainelApagar('${r.id}')">🗑️</button>
       </div></div>`))}
     ${bloco('🔁 Em revisão', aRever.map(linhaAluno))}

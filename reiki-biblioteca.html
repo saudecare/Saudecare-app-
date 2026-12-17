@@ -175,11 +175,12 @@
 
 <script type="module">
 import { cartaoMusicaHtml, TENANT_MUSICA } from './musica-escola.js';
-import { acesso, foraDaqui, periodoGratis, htmlPrecos, TEXTO_FASES, DIAS_GRATIS, dataPT as dataFase, INSCRICAO, PRECOS, DESCONTO_TOTAL, partes as partesFase } from "./reiki-fases.js?v=2026-12-17-4";
+import { acesso, foraDaqui, periodoGratis, htmlPrecos, TEXTO_FASES, DIAS_GRATIS, dataPT as dataFase, INSCRICAO, PRECOS, DESCONTO_TOTAL, partes as partesFase } from "./reiki-fases.js?v=2026-12-17-5";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { mesclarPratica, praticaId } from "./reiki-pratica.js?v=2026-12-14-16";
 import { prepararApp, jaInstalada, dentroDeOutraApp, ehIOS } from "./sala-app.js?v=2026-12-14-16";
 import { SIMBOLOS } from "./reiki-simbolos.js";
+import { registarUso } from "./reiki-uso.js?v=2026-12-17-5";
 import { corpoMensagem, escolherFoto, escolherAvatar } from "./reiki-midia-chat.js";
 import { getFirestore, doc, getDoc, collection, getDocs, addDoc, setDoc,
          query, orderBy, onSnapshot, serverTimestamp }
@@ -360,6 +361,7 @@ async function arrancar(){
   C = { tenant, codigo, aluno, concluido, emEstudo, fechado, proxN,
         recursos: [], testes: [], resultados: [] };
   C.acc = PREV ? acesso(null) : acesso(aluno, emEstudo || concluido);
+  registarUso(db, tenant, codigo, 'sala', 'Abriu a Sala de Estudo', PREV);
   prepararApp(aluno.nome);
 
   document.getElementById('subtitulo').textContent =
@@ -1009,6 +1011,23 @@ window.__ir = function(ir){
 };
 
 /* O que falta para abrir mais: aparece no Início e no Plano. */
+/* Recomendar a amigos: link pessoal com o código de quem recomenda, para o Mestre saber quem trouxe quem. */
+const linkAmigo = () => 'https://vindora.pt/reiki-aluno.html?ref=' + encodeURIComponent(C.codigo);
+const textoAmigo = () => 'Olá! Estou a experimentar a Área de Aluno da Hikari Fafe Escola de Reiki e estou a gostar muito. Tens 15 dias grátis para experimentar (exercícios, poemas, desafios): ' + linkAmigo();
+window.amigoPartilhar = async function(){
+  try { if (navigator.share){ await navigator.share({ title: 'Hikari Fafe Escola de Reiki', text: textoAmigo() }); return; } } catch(e){ return; }
+  window.open('https://wa.me/?text=' + encodeURIComponent(textoAmigo()), '_blank', 'noopener');
+};
+window.amigoCopiar = async function(btn){
+  try { await navigator.clipboard.writeText(linkAmigo()); btn.textContent = '✓ Link copiado'; } catch(e){ prompt('Copia o link:', linkAmigo()); }
+};
+function cartaoAmigosHtml(){
+  return '<div class="cartao" style="border:1px solid var(--ouro,#d9b46a);"><div style="display:flex;gap:12px;align-items:center;"><div style="font-size:2rem;">💌</div><div style="flex:1;min-width:0;"><b>Recomenda a um amigo</b>'
+    + '<div style="font-size:.82rem;color:var(--suave);">Conheces alguém que precisa de calma? Ele também tem 15 dias grátis na Área de Aluno.</div></div></div>'
+    + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;"><button class="abrir" style="margin:0;" onclick="amigoPartilhar()">📲 Partilhar</button>'
+    + '<button class="abrir" style="margin:0;background:transparent;color:inherit;border:1px solid currentColor;" onclick="amigoCopiar(this)">🔗 Copiar link</button></div></div>';
+}
+
 function cartaoFaseHtml(){
   const a = C.acc;
   if (!a.fase) return '';
@@ -1205,6 +1224,7 @@ function verInicio(){
   }
 
   h += '<div id="poemaDia"></div>';
+  if (!window.__PREV && C.codigo) h += cartaoAmigosHtml();
   if (C.tenant === TENANT_MUSICA){
     h += '<a href="desafio-chakras.html" style="text-decoration:none;color:inherit;display:block;"><div class="cartao" style="display:flex;gap:12px;align-items:center;">'
       + '<div style="font-size:2rem;">🌈</div><div style="flex:1;min-width:0;"><b>Desafio 7 Chakras · 7 Dias · 7 Minutos</b>'

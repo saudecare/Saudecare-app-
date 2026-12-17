@@ -85,7 +85,8 @@
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { acesso } from "./reiki-fases.js?v=2026-12-17-4";
+import { acesso } from "./reiki-fases.js?v=2026-12-17-5";
+import { registarUso } from "./reiki-uso.js?v=2026-12-17-5";
 import { getFirestore, doc, getDoc, setDoc }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { SIMBOLOS, ORDEM_NIVEIS, simbolosDoNivel, svgSimbolo, vbSimbolo, animar }
@@ -104,6 +105,7 @@ const params = new URLSearchParams(location.search);
 const TENANT = params.get('t') || 'hikari-terapias';
 const PREVIEW = params.get('preview') === '1';
 const CODIGO = (params.get('c') || '').trim();
+registarUso(db, TENANT, CODIGO, 'simbolos', 'Abriu a Oficina dos símbolos', PREVIEW);
 const esc = s => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 
 let ALUNO = null, NIVEL = '1', IDS = [], PROG = {}, PARAR_ANIM = null;

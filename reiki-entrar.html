@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="pt-PT"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entrar na Área de Aluno — Hikari Fafe Escola de Reiki</title>
+<style>
+body{margin:0;background:#fdfaf3;color:#3b2a18;font-family:system-ui,sans-serif;line-height:1.5}
+header{background:linear-gradient(135deg,#8a5518,#a8681f);color:#fff;text-align:center;padding:22px 16px}
+header img{width:84px;height:84px;border-radius:50%}
+main{max-width:520px;margin:0 auto;padding:16px}
+.c{background:#fff;border:1px solid #eadfca;border-radius:16px;padding:18px;margin-bottom:14px}
+label{display:block;font-size:.9rem;margin:12px 0 4px}
+input{width:100%;box-sizing:border-box;font-size:1rem;padding:12px;border:1px solid #d9c9a8;border-radius:10px}
+.b{display:block;width:100%;box-sizing:border-box;margin-top:14px;padding:14px;border:0;border-radius:12px;background:#8a5518;color:#fff;font-size:1.05rem;text-align:center;text-decoration:none;cursor:pointer}
+.e{color:#a5392b;margin-top:10px}.o{color:#2f6b3a;margin-top:10px}
+a{color:#8a5518}
+</style></head><body>
+<header><img src="logo-hikari-fafe.png" alt="Hikari Fafe"><h1 style="margin:8px 0 0;font-size:1.3rem">Entrar na tua Área de Aluno</h1></header>
+<main>
+<div class="c">
+  <form id="f" novalidate>
+    <label for="mail">E-mail</label><input id="mail" type="email" autocomplete="email" maxlength="120">
+    <label for="pw">Palavra-passe</label><input id="pw" type="password" autocomplete="current-password" maxlength="100">
+    <div id="erro" class="e"></div><div id="ok" class="o"></div>
+    <button class="b" id="env">Entrar</button>
+  </form>
+  <p style="text-align:center;margin-bottom:0;"><a href="#" id="esq">Esqueci a palavra-passe</a></p>
+</div>
+<p style="text-align:center;font-size:.9rem;">Ainda não tens área? <a href="reiki-aluno.html"><strong>Cria a tua, 15 dias grátis</strong></a><br>
+Já eras aluno antes? Continua a usar o teu link. Se o perdeste, <a href="https://wa.me/351928122918?text=Ol%C3%A1!%20Preciso%20do%20meu%20link%20da%20%C3%81rea%20de%20Aluno." target="_blank" rel="noopener">pede-o por WhatsApp</a>.</p>
+</main>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getAuth, signInWithEmailAndPassword, signOut, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+const APP = initializeApp({ apiKey: "AIzaSyDKWdXYEG6PO9KEMQMklyPGngtXuZlP7Cg", authDomain: "saudecare-app.firebaseapp.com", projectId: "saudecare-app", storageBucket: "saudecare-app.firebasestorage.app", messagingSenderId: "455466438728", appId: "1:455466438728:web:61cfbf9fac85d59e18c87d" });
+const db = getFirestore(APP), auth = getAuth(APP);
+const TENANT = 'hikari-terapias';
+const $ = id => document.getElementById(id);
+const erro = t => { $('erro').textContent = t; $('ok').textContent = ''; };
+$('f').onsubmit = async ev => {
+  ev.preventDefault();
+  const mail = $('mail').value.trim().toLowerCase(), pw = $('pw').value;
+  if (!mail || !pw) return erro('Escreve o e-mail e a palavra-passe.');
+  $('env').disabled = true; erro('');
+  try {
+    const cred = await signInWithEmailAndPassword(auth, mail, pw);
+    const d = await getDoc(doc(db, 'tenants', TENANT, 'reikiLogins', cred.user.uid));
+    await signOut(auth);
+    if (!d.exists()){ $('env').disabled = false; return erro('Esta conta não tem Área de Aluno. Se já eras aluno, usa o teu link.'); }
+    const c = d.data().codigo;
+    try { localStorage.setItem('sala_ultimo', JSON.stringify({ t: TENANT, c })); } catch(e){}
+    location.href = 'reiki-biblioteca.html?t=' + TENANT + '&c=' + encodeURIComponent(c);
+  } catch(e){ console.warn(e); $('env').disabled = false; erro('E-mail ou palavra-passe incorretos.'); }
+};
+$('esq').onclick = async ev => {
+  ev.preventDefault();
+  const mail = $('mail').value.trim().toLowerCase();
+  if (!mail) return erro('Escreve primeiro o teu e-mail.');
+  try { await sendPasswordResetEmail(auth, mail); } catch(e){ console.warn(e); }
+  $('erro').textContent = ''; $('ok').textContent = 'Se este e-mail tiver conta, enviámos um link para escolheres nova palavra-passe. Vê também o spam.';
+};
+</script></body></html>

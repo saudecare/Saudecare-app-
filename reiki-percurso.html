@@ -141,7 +141,8 @@ import { svgSimbolo, simboloDeUrl, simbolosDoModulo, SIMBOLOS } from "./reiki-si
 import { apresentacoesDoModulo } from './reiki-apresentacoes.js';
 import { praticaId, praticaPadrao, mesclarPratica, semanaDe, audioDoDia, hojeISO, urlEmbed, midiaHtml }
   from "./reiki-pratica.js?v=2026-12-14-16";
-import { acesso, dataPT as dataFase, INSCRICAO, limiteInscrito, partes as partesFase, totalDe, periodoGratis } from "./reiki-fases.js?v=2026-12-17-4";
+import { registarUso } from "./reiki-uso.js?v=2026-12-17-5";
+import { acesso, dataPT as dataFase, INSCRICAO, limiteInscrito, partes as partesFase, totalDe, periodoGratis } from "./reiki-fases.js?v=2026-12-17-5";
 import { POSICOES, SENSACOES, respostaSentir } from "./reiki-sentir.js?v=2026-12-14-16";
 
 const firebaseConfig = {
@@ -345,6 +346,7 @@ async function arrancar(){
     NIVEL = String(ALUNO.nivel);          /* o novo nível ainda está fechado: revê o concluído */
     ACC = acesso(ALUNO, NIVEL);
   }
+  registarUso(db, TENANT, CODIGO, 'percurso', 'Abriu o Percurso do Nível ' + NIVEL, PREVIEW);
   document.getElementById('subcab').innerHTML = '<span class="selo-nivel">' + (ACC.revisao ? '🔁 A rever o Nível ' : 'A estudar o Nível ') + esc(NIVEL) + '</span>';
   if (!ACC.modulos && !ACC.previa){
     document.getElementById('barraAbas').classList.add('hidden');
@@ -985,6 +987,7 @@ window.abrirModulo = function(id){
   if (!alvoM || fechadoPelaFase(alvoM)){ desenharLista(); window.scrollTo(0,0); return; }
   if (PRATICA && id === PRATICA.id){ abrirPratica(); return; }
   ABERTO = MODULOS.find(m => m.id === id);
+  if (ABERTO) registarUso(db, TENANT, CODIGO, 'modulos', 'Abriu: ' + (ABERTO.ordem != null ? ABERTO.ordem + '. ' : '') + ABERTO.titulo, PREVIEW);
   if (!ABERTO) return;
   const p = PROGRESSO[id] || {};
   const ps = passosDoModulo(ABERTO);

@@ -8,7 +8,7 @@ header img{width:84px;height:84px;border-radius:50%}
 main{max-width:520px;margin:0 auto;padding:16px}
 .c{background:#fff;border:1px solid #eadfca;border-radius:16px;padding:18px;margin-bottom:14px}
 label{display:block;font-size:.9rem;margin:12px 0 4px}
-select,input[type=text],input[type=tel],input[type=email]{width:100%;box-sizing:border-box;font-size:1rem;padding:12px;border:1px solid #d9c9a8;border-radius:10px}
+select,input[type=text],input[type=tel],input[type=email],input[type=password]{width:100%;box-sizing:border-box;font-size:1rem;padding:12px;border:1px solid #d9c9a8;border-radius:10px}
 .ck{display:flex;gap:10px;font-size:.85rem;margin-top:12px}
 .b{display:block;width:100%;box-sizing:border-box;margin-top:14px;padding:14px;border:0;border-radius:12px;background:#8a5518;color:#fff;font-size:1.05rem;text-align:center;text-decoration:none}
 .e{color:#a5392b;margin-top:10px}.x{position:absolute;left:-9999px}
@@ -17,9 +17,11 @@ select,input[type=text],input[type=tel],input[type=email]{width:100%;box-sizing:
 <main id="alvo"></main>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { htmlPrecos, TEXTO_FASES, DIAS_GRATIS } from "./reiki-fases.js?v=2026-12-17-4";
-import { getFirestore, doc, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-const db = getFirestore(initializeApp({ apiKey: "AIzaSyDKWdXYEG6PO9KEMQMklyPGngtXuZlP7Cg", authDomain: "saudecare-app.firebaseapp.com", projectId: "saudecare-app", storageBucket: "saudecare-app.firebasestorage.app", messagingSenderId: "455466438728", appId: "1:455466438728:web:61cfbf9fac85d59e18c87d" }));
+import { htmlPrecos, TEXTO_FASES, DIAS_GRATIS } from "./reiki-fases.js?v=2026-12-17-5";
+import { getFirestore, doc, getDoc, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+const APP = initializeApp({ apiKey: "AIzaSyDKWdXYEG6PO9KEMQMklyPGngtXuZlP7Cg", authDomain: "saudecare-app.firebaseapp.com", projectId: "saudecare-app", storageBucket: "saudecare-app.firebasestorage.app", messagingSenderId: "455466438728", appId: "1:455466438728:web:61cfbf9fac85d59e18c87d" });
+const db = getFirestore(APP), auth = getAuth(APP);
 const TENANT = 'hikari-terapias';
 const alvo = document.getElementById('alvo');
 const sala = c => 'reiki-biblioteca.html?t=' + TENANT + '&c=' + encodeURIComponent(c);
@@ -29,7 +31,7 @@ const esqueci = 'https://wa.me/351928122918?text=' + encodeURIComponent('Olá! J
 
 alvo.innerHTML = (ultimo && ultimo.t === TENANT && ultimo.c
   ? `<div class="c"><strong>Já tens área neste telemóvel.</strong><a class="b" href="${sala(ultimo.c)}">Entrar na minha área</a></div>` : '')
-  + `<div class="c">
+  + `<p style="text-align:center;margin:0 0 12px;">Já tens conta? <a href="reiki-entrar.html"><strong>Entrar</strong></a></p><div class="c">
   <p style="margin-top:0;font-size:1.1rem;"><strong>🌱 ${DIAS_GRATIS} dias grátis, sem cartão</strong></p>
   <ul style="margin:0;padding-left:20px;">
     <li>Banho seco, chuva de Reiki e enraizamento</li>
@@ -41,7 +43,9 @@ alvo.innerHTML = (ultimo && ultimo.t === TENANT && ultimo.c
   <form id="f" novalidate>
     <label for="nome">Nome completo</label><input id="nome" type="text" autocomplete="name" maxlength="100">
     <label for="tel">Telemóvel (WhatsApp)</label><input id="tel" type="tel" autocomplete="tel" maxlength="30">
-    <label for="mail">E-mail (opcional)</label><input id="mail" type="email" autocomplete="email" maxlength="120">
+    <label for="mail">E-mail</label><input id="mail" type="email" autocomplete="email" maxlength="120">
+    <label for="pw">Palavra-passe (mínimo 8 caracteres)</label><input id="pw" type="password" autocomplete="new-password" maxlength="100">
+    <p style="font-size:.82rem;margin:6px 0 0;">Nas próximas vezes entras com o teu e-mail e esta palavra-passe.</p>
     <label for="ja">Já tens algum nível de Reiki?</label>
     <select id="ja"><option value="">Não, vou começar</option><option value="1">Sim, Nível 1</option><option value="2">Sim, Nível 2</option><option value="3A">Sim, Nível 3A</option><option value="3B">Sim, Nível 3B (Mestre)</option></select>
     <div id="mais" hidden>
@@ -65,19 +69,33 @@ document.getElementById('f').onsubmit = async ev => {
   ev.preventDefault();
   const v = id => document.getElementById(id).value.trim();
   const erro = t => document.getElementById('erro').textContent = t;
-  const nome = v('nome'), tel = v('tel'), mail = v('mail');
+  let ref = ''; try { ref = (new URLSearchParams(location.search).get('ref') || '').toUpperCase(); if (!/^[A-HJ-NP-Z2-9]{10}$/.test(ref)) ref = ''; } catch(e){}
+  const nome = v('nome'), tel = v('tel'), mail = v('mail').toLowerCase(), pw = document.getElementById('pw').value;
   if (v('site')) return;
   if (nome.length < 2) return erro('Escreve o teu nome.');
   if (tel.replace(/\D/g, '').length < 9) return erro('Escreve um número de telemóvel válido.');
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) return erro('Escreve um e-mail válido.');
+  if (pw.length < 8) return erro('A palavra-passe precisa de pelo menos 8 caracteres.');
   if (!document.getElementById('id18').checked || !document.getElementById('ok').checked) return erro('Falta marcar as duas caixas.');
   const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const codigo = Array.from(crypto.getRandomValues(new Uint32Array(10))).map(n => A[n % A.length]).join('');
   const btn = document.getElementById('env'); btn.disabled = true; erro('');
+  const JA = 'Este e-mail já tem conta. <a href="reiki-entrar.html">Entra aqui</a>.';
   try {
+    let cred;
+    try { cred = await createUserWithEmailAndPassword(auth, mail, pw); }
+    catch(e){
+      if (e.code !== 'auth/email-already-in-use') throw e;
+      try { cred = await signInWithEmailAndPassword(auth, mail, pw); } catch(e2){ btn.disabled = false; document.getElementById('erro').innerHTML = JA; return; }
+      const ex = await getDoc(doc(db, 'tenants', TENANT, 'reikiLogins', cred.user.uid));
+      if (ex.exists()){ await signOut(auth); btn.disabled = false; document.getElementById('erro').innerHTML = JA; return; }
+    }
     const lote = writeBatch(db);
-    lote.set(doc(db, 'tenants', TENANT, 'reikiRegistos', codigo), { nome, telefone: tel, email: mail, codigo, maioridade: true, jaNivel: v('ja'), pretende: v('ja') ? v('pret') : '', escola: v('ja') ? v('escola') : '', estado: 'novo', criadoEm: serverTimestamp() });
+    lote.set(doc(db, 'tenants', TENANT, 'reikiLogins', cred.user.uid), { codigo, criadoEm: serverTimestamp() });
+    lote.set(doc(db, 'tenants', TENANT, 'reikiRegistos', codigo), { nome, telefone: tel, email: mail, codigo, maioridade: true, jaNivel: v('ja'), pretende: v('ja') ? v('pret') : '', escola: v('ja') ? v('escola') : '', estado: 'novo', criadoEm: serverTimestamp(), ...(ref ? { ref } : {}) });
     lote.set(doc(db, 'tenants', TENANT, 'reikiAccess', codigo), { nome, nivel: null, proximoLiberto: true, fase: 'gratis', registo: true, turmaId: '', turmaNome: '', atualizadoEm: serverTimestamp(), criadoEm: serverTimestamp() });
     await lote.commit();
+    try { await signOut(auth); } catch(e){}
     try { localStorage.setItem('sala_ultimo', JSON.stringify({ t: TENANT, c: codigo })); } catch(e){}
     location.href = sala(codigo);
   } catch(e){ console.warn(e); btn.disabled = false; erro('Não consegui criar a área. Tenta outra vez ou fala connosco no WhatsApp: 928 122 918.'); }
