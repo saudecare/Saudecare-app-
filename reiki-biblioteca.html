@@ -175,6 +175,7 @@
 
 <script type="module">
 import { cartaoMusicaHtml, TENANT_MUSICA } from './musica-escola.js';
+import { acesso, foraDaqui, dataPT as dataFase, INSCRICAO, PRECOS, DESCONTO_TOTAL, partes as partesFase } from "./reiki-fases.js?v=2026-12-17-3";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { mesclarPratica, praticaId } from "./reiki-pratica.js?v=2026-12-14-16";
 import { prepararApp, jaInstalada, dentroDeOutraApp, ehIOS } from "./sala-app.js?v=2026-12-14-16";
@@ -335,13 +336,19 @@ async function arrancar(){
   }
 
   if (!PREV){ try { localStorage.setItem('sala_ultimo', JSON.stringify({ t: tenant, c: codigo })); } catch(e){} }
-  const concluido = aluno.nivel || null;
+  let concluido = aluno.nivel || null;
   const proxN = concluido ? NIVEIS[NIVEIS.indexOf(String(concluido)) + 1] : null;
-  const fechado = !!(proxN && aluno.proximoLiberto === false);
-  const emEstudo  = fechado ? null : nivelEmEstudo(concluido);
+  let fechado = !!(proxN && aluno.proximoLiberto === false);
+  let emEstudo  = fechado ? null : nivelEmEstudo(concluido);
 
+  /* Em revisão e sem outro nível aberto: a sala mostra o nível que está a rever. */
+  const rv = !PREV && aluno.revisao;
+  if (rv && (!emEstudo || !acesso(aluno, emEstudo).modulos)){
+    emEstudo = String(rv.nivel); concluido = NIVEIS[NIVEIS.indexOf(emEstudo) - 1] || null; fechado = false;
+  }
   C = { tenant, codigo, aluno, concluido, emEstudo, fechado, proxN,
         recursos: [], testes: [], resultados: [] };
+  C.acc = PREV ? acesso(null) : acesso(aluno, emEstudo || concluido);
   prepararApp(aluno.nome);
 
   document.getElementById('subtitulo').textContent =
@@ -394,7 +401,13 @@ async function carregarDados(){
     const r = []; s.forEach(d => r.push(manualPadrao({ id: d.id, ...d.data() })));
     garantirManuais(r);
     r.sort((a,b) => String(a.nivel||'0').localeCompare(String(b.nivel||'0')));
-    C.recursos = r.filter(x => materialVisivel(x, emEstudo, concluido));
+    /* Antes da sintonização só ficam os materiais de níveis já concluídos. */
+    C.recursos = !C.acc.simbolos
+      ? (concluido ? r.filter(x => materialVisivel(x, concluido, concluido)) : [])
+      : r.filter(x => materialVisivel(x, emEstudo, concluido));
+    /* Materiais de um nível feito noutra escola não entram (a não ser em revisão). */
+    C.recursos = C.recursos.filter(x => String(x.nivel || '0') === '0' || !foraDaqui(C.aluno, x.nivel)
+      || (C.aluno.revisao && String(C.aluno.revisao.nivel) === String(x.nivel)));
   } catch(e){ C.recursos = []; }
 
   /* Categorias: se não se deixarem ler, a sala mostra os materiais
@@ -414,6 +427,7 @@ async function carregarDados(){
       const n = String(x.nivel || '0');
       return n === '0' || (emEstudo && n === String(emEstudo));
     });
+    if (!C.acc.testes) C.testes = [];
   } catch(e){ C.testes = []; }
 
   /* As notas ficam no próprio cartão do aluno: ele vê as suas e não
@@ -428,6 +442,7 @@ async function carregarDados(){
       if (Array.isArray(d.resultados) && d.resultados.length) C.resultados = d.resultados;
       porLer = (d.ultimaDe === 'mestre' && d.lidoAluno === false) ? 1 : 0;
       C.percurso = d.percurso || {};
+      C.percursoNovo = d.percursoNovo;
       C.vistos = d.vistos || {};
       C.foto = d.foto || '';
       C.pedido = d.pedidoContinuar || null;
@@ -438,10 +453,26 @@ async function carregarDados(){
 
   /* Módulos do percurso do nível em estudo: quantos há e quantos feitos.
      O teste final desse nível só abre com todos feitos. */
-  C.modTotal = 0; C.modFeitos = 0; C.pratica = null;
-  if (emEstudo){
+  C.modTotal = 0; C.modFeitos = 0; C.pratica = null; C.v2 = false; C.modulos = [];
+  if (emEstudo && C.acc.modulos){
     try {
       window.firebaseConfig = firebaseConfig;
+      /* Que formação faz este aluno? A mesma regra do reiki-percurso.html. */
+      const feito = o => !!(o && (o.lido || o.visto || o.concluido || o.iniciada || o.respostas));
+      const temAntigo = Object.keys(C.percurso || {}).some(k => !k.startsWith('v2-') && feito(C.percurso[k]));
+      const temNovo = Object.keys(C.percurso || {}).some(k => k.startsWith('v2-'));
+      const a = C.aluno;
+      let v2 = (a.formacaoV2 === true || C.percursoNovo === true || temNovo) ? true : (a.formacaoV2 === false || C.percursoNovo === false || temAntigo) ? false : true;
+      let F2 = null;
+      if (v2){
+        try { await import('./reiki-formacao-v2-nivel' + String(emEstudo).toLowerCase() + '.js'); F2 = (window.FORMACAO_V2 || {})[emEstudo] || null; }
+        catch(e){ console.warn('formação nova indisponível', e); }
+      }
+      if (F2){
+        C.v2 = true;
+        C.modulos = F2.modulos.map(m => Object.assign({}, m, { id: 'v2-' + emEstudo + '-' + m.ordem })).sort((x, y) => (x.ordem || 0) - (y.ordem || 0));
+        C.testes = (C.acc.testes && F2.exame) ? [Object.assign({ titulo: 'Exame final', notaMinima: 60 }, F2.exame, { id: 'v2-exame-' + emEstudo, nivel: String(emEstudo), modulo: 0 })] : [];
+      }
       await import(emEstudo === '1' ? './reiki-percurso-nivel1.js' : './reiki-percurso-niveis-2-3.js');
       // Originais com as edições do Mestre por cima (iguais às do percurso):
       // lições novas contam, as escondidas deixam de contar.
@@ -458,16 +489,16 @@ async function carregarDados(){
         });
       } catch(e){ console.warn('lições editadas indisponíveis', e); }
       const prat = mesclarPratica(emEstudo, docPratica);
-      C.pratica = prat.publicado === false ? null : prat;
+      C.pratica = (prat.publicado === false || !C.acc.testes) ? null : prat;
       const porOrdem = {};
       Object.values(mapa).forEach(m => { const k = String(m.ordem); if (!porOrdem[k] || m.id === emEstudo + '-' + m.ordem) porOrdem[k] = m; });
-      const lista = Object.values(porOrdem).filter(m => m.publicado !== false).sort((x, y) => (x.ordem || 0) - (y.ordem || 0));
+      const lista = C.v2 ? C.modulos : Object.values(porOrdem).filter(m => m.publicado !== false).sort((x, y) => (x.ordem || 0) - (y.ordem || 0));
       const p = C.percurso || {};
       C.modulos = lista;
       C.modTotal = lista.length;
-      C.modFeitos = lista.filter(m => (p[emEstudo + '-' + m.ordem] || {}).concluido).length;
+      C.modFeitos = lista.filter(m => (p[m.id] || {}).concluido).length;
       C.proximoModulo = lista.slice().sort((x, y) => (x.ordem || 0) - (y.ordem || 0))
-        .find(m => !(p[emEstudo + '-' + m.ordem] || {}).concluido) || null;
+        .find(m => !(p[m.id] || {}).concluido) || null;
     } catch(e){ console.warn('percurso indisponível', e); }
   }
 }
@@ -541,7 +572,7 @@ function calcularPlano(){
   const { emEstudo, testes, resultados } = C;
   const perc = C.percurso || {};
   const mods = (C.modulos || []).slice().sort((a, b) => (a.ordem || 0) - (b.ordem || 0));
-  const modId = m => emEstudo + '-' + m.ordem;
+  const modId = m => m.id || (emEstudo + '-' + m.ordem);
   const modFeito = m => !!(perc[modId(m)] || {}).concluido;
   const passou = t => resultados.some(r => r.testeId === t.id && r.aprovado);
   const doNivel = t => String(t.nivel || '0') === String(emEstudo);
@@ -550,7 +581,7 @@ function calcularPlano(){
 
   const etapas = [];
   let anteriorFeito = true;
-  const PR = C.pratica;
+  const PR = C.v2 ? null : C.pratica;
   const pp = PR ? (perc[PR.id] || {}) : {};
   const pratFeita = !!(PR && pp.concluido);
   const pratIniciada = !!(PR && (pp.iniciada || pp.concluido));
@@ -573,7 +604,7 @@ function calcularPlano(){
     etapas.push({ k: 'modulo', id: modId(m), titulo: 'Módulo ' + m.ordem + ' — ' + (m.titulo || ''),
       sub: feito ? (pm.totalPerguntas ? 'Concluído · ' + pm.acertos + ' de ' + pm.totalPerguntas + ' certas' : 'Concluído')
         : [m.video ? '▶️ vídeo' : '', '📖 ler', '🤲 praticar', '✍️ responder'].filter(Boolean).join(' · ') + (m.duracao ? ' · ⏱️ ' + m.duracao : ''),
-      feito, bloq: !anteriorFeito });
+      feito, bloq: (!C.acc.revisao && !anteriorFeito) || (C.acc.restrito && Number(m.ordem) > C.acc.limite), fase: C.acc.restrito && Number(m.ordem) > C.acc.limite });
     anteriorFeito = feito;
     const t = testeDoModulo(m);
     if (t){
@@ -587,7 +618,7 @@ function calcularPlano(){
   });
   poePratica(); // se o módulo indicado não existe, fica no fim
 
-  const obrig = materiaisObrigatorios();
+  const obrig = (C.v2 || !C.acc.simbolos) ? [] : materiaisObrigatorios();
   const porVer = materiaisPorVer();
   const matFeito = obrig.length === 0 || porVer.length === 0;
   const modulosPorFazer = mods.filter(m => !modFeito(m)).length;
@@ -610,6 +641,7 @@ function calcularPlano(){
 
 function verPlano(){
   const { emEstudo } = C;
+  if (!C.acc.modulos){ alvo.innerHTML = cartaoFaseHtml() || '<div class="cartao vazio">Fala com o teu Mestre.</div>'; return; }
   if (!emEstudo){
     alvo.innerHTML = '<div class="cartao vazio"><strong>Percurso completo</strong><p>Já concluíste todos os níveis.</p></div>';
     return;
@@ -645,6 +677,7 @@ function verPlano(){
     } else if (e.bloq){
       e.sub = (e.k === 'teste' ? 'Abre quando concluíres o módulo.' : 'Abre quando concluíres o módulo anterior.');
       if (e.k === 'pratica') e.sub = 'Abre quando concluíres o módulo anterior.';
+      if (e.fase) e.sub = 'Abre no dia da sintonização.';
     }
     return linha(estado, num, e.titulo, esc(e.sub || ''), botao);
   }).join('');
@@ -964,6 +997,26 @@ window.__ir = function(ir){
   else if (ir.indexOf('teste:') === 0) abrirTeste(ir.slice(6));
 };
 
+/* O que falta para abrir mais: aparece no Início e no Plano. */
+function cartaoFaseHtml(){
+  const a = C.acc;
+  if (!a.fase) return '';
+  const nivel = C.emEstudo || C.concluido || '1';
+  const nome = (C.aluno && C.aluno.nome) || '';
+  const wa = txt => 'https://wa.me/351928122918?text=' + encodeURIComponent(txt);
+  const bt = (txt, msg) => '<a class="abrir" style="display:inline-block;text-decoration:none;" target="_blank" rel="noopener" href="' + wa(msg) + '">' + txt + '</a>';
+  const caixa = (t, p, extra) => '<div class="cartao" style="border:2px solid #b8893b;text-align:center;"><b style="font-size:1.05rem;">' + t + '</b><p style="margin:6px 0;font-size:.9rem;">' + p + '</p>' + (extra || '') + '</div>';
+  if (a.bloqueado) return caixa('💶 Falta o último pagamento', 'O prazo terminou a ' + dataFase(C.aluno.pagarAte) + '. Os módulos voltam a abrir assim que o Mestre registar o pagamento.', bt('Falar com o Mestre', 'Olá! Sou ' + nome + ' e quero tratar do último pagamento da formação.'));
+  if (a.atraso) return caixa('💶 Falta o último pagamento', 'O prazo foi a ' + dataFase(C.aluno.pagarAte) + '. Trata dele para nada fechar.', bt('Falar com o Mestre', 'Olá! Sou ' + nome + ' e quero tratar do último pagamento da formação.'));
+  if (a.fase === 'inscrito') return caixa('📝 Estás inscrito', 'Já tens os primeiros módulos. O resto abre no dia da sintonização.');
+  if (a.fase === 'gratis'){
+    const p = PRECOS[nivel] || PRECOS['1'], f = partesFase(nivel, 'faseado');
+    return caixa('🎓 Queres fazer a formação?', 'Nível ' + esc(nivel) + ': inscrição ' + INSCRICAO + ' € (abre os primeiros módulos), ' + String(f[1].valor).replace('.', ',') + ' € na sintonização (abre tudo) e ' + String(f[2].valor).replace('.', ',') + ' € um mês depois. Total ' + p + ' €, ou ' + (p - DESCONTO_TOTAL) + ' € de uma só vez.<br>MB Way: <b>928 122 918</b> (Ricardo Correia).',
+      bt('Quero inscrever-me', 'Olá! Sou ' + nome + ' e quero inscrever-me no Reiki Nível ' + nivel + '.'));
+  }
+  return '';
+}
+
 /* Categorias da sala. Cada uma mostra, já no início, o que tem lá dentro. */
 function categoriasSala(){
   const { emEstudo, recursos, testes, resultados } = C;
@@ -1021,6 +1074,25 @@ function categoriasSala(){
       { ic:'📷', t: C.foto ? 'Mudar a minha foto' : 'Adicionar a minha foto', d:'Para o teu Mestre e os colegas saberem quem és.', fn:'__trocarFoto()' },
       { ic:'📊', t:'Os meus resultados', d:'Notas dos testes e o que já concluíste.', fn:"__mostrar('testes')" }
     ]), partilha:true };
+  /* Exercícios livres: para todos, inscritos ou não. */
+  if (hikari) cats['cat:templo'].itens.unshift({ ic:'🌳', t:'Exercícios: banho seco, chuva e enraizamento', d:'Três práticas curtas para fazeres quando precisares.', href:'reiki-exercicios.html' });
+  const A = C.acc;
+  if (!A.simbolos && !A.restrito) cats['cat:oficina'].so = false;
+  if (!A.testes && !A.restrito) cats['cat:estudar'].itens = cats['cat:estudar'].itens.filter(i => i.t.indexOf('Testes') < 0);
+  if (A.restrito){
+    if (!C.concluido) cats['cat:oficina'].so = false;
+    if (!C.concluido) cats['cat:biblioteca'].subs = ['Abre na sintonização'];
+    if (!A.modulos){
+      cats['cat:estudar'].subs = ['Como me inscrever'];
+      cats['cat:estudar'].itens = [{ ic:'🔒', t: A.bloqueado ? 'Falta o último pagamento' : 'Como fazer a formação', d:'Vê o que falta para abrir os módulos.', fn:"__mostrar('plano')" }];
+      cats['cat:comunidade'].subs = ['Mestre'];
+      cats['cat:comunidade'].aula = false;
+      cats['cat:comunidade'].itens = cats['cat:comunidade'].itens.filter(i => (i.fn || '').indexOf('mensagens') >= 0);
+    } else {
+      cats['cat:estudar'].subs = ['Plano','Módulos'];
+      cats['cat:estudar'].itens = cats['cat:estudar'].itens.filter(i => i.t.indexOf('Testes') < 0);
+    }
+  }
   return cats;
 }
 
@@ -1047,7 +1119,7 @@ function verCategoria(id){
 function verInicio(){
   const { aluno, concluido, emEstudo } = C;
   const cats = categoriasSala();
-  const P = emEstudo ? calcularPlano() : null;
+  const P = emEstudo && C.acc.modulos ? calcularPlano() : null;
   const pf = P && P.total ? Math.round(P.feitos / P.total * 100) : null;
   const nome = (aluno.nome || '').split(' ')[0];
   const seqHoje = sequenciaAtual();
@@ -1059,6 +1131,14 @@ function verInicio(){
     + (pf !== null ? '<div class="barra" style="margin-top:8px;"><i style="width:' + pf + '%"></i></div><p style="font-size:.78rem;">' + pf + '% da formação feita</p>' : '')
     + (seqHoje ? '<p style="margin-top:6px;"><span class="chip" style="font-size:.8rem;">🔥 ' + seqHoje + ' dia' + (seqHoje === 1 ? '' : 's') + ' seguido' + (seqHoje === 1 ? '' : 's') + '</span></p>' : '')
     + '<p style="font-style:italic;margin-top:6px;">Respira. Este é o teu templo de estudo e de paz.</p></div></div>';
+
+  h += cartaoFaseHtml();
+  if (C.aluno && C.aluno.revisao){
+    const nr = String(C.aluno.revisao.nivel);
+    h += '<a href="' + esc(urlP('reiki-percurso.html', '&rev=1')) + '" style="text-decoration:none;color:inherit;display:block;"><div class="cartao seguinte"><div style="font-size:2rem;">🔁</div>'
+      + '<div style="flex:1;min-width:0;"><b>Revisão do Nível ' + esc(nr) + '</b><div style="font-size:.82rem;color:var(--suave);">Abre os módulos pela ordem que quiseres.</div></div>'
+      + '<span class="abrir" style="margin:0;display:inline-block;">Rever</span></div></a>';
+  }
 
   /* No teste do Mestre mostra sempre (ele abre dentro da app da Vindora, que já está instalada) */
   if (!jaInstalada() || window.__PREV){
@@ -1114,7 +1194,7 @@ function verInicio(){
       + '<div style="font-size:2rem;">🌈</div><div style="flex:1;min-width:0;"><b>Desafio 7 Chakras · 7 Dias · 7 Minutos</b>'
       + '<div style="font-size:.82rem;color:var(--suave);">7 meditações guiadas em vídeo, já disponíveis para ti.</div></div><span style="font-size:1.3rem;">›</span></div></a>';
   }
-  h += '<a href="' + esc(urlP('reiki-professor.html')) + '" style="text-decoration:none;color:inherit;display:block;"><div class="cartao" style="display:flex;gap:12px;align-items:center;">'
+  if (C.acc.modulos) h += '<a href="' + esc(urlP('reiki-professor.html')) + '" style="text-decoration:none;color:inherit;display:block;"><div class="cartao" style="display:flex;gap:12px;align-items:center;">'
     + '<div style="font-size:2.2rem;">🧙‍♂️</div><div style="flex:1;min-width:0;"><b>Professor Sábio</b>'
     + '<div style="font-size:.82rem;color:var(--suave);">Tira as tuas dúvidas de Reiki a qualquer hora.</div></div>'
     + '<span class="abrir" style="margin:0;display:inline-block;">Perguntar</span></div></a>';

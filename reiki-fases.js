@@ -1,0 +1,81 @@
+/* Fases de acesso da Área do Aluno (Hikari Fafe Escola de Reiki).
+   Preços, datas e o que cada fase abre mudam só aqui.
+   Alunos antigos (cartão sem "fase") ficam com tudo aberto, como estavam. */
+export const INSCRICAO = 50;
+export const DESCONTO_TOTAL = 30;
+export const PRECOS = { '1': 180, '2': 200, '3A': 260, '3B': 300 };
+export const DIAS_PARA_PAGAR = 30;
+export const TOLERANCIA = 7;
+export const NOMES_FASE = { gratis: '🌱 Grátis', inscrito: '📝 Inscrito', sintonizado: '✨ Sintonizado' };
+/* Último módulo que o inscrito abre antes da sintonização (no Nível 2 o módulo 2 já traz os símbolos). */
+export const limiteInscrito = nivel => String(nivel) === '1' ? 3 : 1;
+
+const arred = v => Math.round(v * 100) / 100;
+export const hojeISO = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Lisbon' });
+export function somaDias(iso, n){ const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+export const dataPT = iso => iso ? iso.split('-').reverse().join('/') : '';
+
+export function totalDe(nivel, modo){ return (PRECOS[nivel] || 0) - (modo === 'total' ? DESCONTO_TOTAL : 0); }
+export function partes(nivel, modo){
+  const total = totalDe(nivel, modo);
+  if (modo === 'total') return [{ rotulo: 'Pagamento total', valor: total }];
+  const meio = arred((total - INSCRICAO) / 2);
+  return [{ rotulo: 'Inscrição', valor: INSCRICAO }, { rotulo: 'Na sintonização', valor: meio },
+          { rotulo: 'Um mês depois', valor: arred(total - INSCRICAO - meio) }];
+}
+
+/* Contas de um aluno com plano. */
+export function contas(aluno){
+  const p = aluno && aluno.plano;
+  if (!p || !p.nivel) return null;
+  const total = totalDe(p.nivel, p.modo);
+  const pago = arred((aluno.pagamentos || []).filter(x => x.plano === p.nivel || (!x.plano && p.desde && x.data >= p.desde)).reduce((t, x) => t + (Number(x.valor) || 0), 0));
+  const falta = Math.max(0, arred(total - pago));
+  let devido = 0, proxima = null, soma = 0;
+  for (const x of partes(p.nivel, p.modo)){
+    soma = arred(soma + x.valor);
+    if (soma > pago){ devido = arred(soma - pago); proxima = x.rotulo; break; }
+  }
+  const fase = p.sintonizadoEm ? 'sintonizado' : (pago >= Math.min(INSCRICAO, total) ? 'inscrito' : 'gratis');
+  return { total, pago, falta, devido, proxima, fase, tudoPago: falta <= 0, pagarAte: p.pagarAte || '' };
+}
+
+/* Campos a juntar ao cartão de acesso do aluno. */
+export function camposCartao(aluno){
+  const c = contas(aluno);
+  const extra = {};
+  if (aluno && aluno.revisao) extra.revisao = aluno.revisao;
+  if (aluno && aluno.conclAbertos === false) extra.conclAbertos = false;
+  if (aluno && aluno.nivelExterno) extra.nivelExterno = aluno.nivelExterno;
+  if (c) return { ...extra, fase: c.fase, faseNivel: aluno.plano.nivel, tudoPago: c.tudoPago, pagarAte: c.pagarAte };
+  return aluno && aluno.origem === 'area-aluno' ? { ...extra, fase: 'gratis', faseNivel: '', tudoPago: false, pagarAte: '' } : extra;
+}
+
+/* Nível feito noutra escola e não aberto pelo Mestre. Os níveis feitos aqui ficam sempre abertos. */
+export function foraDaqui(cartao, nivel){
+  if (!cartao || cartao.conclAbertos !== false) return false;
+  const ORDEM = ['1', '2', '3A', '3B'];
+  return !cartao.nivelExterno || ORDEM.indexOf(String(nivel)) <= ORDEM.indexOf(String(cartao.nivelExterno));
+}
+
+/* O que este cartão abre no nível que o aluno está a estudar. */
+export function acesso(cartao, nivel, hoje){
+  const livre = { restrito: false, modulos: true, limite: 999, certificado: true, fase: '', atraso: false, bloqueado: false, simbolos: true, testes: true, revisao: false };
+  if (!cartao || !cartao.fase) return livre;
+  hoje = hoje || hojeISO();
+  /* Revisão (refresh): abre o nível inteiro; o Mestre escolhe se traz símbolos e testes. */
+  const r = cartao.revisao;
+  if (r && String(r.nivel) === String(nivel))
+    return { ...livre, certificado: false, fase: 'revisao', revisao: true, simbolos: !!r.simbolos, testes: !!r.testes };
+  /* Níveis já concluídos continuam abertos para rever. */
+  const ORDEM = ['1', '2', '3A', '3B'];
+  if (!foraDaqui(cartao, nivel) && cartao.nivel && ORDEM.indexOf(String(nivel)) <= ORDEM.indexOf(String(cartao.nivel)) && String(cartao.faseNivel) !== String(nivel)) return livre;
+  const doNivel = !cartao.faseNivel || String(cartao.faseNivel) === String(nivel);
+  const fase = doNivel ? cartao.fase : 'gratis';
+  const atraso = fase === 'sintonizado' && !cartao.tudoPago && !!cartao.pagarAte && hoje > cartao.pagarAte;
+  const bloqueado = atraso && hoje > somaDias(cartao.pagarAte, TOLERANCIA);
+  const certificado = !!cartao.tudoPago;
+  if (fase === 'sintonizado' && !bloqueado) return { ...livre, certificado, fase, atraso };
+  if (fase === 'inscrito') return { simbolos: false, testes: false, revisao: false, restrito: true, modulos: true, limite: limiteInscrito(nivel), certificado: false, fase, atraso: false, bloqueado: false };
+  return { simbolos: false, testes: false, revisao: false, restrito: true, modulos: false, limite: -1, certificado: false, fase: bloqueado ? 'sintonizado' : 'gratis', atraso, bloqueado };
+}

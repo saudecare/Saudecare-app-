@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="pt-PT"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cria a tua Área de Aluno — Hikari Fafe Escola de Reiki</title>
+<style>
+body{margin:0;background:#fdfaf3;color:#3b2a18;font-family:system-ui,sans-serif;line-height:1.5}
+header{background:linear-gradient(135deg,#8a5518,#a8681f);color:#fff;text-align:center;padding:22px 16px}
+header img{width:84px;height:84px;border-radius:50%}
+main{max-width:520px;margin:0 auto;padding:16px}
+.c{background:#fff;border:1px solid #eadfca;border-radius:16px;padding:18px;margin-bottom:14px}
+label{display:block;font-size:.9rem;margin:12px 0 4px}
+select,input[type=text],input[type=tel],input[type=email]{width:100%;box-sizing:border-box;font-size:1rem;padding:12px;border:1px solid #d9c9a8;border-radius:10px}
+.ck{display:flex;gap:10px;font-size:.85rem;margin-top:12px}
+.b{display:block;width:100%;box-sizing:border-box;margin-top:14px;padding:14px;border:0;border-radius:12px;background:#8a5518;color:#fff;font-size:1.05rem;text-align:center;text-decoration:none}
+.e{color:#a5392b;margin-top:10px}.x{position:absolute;left:-9999px}
+</style></head><body>
+<header><img src="logo-hikari-fafe.png" alt="Hikari Fafe"><h1 style="margin:8px 0 0;font-size:1.3rem">A tua Área de Aluno</h1><div>Começa grátis 🌱</div></header>
+<main id="alvo"></main>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, doc, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const db = getFirestore(initializeApp({ apiKey: "AIzaSyDKWdXYEG6PO9KEMQMklyPGngtXuZlP7Cg", authDomain: "saudecare-app.firebaseapp.com", projectId: "saudecare-app", storageBucket: "saudecare-app.firebasestorage.app", messagingSenderId: "455466438728", appId: "1:455466438728:web:61cfbf9fac85d59e18c87d" }));
+const TENANT = 'hikari-terapias';
+const alvo = document.getElementById('alvo');
+const sala = c => 'reiki-biblioteca.html?t=' + TENANT + '&c=' + encodeURIComponent(c);
+let ultimo = null;
+try { ultimo = JSON.parse(localStorage.getItem('sala_ultimo') || 'null'); } catch(e){}
+const esqueci = 'https://wa.me/351928122918?text=' + encodeURIComponent('Olá! Já tenho Área de Aluno e preciso do meu link. O meu nome é ');
+
+alvo.innerHTML = (ultimo && ultimo.t === TENANT && ultimo.c
+  ? `<div class="c"><strong>Já tens área neste telemóvel.</strong><a class="b" href="${sala(ultimo.c)}">Entrar na minha área</a></div>` : '')
+  + `<div class="c">
+  <p style="margin-top:0"><strong>Grátis, sem cartão:</strong> poemas do Meiji, banho seco, chuva de Reiki, enraizamento, mesinhas, músicas e desafio dos chakras.</p>
+  <form id="f" novalidate>
+    <label for="nome">Nome completo</label><input id="nome" type="text" autocomplete="name" maxlength="100">
+    <label for="tel">Telemóvel (WhatsApp)</label><input id="tel" type="tel" autocomplete="tel" maxlength="30">
+    <label for="mail">E-mail (opcional)</label><input id="mail" type="email" autocomplete="email" maxlength="120">
+    <label for="ja">Já tens algum nível de Reiki?</label>
+    <select id="ja"><option value="">Não, vou começar</option><option value="1">Sim, Nível 1</option><option value="2">Sim, Nível 2</option><option value="3A">Sim, Nível 3A</option><option value="3B">Sim, Nível 3B (Mestre)</option></select>
+    <div id="mais" hidden>
+      <label for="pret">O que procuras?</label>
+      <select id="pret"><option value="rever">🔁 Rever o que aprendi (refresh)</option><option value="avancar">⬆️ Avançar para o nível seguinte</option></select>
+      <label for="escola">Onde fizeste?</label>
+      <select id="escola"><option value="outra">Noutra escola</option><option value="minha">Na Hikari Fafe</option></select>
+      <p style="font-size:.85rem;margin:8px 0 0;">📷 Depois envia-nos pelo WhatsApp uma foto do teu certificado. Abrimos a área quando o confirmarmos.</p>
+    </div>
+    <input id="site" class="x" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <label class="ck"><input id="id18" type="checkbox"><span>Tenho 18 anos ou mais, ou os meus pais autorizam.</span></label>
+    <label class="ck"><input id="ok" type="checkbox"><span>Autorizo a Hikari Fafe a guardar o meu nome e contacto para a minha formação. <a href="reiki-privacidade.html" target="_blank">Privacidade</a></span></label>
+    <div id="erro" class="e"></div>
+    <button class="b" id="env">Criar a minha área</button>
+  </form></div>
+  <p style="text-align:center;font-size:.9rem"><a href="${esqueci}" target="_blank" rel="noopener">Já me registei e perdi o link</a></p>`;
+
+document.getElementById('ja').onchange = e => document.getElementById('mais').hidden = !e.target.value;
+document.getElementById('f').onsubmit = async ev => {
+  ev.preventDefault();
+  const v = id => document.getElementById(id).value.trim();
+  const erro = t => document.getElementById('erro').textContent = t;
+  const nome = v('nome'), tel = v('tel'), mail = v('mail');
+  if (v('site')) return;
+  if (nome.length < 2) return erro('Escreve o teu nome.');
+  if (tel.replace(/\D/g, '').length < 9) return erro('Escreve um número de telemóvel válido.');
+  if (!document.getElementById('id18').checked || !document.getElementById('ok').checked) return erro('Falta marcar as duas caixas.');
+  const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const codigo = Array.from(crypto.getRandomValues(new Uint32Array(10))).map(n => A[n % A.length]).join('');
+  const btn = document.getElementById('env'); btn.disabled = true; erro('');
+  try {
+    const lote = writeBatch(db);
+    lote.set(doc(db, 'tenants', TENANT, 'reikiRegistos', codigo), { nome, telefone: tel, email: mail, codigo, maioridade: true, jaNivel: v('ja'), pretende: v('ja') ? v('pret') : '', escola: v('ja') ? v('escola') : '', estado: 'novo', criadoEm: serverTimestamp() });
+    lote.set(doc(db, 'tenants', TENANT, 'reikiAccess', codigo), { nome, nivel: null, proximoLiberto: true, fase: 'gratis', registo: true, turmaId: '', turmaNome: '', atualizadoEm: serverTimestamp() });
+    await lote.commit();
+    try { localStorage.setItem('sala_ultimo', JSON.stringify({ t: TENANT, c: codigo })); } catch(e){}
+    location.href = sala(codigo);
+  } catch(e){ console.warn(e); btn.disabled = false; erro('Não consegui criar a área. Tenta outra vez ou fala connosco no WhatsApp: 928 122 918.'); }
+};
+</script></body></html>

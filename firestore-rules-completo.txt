@@ -434,9 +434,38 @@ service cloud.firestore {
         }
       }
 
+      // Escola de Reiki — registos feitos na página pública. Só a escola os lê.
+      match /reikiRegistos/{codigo} {
+        allow create: if tenantId == 'hikari-terapias' && tenantIsActive(tenantId) &&
+          codigo.matches('^[A-HJ-NP-Z2-9]{10}$') &&
+          request.resource.data.keys().hasOnly(['nome','telefone','email','codigo','maioridade','estado','criadoEm','jaNivel','pretende','escola']) &&
+          request.resource.data.codigo == codigo &&
+          request.resource.data.nome is string && request.resource.data.nome.size() >= 2 && request.resource.data.nome.size() <= 100 &&
+          request.resource.data.telefone is string && request.resource.data.telefone.size() >= 9 && request.resource.data.telefone.size() <= 30 &&
+          request.resource.data.email is string && request.resource.data.email.size() <= 120 &&
+          request.resource.data.maioridade == true &&
+          request.resource.data.jaNivel in ['', '1', '2', '3A', '3B'] &&
+          request.resource.data.pretende in ['', 'rever', 'avancar'] &&
+          request.resource.data.escola in ['', 'minha', 'outra'] &&
+          request.resource.data.estado == 'novo' &&
+          request.resource.data.criadoEm == request.time;
+        allow read, update, delete: if isEquipaClinica(tenantId) && tenantIsActive(tenantId);
+      }
+
       match /reikiAccess/{codigo} {
         allow get: if true;
         allow list: if false;
+        // Registo pela página pública: só cria um cartão NOVO, sempre na fase grátis,
+        // e só se o registo com o contacto for gravado ao mesmo tempo.
+        allow create: if tenantId == 'hikari-terapias' && tenantIsActive(tenantId) &&
+          codigo.matches('^[A-HJ-NP-Z2-9]{10}$') &&
+          request.resource.data.keys().hasOnly(['nome','nivel','proximoLiberto','fase','registo','turmaId','turmaNome','atualizadoEm']) &&
+          request.resource.data.nome is string && request.resource.data.nome.size() >= 2 && request.resource.data.nome.size() <= 100 &&
+          request.resource.data.nivel == null &&
+          request.resource.data.fase == 'gratis' &&
+          request.resource.data.registo == true &&
+          request.resource.data.turmaId == '' && request.resource.data.turmaNome == '' &&
+          existsAfter(/databases/$(database)/documents/tenants/$(tenantId)/reikiRegistos/$(codigo));
         allow write: if isEquipaClinica(tenantId) && tenantIsActive(tenantId);
       }
 

@@ -85,6 +85,7 @@
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { acesso } from "./reiki-fases.js?v=2026-12-17-3";
 import { getFirestore, doc, getDoc, setDoc }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { SIMBOLOS, ORDEM_NIVEIS, simbolosDoNivel, svgSimbolo, vbSimbolo, animar }
@@ -158,6 +159,13 @@ async function arrancar(){
   NIVEL = nivelEmEstudo(ALUNO.nivel);
   if (ALUNO.nivel && ALUNO.proximoLiberto === false && NIVEL !== String(ALUNO.nivel)) NIVEL = String(ALUNO.nivel); // próximo nível fechado: revê o concluído
   if (PREVIEW) NIVEL = String(params.get('nivel') || '1').toUpperCase();
+  if (!PREVIEW){
+    const rv = ALUNO.revisao;
+    const tenta = [params.get('rev') === '1' && rv ? String(rv.nivel) : null, NIVEL, rv ? String(rv.nivel) : null, ALUNO.nivel ? String(ALUNO.nivel) : null];
+    const aberto = tenta.find(n => n && acesso(ALUNO, n).simbolos);
+    if (!aberto){ main.innerHTML = '<div class="card"><h2>🔒 Os símbolos ainda não estão abertos</h2><p class="nota">Continua com o que já tens na Sala de Estudo ou fala com o teu Mestre.</p></div>'; return; }
+    NIVEL = aberto;
+  }
   IDS = simbolosDoNivel(NIVEL);
   document.getElementById('sub').textContent = 'Nível ' + NIVEL + ' · ' + IDS.length + ' símbolo' + (IDS.length === 1 ? '' : 's');
   try {

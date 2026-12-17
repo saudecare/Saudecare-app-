@@ -64,6 +64,11 @@ const auth = getAuth(initializeApp({
   appId: "1:455466438728:web:61cfbf9fac85d59e18c87d"
 }));
 let user = null;
+/* Quem só tem o acesso grátis ainda não usa o Professor (vem na inscrição). */
+if (CODIGO) fetch('https://firestore.googleapis.com/v1/projects/saudecare-app/databases/(default)/documents/tenants/' + encodeURIComponent(TENANT) + '/reikiAccess/' + encodeURIComponent(CODIGO))
+  .then(r => r.json()).then(d => {
+    if (d?.fields?.fase?.stringValue === 'gratis') document.body.innerHTML = '<p style="font-family:system-ui;text-align:center;padding:40px 20px;">🔒 O Professor Sábio abre com a inscrição na formação.<br><br><a href="#" onclick="history.back();return false">Voltar</a></p>';
+  }).catch(() => {});
 onAuthStateChanged(auth, u => { user = u; });
 
 const caixa = document.getElementById('conversa');

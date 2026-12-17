@@ -449,7 +449,7 @@ import {
 // a escrever. Só mostra uma barra discreta; a pessoa escolhe quando.
 // Nomes que não podem ser usados como endereço de página (já são páginas da app).
 const SLUGS_RESERVADOS = ['app','pagina','marcar','inscricao','ficha','portal','index','cartomancia','form-publica','mapa-da-alma','pe-questionario','poemas-meiji','politica-privacidade','reiki-biblioteca','reiki-guia-nivel2','reiki-percurso','termos-utilizacao','triagem-baixa-vibracao','saudecare-admin','admin','login','api','manifest'];
-const APP_VERSION = '2026-12-16-16';
+const APP_VERSION = '2026-12-17-3';
 let __latestKnownVersion = APP_VERSION;
 (async function checkForAppUpdate(){
   try {
@@ -14962,11 +14962,11 @@ async function reikiRenderInscricoes(){
   reikiDesenharInscricoes(falhas);
 }
 
-let __reikiSubInsc = 'semana';
+let __reikiSubInsc = 'area';
 let __reikiFiltroPag = 'pendentes';
 let __reikiFiltroRes = 'todas';
 window.reikiFiltrarRes = function(k){ __reikiFiltroRes = k; reikiDesenharInscricoes([]); };
-const REIKI_SUB_INSC = [['semana', '📅 Esta semana'], ['pagamentos', '💶 Pagamentos'], ['reservas', 'Reservas'], ['workshop', 'Workshop'], ['links', '🔗 Links']];
+const REIKI_SUB_INSC = [['area', '🎓 Área do Aluno'], ['semana', '📅 Esta semana'], ['pagamentos', '💶 Pagamentos'], ['reservas', 'Reservas'], ['workshop', 'Workshop'], ['links', '🔗 Links']];
 const REIKI_TZ = 'Europe/Lisbon';
 
 function reikiDiasEntre(a, b){ return Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86400000); }
@@ -15328,6 +15328,7 @@ function reikiDesenharInscricoes(falhas){
   const nAtraso = ativasPartes.filter(p => !p.pago && p.vence && p.vence < hoje).length;
   const ativas = __reikiReservas.filter(r => r.estado !== 'arquivada');
   const sinais = __reikiReservas.filter(r => (r.pag || {}).sinal).length;
+  if (__reikiSubInsc === 'area'){ reikiAbrirAreaAluno(alvo); return; }
   const corpo = { semana: reikiHtmlAgenda, pagamentos: reikiHtmlPagamentos, reservas: reikiHtmlReservas, workshop: reikiHtmlWorkshop, links: reikiHtmlLinks }[__reikiSubInsc] || reikiHtmlAgenda;
   alvo.innerHTML = `
     ${falhas && falhas.length ? '<div class="card" style="border:1px solid #e0b4b4;background:#fdf3f3;"><strong>Não consegui ler: ' + escapeHtml(falhas.join(', ')) + '.</strong><p class="muted" style="margin-top:6px;">Se acabaste de publicar as regras, espera um minuto e carrega em Tentar outra vez.</p><button class="primary" style="margin-top:8px;" onclick="reikiRenderInscricoes()">Tentar outra vez</button></div>' : ''}
@@ -15345,6 +15346,22 @@ function reikiDesenharInscricoes(falhas){
       ${REIKI_SUB_INSC.map(([k, t]) => `<button class="${__reikiSubInsc === k ? 'primary' : 'ghost'}" onclick="reikiSubInscricoes('${k}')">${t}</button>`).join('')}
     </div>
     ${corpo()}`;
+}
+async function reikiAbrirAreaAluno(alvo){
+  try {
+    const P = await import('./reiki-painel.js?v=2026-12-17-3');
+    await P.abrirPainel({
+      alvo, db, tenantId, alunos: __reikiAlunos,
+      fs: { collection, doc, getDocs, addDoc, updateDoc, deleteDoc, serverTimestamp },
+      botoes: '<div class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-start;margin-bottom:12px;">' +
+        REIKI_SUB_INSC.map(([k, t]) => `<button class="${k === 'area' ? 'primary' : 'ghost'}" onclick="reikiSubInscricoes('${k}')">${t}</button>`).join('') + '</div>',
+      garantirCodigo: reikiGarantirCodigo, gravarAcesso: reikiGravarAcesso, digitosWa: reikiDigitosWa,
+      confirmar: reikiConfirmar, abrir: showPatientOverlay, fechar: window.closePatientOverlay, toast
+    });
+  } catch(e){
+    console.warn(e);
+    alvo.innerHTML = '<div class="card"><strong>Não consegui abrir a Área do Aluno.</strong><p class="muted">' + escapeHtml(e.message || String(e)) + '</p></div>';
+  }
 }
 window.reikiSubInscricoes = function(k){ __reikiSubInsc = k; reikiDesenharInscricoes([]); };
 window.reikiRenderInscricoes = reikiRenderInscricoes;
@@ -17729,7 +17746,9 @@ function reikiUrlBiblioteca(codigo){
    aluno ficam legíveis de fora, e só para quem souber o código. */
 async function reikiGravarAcesso(codigo, aluno){
   const t = aluno.turmaId ? reikiTurmaInfo(aluno.turmaId) : null;
+  const { camposCartao } = await import('./reiki-fases.js?v=2026-12-17-3');
   await setDoc(doc(db, 'tenants', tenantId, 'reikiAccess', codigo), {
+    ...camposCartao(aluno),
     alunoId: aluno.id,
     nome: aluno.nome || '',
     nivel: aluno.nivelAtual || null,
@@ -17963,6 +17982,7 @@ window.reikiAbrirPagamentos = function(alunoId){
 async function reikiGravarCamposAluno(a, campos){
   await updateDoc(doc(db, 'tenants', tenantId, 'reikiStudents', a.id), { ...campos, atualizadoEm: serverTimestamp() });
   Object.assign(a, campos);
+  if (a.plano && a.codigoAcesso) await reikiGravarAcesso(a.codigoAcesso, a).catch(e => console.warn('cartão', e));
 }
 
 window.reikiGuardarPlano = async function(alunoId){
@@ -18728,7 +18748,7 @@ window.reikiConfirmarSubirNivel = async function(alunoId){
       atualizadoEm: serverTimestamp()
     });
     if (a.codigoAcesso){
-      await reikiGravarAcesso(a.codigoAcesso, { id: alunoId, nome: a.nome, nivelAtual: prox.id, proximoLiberto: false, turmaId: a.turmaId }).catch(()=>{});
+      await reikiGravarAcesso(a.codigoAcesso, { ...a, id: alunoId, nome: a.nome, nivelAtual: prox.id, proximoLiberto: false, turmaId: a.turmaId }).catch(()=>{});
     }
     closePatientOverlay();
     toast('Nível actualizado.');

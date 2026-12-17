@@ -17,6 +17,7 @@
   .abas{display:flex;gap:6px;padding:14px 18px 0;}
   .abas button{flex:1;padding:9px 8px;border:none;border-radius:9px;font-size:13.5px;cursor:pointer;
     background:rgba(255,255,255,.18);color:#fff;}
+  .abas button:not(.on){background:#f1e4cb !important;color:#7a4a12 !important;}
   .abas button.on{background:#fff;color:var(--bronze);font-weight:600;}
   .selo-nivel{display:inline-block;margin-top:2px;padding:3px 12px;border:1px solid rgba(255,255,255,.5);border-radius:999px;font-size:12.5px;}
   main{max-width:640px;margin:0 auto;padding:16px;}
@@ -140,6 +141,7 @@ import { svgSimbolo, simboloDeUrl, simbolosDoModulo, SIMBOLOS } from "./reiki-si
 import { apresentacoesDoModulo } from './reiki-apresentacoes.js';
 import { praticaId, praticaPadrao, mesclarPratica, semanaDe, audioDoDia, hojeISO, urlEmbed, midiaHtml }
   from "./reiki-pratica.js?v=2026-12-14-16";
+import { acesso, dataPT as dataFase, INSCRICAO } from "./reiki-fases.js?v=2026-12-17-3";
 import { POSICOES, SENSACOES, respostaSentir } from "./reiki-sentir.js?v=2026-12-14-16";
 
 const firebaseConfig = {
@@ -164,6 +166,7 @@ const ORDEM_NIVEIS = ['1','2','3A','3B'];
    formacaoV2 = true) ou, para o Mestre pré-visualizar, com ?v2=1 no link.
    Os alunos que já estão a meio do percurso antigo não são afectados. */
 let V2 = params.get('v2') === '1';
+let ACC = acesso(null);   /* o que a fase do aluno abre */
 let F2 = null;
 function semente(str){ let h = 2166136261; for (let i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 function baralharFixo(opcoes, correta, chave){
@@ -330,6 +333,23 @@ async function arrancar(){
     return;
   }
 
+  const REV = !PREVIEW && ALUNO.revisao;
+  if (REV && (params.get('rev') === '1' || !acesso(ALUNO, NIVEL).modulos)) NIVEL = String(REV.nivel);
+  ACC = PREVIEW ? acesso(null) : acesso(ALUNO, NIVEL);
+  if (!ACC.modulos && ALUNO.nivel && String(ALUNO.nivel) !== String(NIVEL)){
+    NIVEL = String(ALUNO.nivel);          /* o novo nível ainda está fechado: revê o concluído */
+    ACC = acesso(ALUNO, NIVEL);
+  }
+  document.getElementById('subcab').innerHTML = '<span class="selo-nivel">' + (ACC.revisao ? '🔁 A rever o Nível ' : 'A estudar o Nível ') + esc(NIVEL) + '</span>';
+  if (!ACC.modulos){
+    document.getElementById('barraAbas').classList.add('hidden');
+    palco().innerHTML = `<div class="card" style="text-align:center;"><div style="font-size:2rem;">🔒</div>
+      <h3>${ACC.bloqueado ? 'Falta o último pagamento' : 'Os módulos abrem com a inscrição'}</h3>
+      <p class="nota">${ACC.bloqueado ? 'O prazo terminou a ' + dataFase(ALUNO.pagarAte) + '. Fala com o Mestre para voltares a ter tudo aberto.' : 'A inscrição são ' + INSCRICAO + ' €. O que já é grátis continua na tua Sala de Estudo.'}</p>
+      <button class="principal" onclick="voltarSala()">Ir para a Sala de Estudo</button></div>`;
+    return;
+  }
+
   /* Que versão vê o aluno? Ninguém perde o que já fez:
      - quem já tem progresso no percurso antigo e ainda não passou, continua nele (com um convite para ver a versão nova);
      - quem já começou a versão nova, ou nunca começou nada, vai para a nova;
@@ -383,9 +403,10 @@ async function arrancar(){
       perguntas: ex.perguntas.map((q, i) => Object.assign({}, q, baralharFixo(q.opcoes, q.correta, 'exame|' + NIVEL + '|' + i))) })];
   }
 
+  if (!ACC.testes) TESTES = [];   /* antes da sintonização não há exame */
   const abrirM = params.get('m');
   /* 21 dias: abre direto as 3 meditações, sem o percurso nem bloqueios */
-  if (abrirM && /-pratica$/.test(abrirM)){
+  if (abrirM && /-pratica$/.test(abrirM) && ACC.testes){
     window.SO21 = true;
     if (!PRATICA) PRATICA = mesclarPratica(NIVEL, null);
     try { if (pAnt && pAnt[PRATICA.id]) PROGRESSO[PRATICA.id] = pAnt[PRATICA.id]; } catch(e){}
@@ -693,12 +714,14 @@ function desenharLista(){
 
   const listaModulos = `<div class="sec">Percurso do Nível ${esc(NIVEL)}</div>` + seq.map((m, i) => {
     const p = PROGRESSO[m.id] || {};
-    const trancado = i > 0 && !liberta(seq[i-1]);
+    const fechadoFase = fechadoPelaFase(m);
+    const trancado = fechadoFase || (!ACC.revisao && i > 0 && !liberta(seq[i-1]));   /* na revisão abre por qualquer ordem */
     const onclickAttr = trancado ? '' : `onclick="abrirModulo('${m.id}')"`;
 
     if (ehPratica(m)){
       const feitos = diasFeitos(p), tot = Number(m.dias) || 21;
       const estado = p.concluido ? `<div class="estado feito">✓ ${tot} dias concluídos</div>`
+        : fechadoFase ? '<div class="estado">🔒 ' + (ACC.revisao ? 'Não incluído na tua revisão' : 'Abre no dia da sintonização') + '</div>'
         : trancado ? '<div class="estado">🔒 Conclui o módulo anterior para abrir</div>'
         : feitos ? `<div class="estado">Em curso · ${feitos} de ${tot} dias</div>`
         : '<div class="estado">Por começar</div>';
@@ -714,6 +737,7 @@ function desenharLista(){
 
     const tot = Math.max(1, passosDe(m)), fe = feitosDe(m, p);
     const estado = p.concluido ? '<div class="estado feito">✓ Concluído</div>'
+      : fechadoFase ? '<div class="estado">🔒 ' + (ACC.revisao ? 'Não incluído na tua revisão' : 'Abre no dia da sintonização') + '</div>'
       : trancado ? '<div class="estado">🔒 ' + (i > 0 && ehPratica(seq[i-1]) ? 'Começa a prática dos 21 dias para abrir' : 'Conclui o módulo anterior para abrir') + '</div>'
       : `<div class="estado">${fe ? 'A meio · ' + fe + ' de ' + tot + ' passos' : 'Por começar'}</div>`;
     const nq = (m.responder || []).length, at = temAtividade(m);
@@ -755,7 +779,7 @@ function desenharLista(){
     <a class="leve" style="display:inline-block;margin:8px 8px 0 0;text-decoration:none;" href="${MANUAIS_URL}${esc(F2.manual.ficheiro)}" target="_blank" rel="noopener">📖 Ler o manual</a>
     <a class="leve" style="display:inline-block;margin-top:8px;text-decoration:none;" href="${MANUAIS_URL}${esc(F2.manual.ficheiro)}" download>⬇ Descarregar PDF</a></div>` : '';
   const cartaoMestre = V2 ? `<div class="card" style="margin-top:12px;"><h4>🤝 Aprende-se também em presença</h4><p class="nota" style="margin-top:0;">O Reiki aprende-se na prática. Quando tiveres uma dúvida, ou quiseres treinar com o teu Mestre (uma sessão, um ensaio ou uma sintonização), combina com ele.</p>${ALUNO.turmaWhatsapp ? `<a class="leve" style="display:inline-block;text-decoration:none;" href="${esc(ALUNO.turmaWhatsapp)}" target="_blank" rel="noopener">💬 Falar com o Mestre e a turma</a>` : ''}</div>` : '';
-  palco().innerHTML = `${bannerVersao()}${hero}${cartaoManual}${cartaoOficina}${listaModulos}
+  palco().innerHTML = `${bannerVersao()}${ACC.atraso ? '<div class="card aviso">💶 Falta o último pagamento (prazo: ' + dataFase(ALUNO.pagarAte) + '). Fala com o Mestre para nada fechar.</div>' : ''}${ACC.restrito && proximo && Number(proximo.ordem) > ACC.limite ? '' : hero}${ACC.simbolos ? cartaoManual + cartaoOficina : ''}${listaModulos}
     <p class="nota" style="text-align:center;margin:4px 0 14px;">Faz um passo de cada vez, sem pressa. O que escreveres fica guardado e a escola acompanha o teu percurso.</p>
     ${cartaoMestre}${blocoTreino}${blocoFeito}${blocoTurma}`;
 }
@@ -782,6 +806,15 @@ function escreverCampoCert(pdf, texto, campo){
 }
 
 window.descarregarCertificado = async function(nivel, btn){
+  const ordemN = ['1', '2', '3A', '3B'];
+  if (ALUNO.nivelExterno && ordemN.indexOf(String(nivel)) <= ordemN.indexOf(String(ALUNO.nivelExterno))){
+    if (btn) btn.textContent = 'Este nível foi feito noutra escola';
+    return;
+  }
+  if (!ACC.certificado && String(nivel) === String(NIVEL) && !(ALUNO.revisao && ALUNO.conclAbertos !== false)){
+    if (btn) btn.textContent = 'O certificado fica disponível com a formação toda paga';
+    return;
+  }
   const info = CERT_NIVEIS[nivel];
   if (!info) return;
   const antes = btn.textContent;
@@ -917,7 +950,16 @@ function passosDoModulo(m){
 }
 const proximoPasso = (m, atual) => { const ps = passosDoModulo(m); return ps[ps.indexOf(atual) + 1] || null; };
 
+/* O que a fase (ou a revisão) do aluno não inclui. */
+function fechadoPelaFase(m){
+  if (ehPratica(m)) return !ACC.testes;
+  if (ACC.restrito && Number(m.ordem) > ACC.limite) return true;
+  return ACC.revisao && !ACC.simbolos && simbolosDoModulo(m).length > 0;
+}
+
 window.abrirModulo = function(id){
+  const alvoM = MODULOS.find(x => x.id === id);
+  if (!alvoM || fechadoPelaFase(alvoM)){ desenharLista(); window.scrollTo(0,0); return; }
   if (PRATICA && id === PRATICA.id){ abrirPratica(); return; }
   ABERTO = MODULOS.find(m => m.id === id);
   if (!ABERTO) return;
