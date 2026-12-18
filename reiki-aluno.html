@@ -17,9 +17,9 @@ select,input[type=text],input[type=tel],input[type=email],input[type=password]{w
 <main id="alvo"></main>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { htmlPrecos, TEXTO_FASES, DIAS_GRATIS } from "./reiki-fases.js?v=2026-12-18-2";
+import { htmlPrecos, TEXTO_FASES, DIAS_GRATIS } from "./reiki-fases.js?v=2026-12-18-3";
 import { getFirestore, doc, getDoc, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 const APP = initializeApp({ apiKey: "AIzaSyDKWdXYEG6PO9KEMQMklyPGngtXuZlP7Cg", authDomain: "saudecare-app.firebaseapp.com", projectId: "saudecare-app", storageBucket: "saudecare-app.firebasestorage.app", messagingSenderId: "455466438728", appId: "1:455466438728:web:61cfbf9fac85d59e18c87d" });
 const db = getFirestore(APP), auth = getAuth(APP);
 const TENANT = 'hikari-terapias';
@@ -29,9 +29,21 @@ let ultimo = null;
 try { ultimo = JSON.parse(localStorage.getItem('sala_ultimo') || 'null'); } catch(e){}
 const esqueci = 'https://wa.me/351928122918?text=' + encodeURIComponent('Olá! Já tenho Área de Aluno e preciso do meu link. O meu nome é ');
 
-alvo.innerHTML = (ultimo && ultimo.t === TENANT && ultimo.c
-  ? `<div class="c"><strong>Já tens área neste telemóvel.</strong><a class="b" href="${sala(ultimo.c)}">Entrar na minha área</a></div>` : '')
-  + `<p style="text-align:center;margin:0 0 12px;">Já tens conta? <a href="reiki-entrar.html"><strong>Entrar</strong></a></p><div class="c">
+const TEM_AREA = !!(ultimo && ultimo.t === TENANT && ultimo.c);
+alvo.innerHTML = (TEM_AREA
+  ? `<div class="c" id="jaTem"><strong>Já tens área neste telemóvel.</strong><div id="abrindo" style="font-size:.9rem;margin-top:4px;">A abrir a tua área…</div><a class="b" href="${sala(ultimo.c)}">Entrar na minha área</a><a href="#" id="naoSou" style="display:block;text-align:center;margin-top:10px;font-size:.9rem;">Não sou eu / criar outra conta</a></div>` : '')
+  + `<div style="display:flex;gap:8px;margin:0 0 12px;"><button type="button" class="b" id="tabNovo" style="margin:0;">🌱 Criar área grátis</button><button type="button" class="b" id="tabEntrar" style="margin:0;background:#fff;color:#8a5518;border:1px solid #8a5518;">🔑 Já tenho conta</button></div>
+  <div class="c" id="painelEntrar" hidden>
+    <p style="margin-top:0;"><strong>Entrar na minha área</strong></p>
+    <label for="lmail">E-mail</label><input id="lmail" type="email" autocomplete="email" maxlength="120">
+    <label for="lpw">Palavra-passe</label><input id="lpw" type="password" autocomplete="current-password" maxlength="100">
+    <div id="lerro" class="e"></div><div id="lok" style="color:#2f6b3a;margin-top:10px;"></div>
+    <button type="button" class="b" id="lenv">Entrar</button>
+    <p style="text-align:center;margin:10px 0 0;"><a href="#" id="lesq">Esqueci a palavra-passe</a></p>
+    <hr style="border:0;border-top:1px solid #eadfca;margin:16px 0;">
+    <p style="margin:0;font-size:.9rem;"><strong>Já eras aluno antes?</strong> Continua a usar o teu link e a tua app como sempre, não perdes nada. Se perdeste o link, <a href="${esqueci}" target="_blank" rel="noopener">pede-o por WhatsApp</a>.</p>
+  </div>
+  <div class="c" id="painelNovo">
   <p style="margin-top:0;font-size:1.1rem;"><strong>🌱 ${DIAS_GRATIS} dias grátis, sem cartão</strong></p>
   <ul style="margin:0;padding-left:20px;">
     <li>Banho seco, chuva de Reiki e enraizamento</li>
@@ -100,4 +112,45 @@ document.getElementById('f').onsubmit = async ev => {
     location.href = sala(codigo);
   } catch(e){ console.warn(e); btn.disabled = false; erro('Não consegui criar a área. Tenta outra vez ou fala connosco no WhatsApp: 928 122 918.'); }
 };
+
+/* ---- Um só link para todos: criar área, entrar ou abrir a que já existe ---- */
+const $ = id => document.getElementById(id);
+function separador(entrar){
+  $('painelEntrar').hidden = !entrar; $('painelNovo').hidden = entrar;
+  $('tabNovo').style.cssText = 'margin:0;' + (entrar ? 'background:#fff;color:#8a5518;border:1px solid #8a5518;' : '');
+  $('tabEntrar').style.cssText = 'margin:0;' + (entrar ? '' : 'background:#fff;color:#8a5518;border:1px solid #8a5518;');
+}
+$('tabNovo').onclick = () => separador(false);
+$('tabEntrar').onclick = () => separador(true);
+const P = new URLSearchParams(location.search);
+if (P.get('entrar') === '1') separador(true);
+$('lenv').onclick = async () => {
+  const mail = $('lmail').value.trim().toLowerCase(), pw = $('lpw').value;
+  const le = t => { $('lerro').textContent = t; $('lok').textContent = ''; };
+  if (!mail || !pw) return le('Escreve o e-mail e a palavra-passe.');
+  $('lenv').disabled = true; le('');
+  try {
+    const cred = await signInWithEmailAndPassword(auth, mail, pw);
+    const d = await getDoc(doc(db, 'tenants', TENANT, 'reikiLogins', cred.user.uid));
+    await signOut(auth);
+    if (!d.exists()){ $('lenv').disabled = false; return le('Esta conta não tem Área de Aluno. Se já eras aluno, usa o teu link.'); }
+    const c = d.data().codigo;
+    try { localStorage.setItem('sala_ultimo', JSON.stringify({ t: TENANT, c })); } catch(e){}
+    location.href = sala(c);
+  } catch(e){ console.warn(e); $('lenv').disabled = false; le('E-mail ou palavra-passe incorretos.'); }
+};
+$('lesq').onclick = async ev => {
+  ev.preventDefault();
+  const mail = $('lmail').value.trim().toLowerCase();
+  if (!mail){ $('lerro').textContent = 'Escreve primeiro o teu e-mail.'; return; }
+  try { await sendPasswordResetEmail(auth, mail); } catch(e){ console.warn(e); }
+  $('lerro').textContent = ''; $('lok').textContent = 'Se este e-mail tiver conta, enviámos um link para escolheres nova palavra-passe. Vê também o spam.';
+};
+/* Quem já tem a área neste telemóvel entra sozinho; pode cancelar. */
+if (TEM_AREA){
+  let cancelado = false;
+  $('naoSou').onclick = ev => { ev.preventDefault(); cancelado = true; $('jaTem').hidden = true; };
+  if (!P.get('ref') && P.get('novo') !== '1' && P.get('entrar') !== '1') setTimeout(() => { if (!cancelado) location.href = sala(ultimo.c); }, 1800);
+  else $('abrindo').hidden = true;
+}
 </script></body></html>
