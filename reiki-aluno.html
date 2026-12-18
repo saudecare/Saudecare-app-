@@ -17,7 +17,7 @@ select,input[type=text],input[type=tel],input[type=email],input[type=password]{w
 <main id="alvo"></main>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { htmlPrecos, TEXTO_FASES, DIAS_GRATIS } from "./reiki-fases.js?v=2026-12-17-5";
+import { htmlPrecos, TEXTO_FASES, DIAS_GRATIS } from "./reiki-fases.js?v=2026-12-18-1";
 import { getFirestore, doc, getDoc, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 const APP = initializeApp({ apiKey: "AIzaSyDKWdXYEG6PO9KEMQMklyPGngtXuZlP7Cg", authDomain: "saudecare-app.firebaseapp.com", projectId: "saudecare-app", storageBucket: "saudecare-app.firebasestorage.app", messagingSenderId: "455466438728", appId: "1:455466438728:web:61cfbf9fac85d59e18c87d" });

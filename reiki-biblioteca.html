@@ -175,12 +175,12 @@
 
 <script type="module">
 import { cartaoMusicaHtml, TENANT_MUSICA } from './musica-escola.js';
-import { acesso, foraDaqui, periodoGratis, htmlPrecos, TEXTO_FASES, DIAS_GRATIS, dataPT as dataFase, INSCRICAO, PRECOS, DESCONTO_TOTAL, partes as partesFase } from "./reiki-fases.js?v=2026-12-17-5";
+import { acesso, foraDaqui, periodoGratis, htmlPrecos, TEXTO_FASES, DIAS_GRATIS, dataPT as dataFase, INSCRICAO, PRECOS, DESCONTO_TOTAL, partes as partesFase } from "./reiki-fases.js?v=2026-12-18-1";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { mesclarPratica, praticaId } from "./reiki-pratica.js?v=2026-12-14-16";
 import { prepararApp, jaInstalada, dentroDeOutraApp, ehIOS } from "./sala-app.js?v=2026-12-14-16";
 import { SIMBOLOS } from "./reiki-simbolos.js";
-import { registarUso } from "./reiki-uso.js?v=2026-12-17-5";
+import { registarUso } from "./reiki-uso.js?v=2026-12-18-1";
 import { corpoMensagem, escolherFoto, escolherAvatar } from "./reiki-midia-chat.js";
 import { getFirestore, doc, getDoc, collection, getDocs, addDoc, setDoc,
          query, orderBy, onSnapshot, serverTimestamp }
@@ -1012,7 +1012,7 @@ window.__ir = function(ir){
 
 /* O que falta para abrir mais: aparece no Início e no Plano. */
 /* Recomendar a amigos: link pessoal com o código de quem recomenda, para o Mestre saber quem trouxe quem. */
-const linkAmigo = () => 'https://vindora.pt/reiki-aluno.html?ref=' + encodeURIComponent(C.codigo);
+const linkAmigo = () => 'https://vindora.pt/hikarifafe/aluno?ref=' + encodeURIComponent(C.codigo);
 const textoAmigo = () => 'Olá! Estou a experimentar a Área de Aluno da Hikari Fafe Escola de Reiki e estou a gostar muito. Tens 15 dias grátis para experimentar (exercícios, poemas, desafios): ' + linkAmigo();
 window.amigoPartilhar = async function(){
   try { if (navigator.share){ await navigator.share({ title: 'Hikari Fafe Escola de Reiki', text: textoAmigo() }); return; } } catch(e){ return; }

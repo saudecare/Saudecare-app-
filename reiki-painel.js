@@ -1,6 +1,6 @@
 /* Painel "Área do Aluno" do Mestre: registos da página pública, pagamentos,
    sintonização e o que há a receber. Vive dentro de Escola → Inscrições. */
-import { contas, periodoGratis, camposCartao, DIAS_GRATIS, partes, totalDe, hojeISO, somaDias, dataPT, NOMES_FASE, DIAS_PARA_PAGAR } from './reiki-fases.js?v=2026-12-17-5';
+import { contas, periodoGratis, camposCartao, DIAS_GRATIS, partes, totalDe, hojeISO, somaDias, dataPT, NOMES_FASE, DIAS_PARA_PAGAR } from './reiki-fases.js?v=2026-12-18-1';
 
 let X = null;          /* contexto dado pela app */
 let REG = [];
@@ -149,7 +149,7 @@ function desenhar(){
 }
 
 window.reikiPainelCopiar = async function(btn){
-  const url = location.href.replace(/[^/]*$/, '').split('?')[0] + 'reiki-aluno.html';
+  const url = 'https://vindora.pt/hikarifafe/aluno';
   try { await navigator.clipboard.writeText(url); X.toast('Link copiado.'); } catch(e){ btn.textContent = url; }
 };
 
