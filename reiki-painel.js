@@ -1,6 +1,6 @@
 /* Painel "Área do Aluno" do Mestre: registos da página pública, pagamentos,
    sintonização e o que há a receber. Vive dentro de Escola → Inscrições. */
-import { contas, periodoGratis, camposCartao, DIAS_GRATIS, partes, totalDe, hojeISO, somaDias, dataPT, NOMES_FASE, DIAS_PARA_PAGAR } from './reiki-fases.js?v=2026-12-18-3';
+import { contas, periodoGratis, camposCartao, DIAS_GRATIS, partes, totalDe, hojeISO, somaDias, dataPT, NOMES_FASE, DIAS_PARA_PAGAR } from './reiki-fases.js?v=2026-12-20-1';
 
 let X = null;          /* contexto dado pela app */
 let REG = [];

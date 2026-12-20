@@ -17746,7 +17746,7 @@ function reikiUrlBiblioteca(codigo){
    aluno ficam legíveis de fora, e só para quem souber o código. */
 async function reikiGravarAcesso(codigo, aluno){
   const t = aluno.turmaId ? reikiTurmaInfo(aluno.turmaId) : null;
-  const { camposCartao } = await import('./reiki-fases.js?v=2026-12-18-3');
+  const { camposCartao } = await import('./reiki-fases.js?v=2026-12-20-1');
   await setDoc(doc(db, 'tenants', tenantId, 'reikiAccess', codigo), {
     ...camposCartao(aluno),
     alunoId: aluno.id,

@@ -80,8 +80,9 @@ export function htmlPrecos(niveis){
   return (niveis || Object.keys(PRECOS)).sort().map(n => {
     const p = partes(n, 'faseado');
     return '<div style="border:1px solid #eadfca;border-radius:12px;padding:10px 12px;margin-top:8px;text-align:left;font-size:.9rem;">'
-      + '<b>Reiki Nível ' + n + '</b><br>Faseado: ' + v(p[0].valor) + ' inscrição + ' + v(p[1].valor) + ' na sintonização + ' + v(p[2].valor) + ' um mês depois = <b>' + v(totalDe(n, 'faseado')) + '</b>'
-      + '<br>De uma só vez: <b>' + v(totalDe(n, 'total')) + '</b> (poupas ' + v(DESCONTO_TOTAL) + ')</div>';
+      + '<b>Reiki Nível ' + n + '</b>'
+      + '<div style="background:#f4ecd9;border:2px solid #8a5518;border-radius:10px;padding:10px 12px;margin:8px 0;text-align:center;"><div style="font-size:.8rem;color:#6b4210;">Pagamento total · tudo aberto logo</div><div style="font-size:1.6rem;font-weight:800;color:#8a5518;">' + v(totalDe(n, 'total')) + '</div></div>'
+      + '<span style="color:#6b5a44;">Ou por fases (+' + v(DESCONTO_TOTAL) + '): ' + v(p[0].valor) + ' inscrição + ' + v(p[1].valor) + ' na sintonização + ' + v(p[2].valor) + ' um mês depois = <b>' + v(totalDe(n, 'faseado')) + '</b></span></div>';
   }).join('');
 }
 export const TEXTO_FASES = 'Vês já todos os módulos de cada nível, com cadeado. Com a inscrição abrem os primeiros. No dia da sintonização, com o pagamento seguinte, abre o resto. Quem paga tudo de uma só vez tem tudo aberto logo. O certificado sai com tudo pago. O pagamento é por MB WAY para 928 122 918 (Ricardo Correia) e a área abre quando o Mestre o registar.';
