@@ -31,116 +31,175 @@
 ]}]}
 </script>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#fdfaf3;color:#3b2a18;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.6}
-a{color:#8a5518}
-.topo{position:sticky;top:0;z-index:10;background:#fff;border-bottom:1px solid #eadfca;display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 12px}
-.topo img{width:40px;height:40px;border-radius:50%}
-.topo nav{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
-.bt{display:inline-block;padding:10px 14px;border-radius:10px;background:#8a5518;color:#fff;text-decoration:none;font-size:.9rem;font-weight:600;text-align:center}
-.bt.alt{background:#fff;color:#8a5518;border:1px solid #8a5518}
-.hero{background:linear-gradient(135deg,#8a5518,#a8681f);color:#fff;text-align:center;padding:36px 18px}
-.hero h1{margin:0 0 10px;font-size:1.7rem;line-height:1.25}
-.hero p{margin:0 auto 18px;max-width:560px;font-size:1.05rem}
-main{max-width:720px;margin:0 auto;padding:8px 16px 40px}
-section{background:#fff;border:1px solid #eadfca;border-radius:16px;padding:18px;margin:16px 0}
-h2{margin:0 0 10px;font-size:1.3rem;color:#6b4210}
-ul{padding-left:20px;margin:8px 0}li{margin:6px 0}
-table{width:100%;border-collapse:collapse;font-size:.95rem}
-th,td{border-bottom:1px solid #eadfca;padding:10px 6px;text-align:left}
-th{color:#6b4210}.pt{font-weight:700;font-size:1.05rem}
-.gr{background:#f4ecd9;border-color:#d9c9a8}
-.fim{text-align:center}
-.fim .bt{margin:6px 4px}
-footer{text-align:center;font-size:.85rem;padding:20px 16px;color:#6b5a44}
-@media(max-width:480px){.hero h1{font-size:1.45rem}.bt{font-size:.85rem;padding:9px 11px}}
+:root{--ink:#2d1b4e;--ink2:#1a0f2e;--ink3:#3f2870;--ouro:#d4af37;--luz:#f0d878;--papel:#f7f5fb;--linha:#e3dcf0;--txt:#221a33;--suave:#6a617a}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--papel);color:var(--txt);font:17px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+h1,h2,h3{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-weight:700;letter-spacing:-.01em;line-height:1.15}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--ouro);outline-offset:3px}
+.in{max-width:680px;margin:0 auto;padding:0 20px}
+.topo{position:sticky;top:0;z-index:10;background:rgba(26,15,46,.96);backdrop-filter:blur(8px);color:#fff}
+.topo .in{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:8px;padding-bottom:8px;max-width:960px}
+.topo img{width:40px;height:40px;border-radius:50%;border:2px solid var(--ouro);background:#fff}
+.topo nav{display:flex;gap:8px}
+.bt{display:inline-block;text-decoration:none;font-weight:700;font-size:15px;padding:12px 20px;border-radius:100px;text-align:center;border:1.5px solid transparent}
+.ouro{background:linear-gradient(135deg,var(--luz),var(--ouro));color:#2b1d00}
+.claro{border-color:rgba(255,255,255,.5);color:#fff}
+.escuro{background:var(--ink);color:#fff}
+.contorno{border-color:var(--ink);color:var(--ink)}
+.topo .bt{padding:9px 14px;font-size:14px}
+.hero{position:relative;overflow:hidden;color:#fff;background:linear-gradient(170deg,var(--ink2),var(--ink) 60%,var(--ink3));padding:54px 0 0}
+.hero::before{content:"";position:absolute;left:50%;top:-140px;width:620px;height:620px;transform:translateX(-50%);background:radial-gradient(circle,rgba(240,216,120,.34),rgba(240,216,120,.08) 45%,transparent 68%);pointer-events:none}
+.hero .in{position:relative}
+.hero h1{font-size:clamp(36px,9.5vw,58px);margin-bottom:16px}
+.hero p.lead{font-size:19px;color:#e2d8f3;max-width:34em;margin-bottom:26px}
+.hero .bt{margin-bottom:6px}
+.caminho{list-style:none;margin:44px 0 0;padding:26px 0 40px;border-top:1px solid rgba(240,216,120,.28);position:relative}
+.caminho li{position:relative;padding:0 0 22px 38px;color:#e2d8f3}
+.caminho li:last-child{padding-bottom:0}
+.caminho li::before{content:"";position:absolute;left:7px;top:8px;bottom:-4px;width:2px;background:rgba(240,216,120,.35)}
+.caminho li:last-child::before{display:none}
+.caminho li::after{content:"";position:absolute;left:0;top:6px;width:16px;height:16px;border-radius:50%;background:var(--luz);box-shadow:0 0 0 5px rgba(240,216,120,.2),0 0 18px rgba(240,216,120,.7)}
+.caminho strong{display:block;color:#fff;font-size:17px}
+.faixa{padding:44px 0}
+.faixa h2{font-size:clamp(26px,6.5vw,34px);margin-bottom:14px;color:var(--ink)}
+.faixa p{max-width:34em}
+.faixa p+p{margin-top:12px}
+.gratis{background:#fff;border-top:1px solid var(--linha);border-bottom:1px solid var(--linha)}
+.gratis .selo{display:inline-block;background:var(--ink);color:var(--luz);font-weight:700;font-size:15px;padding:6px 16px;border-radius:100px;margin-bottom:14px}
+.gratis .bt{margin-top:20px}
+.metodo dl{margin-top:8px}
+.metodo dt{font-weight:700;color:var(--ink);margin-top:18px}
+.metodo dd{color:var(--suave);max-width:34em}
+.preco{background:linear-gradient(170deg,var(--ink2),var(--ink));color:#fff}
+.preco h2{color:#fff}
+.placa{margin:22px 0 8px;padding:24px 22px;border:1.5px solid var(--ouro);border-radius:22px;background:rgba(240,216,120,.08)}
+.placa .nome{color:var(--luz);font-weight:700}
+.placa .valor{font-family:"Iowan Old Style",Palatino,Georgia,serif;font-size:64px;font-weight:700;line-height:1.05;color:var(--luz)}
+.placa .nota{color:#e2d8f3;font-size:16px}
+.fases{margin-top:12px;color:#d4c7ec;font-size:16px}
+table{width:100%;border-collapse:collapse;margin-top:24px;font-size:16px}
+th{text-align:left;font-weight:600;color:#d4c7ec;padding:8px 6px;border-bottom:1px solid rgba(255,255,255,.25)}
+td{padding:12px 6px;border-bottom:1px solid rgba(255,255,255,.12);color:#e9e1f6}
+td.t{font-weight:800;color:var(--luz);font-size:19px;white-space:nowrap}
+.cond ul{margin:10px 0 0 20px}.cond li{margin:8px 0;max-width:34em}
+.faq{background:#fff;border-top:1px solid var(--linha)}
+details{border-bottom:1px solid var(--linha);padding:14px 0}
+summary{cursor:pointer;font-weight:700;color:var(--ink);list-style:none;display:flex;justify-content:space-between;gap:12px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-size:22px;line-height:1;color:var(--ouro)}
+details[open] summary::after{content:"\2212"}
+details p{margin-top:8px;color:var(--suave)}
+.fim{background:linear-gradient(170deg,var(--ink2),var(--ink3));color:#fff;text-align:center;padding:52px 0}
+.fim h2{color:#fff;font-size:clamp(28px,7vw,38px);margin-bottom:20px}
+.fim .bt{display:block;max-width:360px;margin:10px auto}
+footer{background:var(--ink2);color:#b9aad6;text-align:center;font-size:14px;padding:26px 20px}
+footer a{color:#d4c7ec;margin:0 6px}
+@media(min-width:760px){.in{padding:0 28px}.hero{padding-top:84px}.fim .bt{display:inline-block;margin:6px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
-<header class="topo">
+<header class="topo"><div class="in">
   <img src="/logo-hikari-fafe.png" alt="Logótipo da Hikari Fafe Escola de Reiki" width="40" height="40">
   <nav aria-label="Acesso de aluno">
-    <a class="bt alt" href="/reiki-aluno.html?entrar=1">Entrar como aluno</a>
-    <a class="bt" href="/reiki-aluno.html">15 dias grátis</a>
+    <a class="bt claro" href="/reiki-aluno.html?entrar=1">Entrar como aluno</a>
+    <a class="bt ouro" href="/reiki-aluno.html">15 dias grátis</a>
   </nav>
-</header>
-
-<div class="hero">
-  <h1>Reiki não se aprende num fim de semana</h1>
-  <p>Aprende Reiki Usui Ryoho com método e com alguém ao teu lado. Na Hikari Fafe Escola de Reiki, o aluno nunca fica sozinho.</p>
-  <a class="bt alt" href="/reiki-aluno.html">Experimentar a app 15 dias grátis</a>
-</div>
+</div></header>
 
 <main>
-  <section>
-    <h2>Curso de Reiki Nível 1, online ou presencial</h2>
-    <p>Se procuras um curso rápido de um dia, há muitos. Se queres aprender de verdade, com método e acompanhamento desde a primeira aula até muito depois da sintonização, estás no sítio certo. O Nível 1 não exige experiência anterior.</p>
-  </section>
+<div class="hero"><div class="in">
+  <h1>Reiki não se aprende num fim de semana</h1>
+  <p class="lead">Aprende Reiki Usui Ryoho com método e com alguém ao teu lado. Na Hikari Fafe Escola de Reiki, o aluno nunca fica sozinho.</p>
+  <a class="bt ouro" href="/reiki-aluno.html">Experimentar a app 15 dias grátis</a>
+  <ol class="caminho" aria-label="Percurso do curso">
+    <li><strong>Módulos, passo a passo</strong>Manual, vídeos e perguntas ao teu ritmo, com aulas semanais.</li>
+    <li><strong>Sintonização</strong>O momento em que recebes o Reiki, acompanhado por mim.</li>
+    <li><strong>Teste final</strong>20 perguntas, com mínimo de 60% para passar.</li>
+    <li><strong>Certificado</strong>E o acompanhamento continua depois.</li>
+  </ol>
+</div></div>
 
-  <section class="gr">
-    <h2>Experimenta 15 dias grátis, antes de pagares</h2>
-    <p>Regista-te na app e usa-a durante 15 dias sem pagar nada. Fazes os exercícios, as práticas e os desafios, e vais conhecendo o método e a escola. Depois escolhes: pagas a inscrição de 50 € ou a formação toda. Sem compromisso até lá.</p>
-    <p class="fim"><a class="bt" href="/reiki-aluno.html">Começar os 15 dias grátis</a></p>
-  </section>
+<section class="faixa"><div class="in">
+  <h2>Curso de Reiki Nível 1, online ou presencial</h2>
+  <p>Se procuras um curso rápido de um dia, há muitos. Se queres aprender de verdade, com método e acompanhamento desde a primeira aula até muito depois da sintonização, estás no sítio certo.</p>
+  <p>O Nível 1 não exige experiência anterior.</p>
+</div></section>
 
-  <section>
-    <h2>O nosso método de ensino</h2>
-    <ul>
-      <li><strong>Passo a passo:</strong> só avanças para o módulo seguinte quando concluis o anterior.</li>
-      <li><strong>Manual completo</strong> para ler na app ou descarregar e imprimir.</li>
-      <li><strong>Vídeos narrados e materiais em PDF</strong> em cada módulo, para estudares ao teu ritmo.</li>
-      <li><strong>Perguntas em cada módulo</strong> e treino livre, repetível.</li>
-      <li><strong>Teste final de 20 perguntas</strong> (mínimo 60% para passar) e só depois o certificado.</li>
-      <li><strong>Aulas semanais</strong>, online ou presenciais, com dias e horários combinados contigo. As aulas online ficam gravadas.</li>
-      <li><strong>Grupos pequenos:</strong> até 6 alunos no presencial.</li>
-      <li><strong>Acompanhamento sempre:</strong> antes, durante e depois da sintonização. Se desistires, podes voltar noutra turma ou estudar ao teu ritmo na app.</li>
-    </ul>
-  </section>
+<section class="faixa gratis"><div class="in">
+  <span class="selo">15 dias grátis</span>
+  <h2>Experimenta antes de pagares</h2>
+  <p>Regista-te na app e usa-a durante 15 dias sem pagar nada. Fazes os exercícios, as práticas e os desafios, e vais conhecendo o método e a escola.</p>
+  <p>Depois escolhes: pagas a inscrição de 50 € ou a formação toda. Sem compromisso até lá.</p>
+  <a class="bt escuro" href="/reiki-aluno.html">Começar os 15 dias grátis</a>
+</div></section>
 
-  <section>
-    <h2>Investimento</h2>
-    <p>O valor principal é o do pagamento total, com tudo aberto desde o início. Quem prefere pagar por fases paga mais 30 €. Os valores são iguais online e presencial.</p>
-    <table>
-      <thead><tr><th>Nível</th><th>Pagamento total</th><th>Por fases</th></tr></thead>
-      <tbody>
-        <tr><td>Nível 1</td><td class="pt">150 €</td><td>180 € (50 + 65 + 65)</td></tr>
-        <tr><td>Nível 2</td><td class="pt">170 €</td><td>200 € (50 + 75 + 75)</td></tr>
-        <tr><td>Nível 3A</td><td class="pt">230 €</td><td>260 € (50 + 105 + 105)</td></tr>
-        <tr><td>Nível 3B</td><td class="pt">270 €</td><td>300 € (50 + 125 + 125)</td></tr>
-      </tbody>
-    </table>
-    <p style="font-size:.9rem">Por fases: inscrição de 50 € (abre uma parte dos materiais), o segundo pagamento na sintonização e o último um mês depois. Quem paga tudo de uma vez tem acesso a tudo logo.</p>
-  </section>
+<section class="faixa metodo"><div class="in">
+  <h2>O nosso método de ensino</h2>
+  <dl>
+    <dt>Passo a passo</dt><dd>Só avanças para o módulo seguinte quando concluis o anterior.</dd>
+    <dt>Manual completo</dt><dd>Para ler na app ou descarregar e imprimir.</dd>
+    <dt>Vídeos narrados e materiais em PDF</dt><dd>Em cada módulo, para estudares ao teu ritmo.</dd>
+    <dt>Perguntas em cada módulo</dt><dd>E treino livre, repetível.</dd>
+    <dt>Teste final de 20 perguntas</dt><dd>Mínimo de 60% para passar, e só depois o certificado.</dd>
+    <dt>Aulas semanais, online ou presenciais</dt><dd>Dias e horários combinados contigo. As aulas online ficam gravadas.</dd>
+    <dt>Grupos pequenos</dt><dd>Até 6 alunos no presencial.</dd>
+    <dt>Acompanhamento sempre</dt><dd>Antes, durante e depois da sintonização. Se desistires, podes voltar noutra turma ou estudar ao teu ritmo na app.</dd>
+  </dl>
+</div></section>
 
-  <section>
-    <h2>Condições</h2>
-    <ul>
-      <li>O certificado entrega-se quando todos os pagamentos estiverem feitos.</li>
-      <li>Se falhares o último pagamento, os módulos fecham ao fim de 7 dias.</li>
-      <li>O que já foi pago não tem devolução. Quem desistir pode entrar noutra turma ou fazer a formação ao seu ritmo na app.</li>
-      <li>Aceitamos níveis feitos noutra escola, mediante certificado.</li>
-      <li>O Reiki é complementar e não substitui o acompanhamento médico.</li>
-    </ul>
-  </section>
+<section class="faixa preco"><div class="in">
+  <h2>Investimento</h2>
+  <p>O valor principal é o do pagamento total, com tudo aberto desde o início. Os valores são iguais online e presencial.</p>
+  <div class="placa">
+    <div class="nome">Reiki Nível 1, pagamento total</div>
+    <div class="valor">150 €</div>
+    <div class="nota">Tudo aberto logo, sem esperar pelas fases.</div>
+  </div>
+  <p class="fases">Prefere pagar por fases? Mais 30 €: 180 € no Nível 1, com inscrição de 50 €, 65 € na sintonização e 65 € um mês depois.</p>
+  <table>
+    <thead><tr><th>Nível</th><th>Total</th><th>Por fases</th></tr></thead>
+    <tbody>
+      <tr><td>Nível 1</td><td class="t">150 €</td><td>180 €</td></tr>
+      <tr><td>Nível 2</td><td class="t">170 €</td><td>200 €</td></tr>
+      <tr><td>Nível 3A</td><td class="t">230 €</td><td>260 €</td></tr>
+      <tr><td>Nível 3B</td><td class="t">270 €</td><td>300 €</td></tr>
+    </tbody>
+  </table>
+  <p class="fases">A inscrição de 50 € abre uma parte dos materiais. O resto abre com o pagamento seguinte.</p>
+</div></section>
 
-  <section>
-    <h2>Perguntas frequentes</h2>
-    <p><strong>Posso experimentar antes de pagar?</strong><br>Sim, tens 15 dias grátis na app.</p>
-    <p><strong>O curso é online ou presencial?</strong><br>As duas coisas. As aulas são semanais, com horários combinados contigo.</p>
-    <p><strong>Preciso de experiência anterior?</strong><br>Não, o Nível 1 começa do zero.</p>
-  </section>
+<section class="faixa cond"><div class="in">
+  <h2>Condições</h2>
+  <ul>
+    <li>O certificado entrega-se quando todos os pagamentos estiverem feitos.</li>
+    <li>Se falhares o último pagamento, os módulos fecham ao fim de 7 dias.</li>
+    <li>O que já foi pago não tem devolução. Quem desistir pode entrar noutra turma ou fazer a formação ao seu ritmo na app.</li>
+    <li>Aceitamos níveis feitos noutra escola, mediante certificado.</li>
+    <li>O Reiki é complementar e não substitui o acompanhamento médico.</li>
+  </ul>
+</div></section>
 
-  <section class="fim">
-    <h2>Começa hoje, sem pagar nada</h2>
-    <a class="bt" href="/reiki-aluno.html">Experimentar a app 15 dias grátis</a>
-    <a class="bt alt" href="/reiki-aluno.html?entrar=1">Entrar como aluno</a>
-    <a class="bt alt" href="https://wa.me/351928122918">Falar comigo no WhatsApp</a>
-  </section>
+<section class="faixa faq"><div class="in">
+  <h2>Perguntas frequentes</h2>
+  <details><summary>Posso experimentar antes de pagar?</summary><p>Sim, tens 15 dias grátis na app.</p></details>
+  <details><summary>O curso é online ou presencial?</summary><p>As duas coisas. As aulas são semanais, com horários combinados contigo.</p></details>
+  <details><summary>Preciso de experiência anterior?</summary><p>Não, o Nível 1 começa do zero.</p></details>
+</div></section>
+
+<section class="fim"><div class="in">
+  <h2>Começa hoje, sem pagar nada</h2>
+  <a class="bt ouro" href="/reiki-aluno.html">Experimentar a app 15 dias grátis</a>
+  <a class="bt claro" href="/reiki-aluno.html?entrar=1">Entrar como aluno</a>
+  <a class="bt claro" href="https://wa.me/351928122918">Falar comigo no WhatsApp</a>
+</div></section>
 </main>
 
 <footer>
   <p>Ricardo Correia, Mestre e Formador de Reiki Tradicional<br>Hikari Fafe Escola de Reiki</p>
-  <p><a href="/termos-utilizacao.html">Termos de utilização</a> · <a href="/politica-privacidade.html">Política de privacidade</a></p>
+  <p style="margin-top:8px"><a href="/termos-utilizacao.html">Termos de utilização</a> <a href="/politica-privacidade.html">Política de privacidade</a></p>
 </footer>
 </body>
 </html>
