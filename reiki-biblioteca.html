@@ -1078,9 +1078,9 @@ function categoriasSala(){
     subs:['Ver','Tela','Papel','Memória'], href:urlP('reiki-simbolos.html'), so: !!emEstudo || !!C.concluido };
 
   cats['cat:templo'] = { ic:'🌿', nome:'Templo de paz', desc:'Para respirar, meditar e inspirar.',
-    subs:(hikari ? ['Músicas','Desafio 7 chakras'] : []).concat(temPrat ? ['Meditações'] : []).concat(['Poemas','Mapa da Alma','Cartas','Ervas']),
+    subs:(hikari ? ['Músicas','Desafio 7 chakras'] : []).concat(['Chakras','Protocolos']).concat(temPrat ? ['Meditações'] : []).concat(['Poemas','Mapa da Alma','Cartas','Ervas']),
     musica: hikari,
-    itens:(hikari ? [{ ic:'🌈', t:'Desafio 7 Chakras · 7 Dias · 7 Minutos', d:'7 meditações guiadas em vídeo, uma por chakra. Já disponíveis para ti.', href:'desafio-chakras.html', novo:true }] : []).concat([{ ic:'☀️', t:'Poema do dia', d:'Um poema e o seu princípio para meditar hoje. A app escolhe, ou escolhes tu.', href:urlP('poemas-meiji.html') }])
+    itens:[{ ic:'🌈', t:'Chakras e protocolos de Reiki', d:'Cada chakra explicado, o que sentes nas mãos, teste rápido e protocolos para ansiedade, sono, vícios e emagrecer.', href:'reiki-chakras.html', novo:true }].concat(hikari ? [{ ic:'🌈', t:'Desafio 7 Chakras · 7 Dias · 7 Minutos', d:'7 meditações guiadas em vídeo, uma por chakra. Já disponíveis para ti.', href:'desafio-chakras.html', novo:true }] : []).concat([{ ic:'☀️', t:'Poema do dia', d:'Um poema e o seu princípio para meditar hoje. A app escolhe, ou escolhes tu.', href:urlP('poemas-meiji.html') }])
       .concat(temPrat ? [{ ic:'🧘', t:'Meditações guiadas', d:'Áudios para acompanhar a prática dos 21 dias.', href:praticaHref }] : []).concat([
       { ic:'🎴', t:'Todos os poemas do Meiji', d:'125 poemas para ler, tirar um ao acaso ou escolher por princípio.', href:urlP('poemas-meiji.html'), novo:true },
       { ic:'🔮', t:'Mapa da Alma', d:'Descobre o teu mapa.', href:'mapa-da-alma.html', novo:true },

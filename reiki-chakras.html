@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Chakras e protocolos de Reiki · Sala de Estudo — Hikari Fafe</title>
+<!-- APP_VERSION: 2026-12-20-2 -->
+<meta name="app-version" content="2026-12-20-2">
+<style>
+:root{--bg:#120c22;--card:#1f1538;--gold:#e8c766;--txt:#f4eefc;--mut:#c4b6dd}
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+body{background:linear-gradient(160deg,#120c22,#241540 60%,#0e0819);color:var(--txt);min-height:100vh;padding-bottom:50px}
+.wrap{max-width:600px;margin:0 auto;padding:18px}
+.voltar{display:inline-block;color:var(--gold);text-decoration:none;font-size:.95rem;padding:6px 0;margin-bottom:6px}
+h1{font-size:1.5rem;line-height:1.25;margin:6px 0 8px;color:var(--gold)}
+.sub{color:var(--mut);line-height:1.5;font-size:.95rem;margin-bottom:14px}
+.abas{display:flex;gap:6px;overflow-x:auto;margin:10px -4px 16px;padding:0 4px 4px}
+.abas button{flex:none;padding:9px 14px;border-radius:20px;border:1.5px solid rgba(232,199,102,.5);background:none;color:var(--gold);font-size:.92rem;font-weight:600;cursor:pointer}
+.abas button.on{background:var(--gold);color:#2a1a00}
+.aba{display:none}.aba.on{display:block}
+.ch{background:var(--card);border-radius:18px;margin-bottom:12px;border:1px solid rgba(255,255,255,.08);overflow:hidden}
+.ch .cab{display:flex;gap:12px;align-items:center;padding:14px;cursor:pointer;border-left:6px solid var(--c)}
+.ch .cab .n{width:38px;height:38px;border-radius:50%;background:var(--c);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
+.ch .cab b{display:block;font-size:1.05rem}
+.ch .cab span{display:block;font-size:.84rem;color:var(--mut);margin-top:2px}
+.ch .cab .seta{margin-left:auto;color:var(--gold);transition:transform .2s}
+.ch.on .seta{transform:rotate(180deg)}
+.ch .corpo{display:none;padding:2px 16px 16px}
+.ch.on .corpo{display:block}
+.ch h3{font-size:.95rem;color:var(--gold);margin:14px 0 5px}
+.ch p,.ch li{font-size:.93rem;line-height:1.55;color:#e8def6}
+.ch ul{padding-left:18px}
+.tag{display:inline-block;font-size:.8rem;padding:3px 10px;border-radius:12px;background:rgba(255,255,255,.08);margin:2px 3px 2px 0}
+.est{border-radius:12px;padding:10px 12px;margin:8px 0;border-left:5px solid var(--c);background:rgba(255,255,255,.05)}
+.est b{display:block;font-size:.92rem;margin-bottom:3px}
+.fazer{background:rgba(232,199,102,.1);border:1px solid rgba(232,199,102,.35);border-radius:12px;padding:10px 12px;margin-top:12px}
+.sens{display:flex;gap:12px;align-items:flex-start;background:var(--card);border-radius:14px;padding:12px;margin-bottom:10px}
+.sens .i{font-size:1.6rem}
+.sens b{display:block;margin-bottom:2px}
+.sens span{font-size:.9rem;color:#e0d4f2;line-height:1.5}
+.q{background:var(--card);border-radius:16px;padding:14px;margin-bottom:12px;border-left:6px solid var(--c)}
+.q b{display:block;margin-bottom:4px}
+.q p{font-size:.93rem;line-height:1.5;margin-bottom:10px;color:#e8def6}
+.op{display:flex;gap:8px}
+.op button{flex:1;padding:10px 4px;border-radius:12px;border:1.5px solid rgba(255,255,255,.25);background:none;color:var(--txt);font-size:.88rem;cursor:pointer}
+.op button.on{background:var(--gold);color:#2a1a00;border-color:var(--gold);font-weight:700}
+.btn{display:block;width:100%;margin-top:10px;padding:13px;border-radius:12px;border:none;background:var(--gold);color:#2a1a00;font-size:1rem;font-weight:700;cursor:pointer}
+.res{background:var(--card);border-radius:16px;padding:14px;margin-top:14px}
+.bar{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:.88rem}
+.bar i{display:block;height:12px;border-radius:8px;background:var(--c);flex:none}
+.bar span{width:110px;flex:none}
+.pr{background:var(--card);border-radius:18px;margin-bottom:14px;padding:16px;border:1px solid rgba(255,255,255,.08)}
+.pr h2{font-size:1.15rem;color:var(--gold);margin-bottom:4px}
+.pr h3{font-size:.95rem;color:var(--gold);margin:14px 0 5px}
+.pr p,.pr li{font-size:.93rem;line-height:1.55;color:#e8def6}
+.pr ul{padding-left:18px}
+.pas{display:flex;gap:10px;align-items:flex-start;margin:7px 0;font-size:.92rem;line-height:1.45}
+.pas em{font-style:normal;flex:none;min-width:48px;text-align:center;border-radius:10px;background:rgba(232,199,102,.18);color:var(--gold);padding:3px 6px;font-weight:700;font-size:.82rem}
+.aviso{background:rgba(255,255,255,.06);border-radius:12px;padding:12px;font-size:.84rem;line-height:1.55;color:var(--mut);margin:14px 0}
+.resp{background:rgba(232,199,102,.1);border:1px solid rgba(232,199,102,.35);border-radius:12px;padding:12px;font-size:.88rem;line-height:1.55;margin-top:14px}
+.nota{font-size:.82rem;color:var(--mut);line-height:1.5;text-align:center;margin-top:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="voltar" href="javascript:history.back()">← Voltar à Sala de Estudo</a>
+  <h1>🌈 Chakras e protocolos de Reiki</h1>
+  <p class="sub">Para perceberes cada centro de energia, o que sentes nas mãos e como cuidar de ti ou de quem te pede ajuda.</p>
+  <div class="abas" id="abas">
+    <button class="on" data-a="chakras">Os 7 chakras</button>
+    <button data-a="sentir">O que sinto</button>
+    <button data-a="teste">Teste rápido</button>
+    <button data-a="protocolos">Protocolos</button>
+  </div>
+  <div class="aba on" id="a-chakras"></div>
+  <div class="aba" id="a-sentir"></div>
+  <div class="aba" id="a-teste"></div>
+  <div class="aba" id="a-protocolos"></div>
+  <p class="aviso" id="aviso"></p>
+  <p class="nota">O Reiki é uma prática complementar e não substitui acompanhamento médico.</p>
+</div>
+<script type="module">
+import { CHAKRAS, SENSACOES_GERAIS, ESTADOS, PROTOCOLOS, AVISO, RESPONSABILIDADE, resultadoTeste } from "./reiki-chakras.js?v=2026-12-20-2";
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const lis = a => '<ul>' + a.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
+document.getElementById('aviso').textContent = AVISO;
+
+/* Os 7 chakras */
+document.getElementById('a-chakras').innerHTML = CHAKRAS.map(c =>
+  '<div class="ch" style="--c:' + c.cor + '"><div class="cab"><div class="n">' + c.n + '</div><div><b>' + esc(c.nome) + '</b><span>' + esc(c.sans) + ' · ' + esc(c.tema.split('.')[0]) + '</span></div><div class="seta">▾</div></div>'
+  + '<div class="corpo">'
+  + '<h3>Onde fica</h3><p>' + esc(c.loc) + '</p>'
+  + '<h3>Glândula associada</h3><p>' + esc(c.glandula) + '</p>'
+  + '<h3>Zonas do corpo ligadas a este centro</h3><p>' + c.orgaos.map(o => '<span class="tag">' + esc(o) + '</span>').join('') + '</p>'
+  + '<h3>O que governa</h3><p>' + esc(c.tema) + '</p>'
+  + '<h3>Como saber como está</h3>'
+  + '<div class="est" style="--c:#1fa34a"><b>Equilibrado</b>' + lis(c.equilibrado) + '</div>'
+  + '<div class="est" style="--c:#2a8fd8"><b>Bloqueado ou em baixa</b>' + lis(c.falta) + '</div>'
+  + '<div class="est" style="--c:#ee7a14"><b>Em excesso</b>' + lis(c.excesso) + '</div>'
+  + '<h3>Causas emocionais mais comuns</h3>' + lis(c.emocoes)
+  + '<h3>Acontecimentos que costumam mexer aqui</h3>' + lis(c.eventos)
+  + '<h3>O que podes sentir nas mãos neste chakra</h3><p>' + esc(c.sentir) + '</p>'
+  + '<div class="fazer"><b>Como cuidar</b><p>' + esc(c.maos) + ' Cerca de ' + c.minutos + ' minutos.</p><p><i>"' + esc(c.afirm) + '"</i></p></div>'
+  + '</div></div>'
+).join('') + '<div class="aviso">Quando um centro está em desarmonia, a tradição energética relaciona-o com tensão ou desconforto nas zonas indicadas. É uma forma de olhar para ti com mais atenção, não uma causa nem um diagnóstico.</div>';
+document.querySelectorAll('.ch .cab').forEach(h => h.onclick = () => h.parentElement.classList.toggle('on'));
+
+/* O que sinto */
+document.getElementById('a-sentir').innerHTML =
+  '<p class="sub">O que significa o que sentes nas mãos ou no corpo durante o Reiki. Nada disto é bom ou mau: é informação. Não compares com ninguém.</p>'
+  + SENSACOES_GERAIS.map(s => '<div class="sens"><div class="i">' + s.ic + '</div><div><b>' + esc(s.n) + '</b><span>' + esc(s.t) + '</span></div></div>').join('')
+  + '<h3 style="color:var(--gold);margin:16px 0 6px;font-size:1rem">Quatro estados possíveis de um centro</h3>'
+  + ESTADOS.map(e => '<div class="est" style="--c:' + e.cor + '"><b>' + esc(e.nome) + '</b><p>' + esc(e.t) + '</p></div>').join('');
+
+/* Teste rápido */
+const resp = new Array(7).fill(null);
+const OPC = ['Quase nunca', 'Às vezes', 'Muitas vezes'];
+function pintaTeste(){
+  const t = document.getElementById('a-teste');
+  t.innerHTML = '<p class="sub">Responde com calma, pensando nas últimas semanas. É um retrato do momento e serve para escolheres por onde começar. Não é um diagnóstico.</p>'
+    + CHAKRAS.map((c, i) => '<div class="q" style="--c:' + c.cor + '"><b>' + esc(c.nome) + '</b><p>' + esc(c.pergunta) + '</p><div class="op">'
+      + OPC.map((o, v) => '<button data-i="' + i + '" data-v="' + v + '" class="' + (resp[i] === v ? 'on' : '') + '">' + o + '</button>').join('') + '</div></div>').join('')
+    + '<button class="btn" id="ver">Ver o meu retrato</button><div id="res"></div>';
+  t.querySelectorAll('.op button').forEach(b => b.onclick = () => { resp[+b.dataset.i] = +b.dataset.v; pintaTeste(); });
+  document.getElementById('ver').onclick = () => {
+    if (resp.some(v => v === null)) { document.getElementById('res').innerHTML = '<p class="aviso">Responde às 7 perguntas para veres o retrato.</p>'; return; }
+    const r = resultadoTeste(resp), top = r.filter(x => x.v === Math.max(...resp)).slice(0, 3);
+    document.getElementById('res').innerHTML = '<div class="res"><b>O teu retrato de hoje</b>'
+      + r.map(x => '<div class="bar" style="--c:' + x.c.cor + '"><span>' + esc(x.c.nome.replace(/^(Chakra |Plexo )(do |da )?/, '')) + '</span><i style="width:' + (20 + x.v * 70) + 'px"></i></div>').join('')
+      + (Math.max(...resp) === 0 ? '<p>Estás com boa tranquilidade em todos os centros. Continua a cuidar de ti com a prática diária.</p>'
+        : '<p>Os centros que pedem mais atenção agora: <b>' + top.map(x => esc(x.c.nome)).join(', ') + '</b>. Começa por aí e vê os protocolos.</p>')
+      + '</div><div class="resp">' + esc(RESPONSABILIDADE) + '</div>';
+    document.getElementById('res').scrollIntoView({ behavior: 'smooth' });
+  };
+}
+pintaTeste();
+
+/* Protocolos */
+document.getElementById('a-protocolos').innerHTML =
+  '<p class="sub">Sequências simples de autotratamento para necessidades concretas. Faz com calma, num sítio sossegado, de olhos fechados.</p>'
+  + PROTOCOLOS.map(p => '<div class="pr"><h2>' + p.ic + ' ' + esc(p.nome) + '</h2><p>' + esc(p.para) + '</p>'
+    + '<h3>Intenção</h3><p>' + esc(p.intencao) + '</p>'
+    + '<h3>Duração</h3><p>' + esc(p.duracao) + '</p>'
+    + '<h3>Sequência</h3>' + p.passos.map(s => '<div class="pas"><em>' + s.min + ' min</em><div><b>' + esc(s.chakra) + '</b> · ' + esc(s.maos) + '<br>' + esc(s.foco) + '</div></div>').join('')
+    + '<h3>Afirmação</h3><p><i>"' + esc(p.afirm) + '"</i></p>'
+    + '<h3>O que ajuda no dia a dia</h3>' + lis(p.apoio)
+    + '<div class="aviso">' + esc(p.cuidado) + '</div></div>').join('')
+  + '<div class="resp">' + esc(RESPONSABILIDADE) + '</div>';
+
+document.querySelectorAll('#abas button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#abas button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.aba').forEach(a => a.classList.toggle('on', a.id === 'a-' + b.dataset.a));
+  window.scrollTo(0, 0);
+});
+</script>
+</body>
+</html>
