@@ -3527,3 +3527,22 @@ PROTECAO_PADRAO.push(ARCANJOS_UNIVERSAL_PADRAO, METATRON_PADRAO);
     temasDias
   });
 })();
+
+
+// Vídeos de apoio (secção do tipo «video»: o ficheiro fica em /videos-oracoes/ e abre na página do paciente).
+export const VIDEOS_PADRAO = [
+  {
+    padraoId: 'video-sao-bento-12-codigos',
+    versaoPadrao: 1,
+    tipo: 'oracao',
+    emoji: '✝️',
+    titulo: 'São Bento · Os 12 códigos de proteção',
+    subtitulo: 'Vídeo sobre a Medalha de São Bento e a armadura espiritual',
+    ordem: 20,
+    seccoes: [
+      { tipo: 'video', titulo: 'Vê o vídeo com calma', url: 'https://vindora.pt/videos-oracoes/sao-bento-12-codigos.mp4', capa: 'https://vindora.pt/videos-oracoes/sao-bento-12-codigos.jpg' },
+      { tipo: 'aviso', titulo: 'Nota importante', texto: 'Esta é uma prática de fé e de bem-estar. Não substitui o acompanhamento médico ou psicológico.' }
+    ],
+    temasDias: []
+  }
+];

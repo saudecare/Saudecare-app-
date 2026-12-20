@@ -23,6 +23,8 @@
   .barra .marca span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   main{max-width:40rem;margin:0 auto;padding:18px max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));}
   .capa{text-align:center;padding:22px 8px 8px;}
+  .vid{display:block;width:100%;max-width:420px;max-height:78vh;margin:14px auto;border-radius:16px;background:#000;}
+  .vidTit{text-align:center;font-weight:700;margin:14px 0 0;}
   .capa .emoji{font-size:2.6rem;line-height:1;}
   .capa h1{font-family:Georgia,"Times New Roman",serif;font-size:clamp(1.55rem,6vw,2.1rem);line-height:1.2;color:var(--marca);margin:10px 0 6px;text-wrap:balance;}
   .capa p{color:var(--suave);font-size:1rem;text-wrap:balance;}
@@ -336,7 +338,10 @@ function recomecar() { est.feitos = []; est.feitosEm = {}; est.inicio = hojeISO(
 let vista = 'inicio', passo = 0, feitoAgora = false, parte = '';
 const seccoes = () => (O.seccoes || []);
 const oracoes = () => seccoes().filter((s) => s.tipo === 'oracao' && (!s.dias || !O.dias || s.dias.includes(ver || proximo() || 1)) && (!O.partes || (s.parte || 'noite') === (parte || (new Date().getHours() < 15 ? 'manha' : 'noite'))));
-const infos = () => seccoes().filter((s) => s.tipo !== 'oracao');
+const infos = () => seccoes().filter((s) => s.tipo !== 'oracao' && s.tipo !== 'video');
+const videos = () => seccoes().filter((s) => s.tipo === 'video' && /^https?:\/\//i.test(s.url || ''));
+const temOracoes = () => seccoes().some((s) => s.tipo === 'oracao');
+const blocoVideo = (s) => `${s.titulo ? `<p class="vidTit">${esc(s.titulo)}</p>` : ''}<video class="vid" controls playsinline preload="metadata" ${/^https?:\/\//i.test(s.capa || '') ? `poster="${esc(s.capa)}"` : ''} src="${esc(s.url)}"></video>`;
 function irPara(v) { vozAuto = false; vozRepete = false; try { speechSynthesis.cancel(); } catch (_) {} vista = v; passo = 0; mostrar(); window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' }); }
 function corpoSeccao(s) {
   if (s.tipo === 'passos') return `<ol class="passos">${(s.itens || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ol>`;
@@ -358,7 +363,9 @@ function ecraInicio() {
   } else if (completo) h += `<div class="final">🌟 <b>Completaste os ${O.dias} dias.</b><br>Que a luz continue contigo.</div>`;
   if (jaFezHoje()) h += `<p class="hojefeito">🌙 Já fizeste o dia de hoje. Volta amanhã para o dia ${prox}.</p>`;
   if (regraSeguidos()) h += `<p class="regra">📌 ${O.dias} dias seguidos, sem interrupção. Se falhares um dia, recomeças do Dia 1.</p>`;
-  if (!quebrou() && O.partes) h += `<button class="btn grande" id="bManha">🌅 Oração da manhã</button><button class="btn grande" id="bNoite">🌙 Oração da noite${O.dias && comecou && !completo ? ' · dia ' + prox : ''}</button>`;
+  if (videos().length) h += videos().map(blocoVideo).join('');
+  if (!temOracoes()) { /* só vídeo/texto: sem botão de rezar */ }
+  else if (!quebrou() && O.partes) h += `<button class="btn grande" id="bManha">🌅 Oração da manhã</button><button class="btn grande" id="bNoite">🌙 Oração da noite${O.dias && comecou && !completo ? ' · dia ' + prox : ''}</button>`;
   else if (!quebrou()) h += `<button class="btn grande" id="bRezar">🙏 ${O.dias && comecou && !completo ? (jaFezHoje() ? 'Rezar outra vez' : 'Rezar o dia ' + prox) : 'Começar a rezar'}</button>`;
   if (O.dias) h += `<button class="btn sec" id="bCam">🗓️ O meu caminho${comecou ? ' · ' + est.feitos.length + '/' + O.dias : ''}</button>`;
   if (infos().length) h += `<button class="btn sec" id="bSaber">📖 Saber mais: para que serve e como fazer</button>`;
@@ -488,7 +495,7 @@ function mostrar() {
   else if (vista === 'rezar') h = ecraRezar();
   else if (vista === 'saber' && temS) h = ecraSaber();
   else { vista = 'inicio'; h = ecraInicio(); }
-  const tabs = [['inicio', '🏠', 'Início'], ['rezar', '🙏', 'Rezar']].concat(temC ? [['caminho', '🗓️', 'Caminho']] : [], temS ? [['saber', '📖', 'Saber mais']] : []);
+  const tabs = [['inicio', '🏠', 'Início']].concat(temOracoes() ? [['rezar', '🙏', 'Rezar']] : [], temC ? [['caminho', '🗓️', 'Caminho']] : [], temS ? [['saber', '📖', 'Saber mais']] : []);
   $('app').innerHTML = h + (navigator.share && vista === 'inicio' ? `<button class="btn sec" id="partilhar">📤 Partilhar com alguém</button>` : '');
   $('tabs').innerHTML = tabs.map(([v, e, t]) => `<button data-v="${v}" class="${v === vista ? 'ac' : ''}"><span>${e}</span>${t}</button>`).join('');
   $('tabs').hidden = false;

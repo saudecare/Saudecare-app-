@@ -1,13 +1,13 @@
 /* Orações e Salmos — biblioteca da Hikari Fafe: criar, editar, ordenar e enviar por link ao paciente.
    Ferramenta exclusiva da conta hikari-terapias. Cada oração é um documento em «oracoes/{id}» e a página
    de leitura do paciente é oracao.html?o={id} (feita para telemóvel e para qualquer ecrã). */
-import { ORACAO_MIGUEL, MODELO_VAZIO, SALMOS_PADRAO, PROTECAO_PADRAO } from './oracoes-padrao.js?v=2026-12-02-2';
+import { ORACAO_MIGUEL, MODELO_VAZIO, SALMOS_PADRAO, PROTECAO_PADRAO, VIDEOS_PADRAO } from './oracoes-padrao.js?v=2026-12-20-1';
 
 export const TENANT_ORACOES = 'hikari-terapias';
 const BASE_LINK = 'https://vindora.pt/oracao.html?o=';
 const BASE_ENVIO = 'https://vindora.pt/oracao.html?e=';
 const TIPOS_DOC = { oracao: '🙏 Oração', salmo: '📜 Salmo', ciclo: '🗓️ Ciclo de dias' };
-const TIPOS_SEC = { texto: 'Texto', passos: 'Passos (um por linha)', oracao: 'Oração (texto de leitura)', aviso: 'Aviso' };
+const TIPOS_SEC = { texto: 'Texto', passos: 'Passos (um por linha)', oracao: 'Oração (texto de leitura)', aviso: 'Aviso', video: '🎬 Vídeo (endereço do ficheiro)' };
 const clone = (o) => JSON.parse(JSON.stringify(o));
 
 export function renderOracoes(main, ctx) {
@@ -47,6 +47,16 @@ export function renderOracoes(main, ctx) {
         for (const sd of SALMOS_PADRAO) if (!lista.some((o) => o.padraoId === sd.padraoId)) await ctx.gravar(null, clone(sd));
         try { localStorage.setItem('oracoes_salmos_v1', '1'); } catch (_) {}
         lista = await ctx.listar(); ctx.toast('Salmos 91, 51, 144 e o ritual instalados. 📜');
+      } catch (_) {}
+    }
+    // instala os vídeos de apoio (ex.: São Bento) uma só vez; se os apagares, não voltam sozinhos
+    let vids = false; try { vids = localStorage.getItem('oracoes_videos_v1') === '1'; } catch (_) {}
+    if (!vids) {
+      try {
+        let novos = 0;
+        for (const vd of VIDEOS_PADRAO) if (!lista.some((o) => o.padraoId === vd.padraoId)) { await ctx.gravar(null, clone(vd)); novos++; }
+        try { localStorage.setItem('oracoes_videos_v1', '1'); } catch (_) {}
+        if (novos) { lista = await ctx.listar(); ctx.toast('Vídeo de São Bento adicionado. 🎬'); }
       } catch (_) {}
     }
     // atualiza a oração do Arcanjo Miguel para a versão mais recente (a que tem o texto completo dos 21 dias)
@@ -197,8 +207,10 @@ export function renderOracoes(main, ctx) {
     ed.titulo = q('#d-titulo').value.trim(); ed.subtitulo = q('#d-sub').value.trim(); ed.emoji = q('#d-emoji').value.trim() || '🙏'; ed.tipo = q('#d-tipo').value;
     const nd = ed.tipo === 'ciclo' ? Math.max(1, Math.min(60, parseInt(q('#d-dias').value, 10) || ed.dias || 21)) : 0;
     ed.dias = nd;
-    ed.seccoes = Array.from(main.querySelectorAll('[data-sec]')).map((el) => {
+    ed.seccoes = Array.from(main.querySelectorAll('[data-sec]')).map((el, ix) => {
+      const s0 = (ed.seccoes || [])[ix];
       const tipo = el.querySelector('.s-tipo').value; const titulo = el.querySelector('.s-tit').value.trim(); const txt = el.querySelector('.s-txt').value;
+      if (tipo === 'video') return { tipo, titulo, url: txt.trim(), capa: (s0 && s0.capa) || '' };
       return tipo === 'passos' ? { tipo, titulo, itens: txt.split('\n').map((x) => x.trim()).filter(Boolean) } : { tipo, titulo, texto: txt };
     });
     if (nd) {
@@ -216,7 +228,7 @@ export function renderOracoes(main, ctx) {
           <select class="s-tipo" style="flex:1;min-width:140px;">${Object.keys(TIPOS_SEC).map((k) => `<option value="${k}" ${k === s.tipo ? 'selected' : ''}>${TIPOS_SEC[k]}</option>`).join('')}</select>
           <button class="ghost" data-m="${i}:-1" ${i === 0 ? 'disabled' : ''}>⬆</button><button class="ghost" data-m="${i}:1" ${i === ed.seccoes.length - 1 ? 'disabled' : ''}>⬇</button><button class="ghost" data-x="${i}" style="color:var(--danger)">🗑️</button></div>
         <input class="s-tit" value="${esc(s.titulo || '')}" placeholder="Título da secção (ex.: Para que serve)" style="width:100%;margin-bottom:8px;">
-        <textarea class="s-txt" rows="${s.tipo === 'oracao' ? 12 : 6}" placeholder="Escreve aqui…" style="width:100%;">${esc(s.tipo === 'passos' ? (s.itens || []).join('\n') : (s.texto || ''))}</textarea></div>`;
+        <textarea class="s-txt" rows="${s.tipo === 'oracao' ? 12 : s.tipo === 'video' ? 2 : 6}" placeholder="${s.tipo === 'video' ? 'Endereço do vídeo (ex.: https://vindora.pt/videos-oracoes/nome.mp4)' : 'Escreve aqui…'}" style="width:100%;">${esc(s.tipo === 'passos' ? (s.itens || []).join('\n') : s.tipo === 'video' ? (s.url || '') : (s.texto || ''))}</textarea></div>`;
     const dias = ed.tipo === 'ciclo' ? Array.from({ length: ed.dias || 0 }, (_, i) => { const t = ed.temasDias[i] || {}; return `<details data-dia="${i}" style="border:1px solid #e5e7eb;border-radius:10px;padding:8px 10px;margin-bottom:6px;background:#fff;"><summary><b>Dia ${i + 1}</b> · ${esc(t.titulo || 'sem título')}</summary>
         <input class="t-tit" value="${esc(t.titulo || '')}" placeholder="Tema do dia" style="width:100%;margin:8px 0;">
         <textarea class="t-int" rows="2" placeholder="Intenção do dia" style="width:100%;margin-bottom:8px;">${esc(t.intencao || '')}</textarea>
