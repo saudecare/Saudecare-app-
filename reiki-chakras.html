@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex">
 <title>Chakras e protocolos de Reiki · Sala de Estudo — Hikari Fafe</title>
-<!-- APP_VERSION: 2026-12-20-4 -->
-<meta name="app-version" content="2026-12-20-4">
+<!-- APP_VERSION: 2026-12-20-5 -->
+<meta name="app-version" content="2026-12-20-5">
 <style>
 :root{--bg:#120c22;--card:#1f1538;--gold:#e8c766;--txt:#f4eefc;--mut:#c4b6dd}
 *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
@@ -81,7 +81,7 @@ h1{font-size:1.5rem;line-height:1.25;margin:6px 0 8px;color:var(--gold)}
   <p class="nota">O Reiki é uma prática complementar e não substitui acompanhamento médico.</p>
 </div>
 <script type="module">
-import { CHAKRAS, SENSACOES_GERAIS, ESTADOS, PROTOCOLOS, AVISO, RESPONSABILIDADE, resultadoTeste } from "./reiki-chakras.js?v=2026-12-20-4";
+import { CHAKRAS, SENSACOES_GERAIS, ESTADOS, PROTOCOLOS, AVISO, RESPONSABILIDADE, resultadoTeste } from "./reiki-chakras.js?v=2026-12-20-5";
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const lis = a => '<ul>' + a.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
 document.getElementById('aviso').textContent = AVISO;
@@ -143,6 +143,7 @@ document.getElementById('a-protocolos').innerHTML =
     + '<h3>Intenção</h3><p>' + esc(p.intencao) + '</p>'
     + '<h3>Duração</h3><p>' + esc(p.duracao) + '</p>'
     + '<h3>Sequência</h3>' + p.passos.map(s => '<div class="pas"><em>' + s.min + ' min</em><div><b>' + esc(s.chakra) + '</b> · ' + esc(s.maos) + '<br>' + esc(s.foco) + '</div></div>').join('')
+    + (p.variantes ? '<h3>Individual ou em grupo</h3>' + p.variantes.map(v => '<p><b>' + esc(v.nome) + ':</b> ' + esc(v.texto) + '</p>').join('') : '')
     + '<h3>Afirmação</h3><p><i>"' + esc(p.afirm) + '"</i></p>'
     + '<h3>O que ajuda no dia a dia</h3>' + lis(p.apoio)
     + '<div class="aviso">' + esc(p.cuidado) + '</div></div>').join('')
