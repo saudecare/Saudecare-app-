@@ -205,6 +205,23 @@ export const PROTOCOLOS = [
     apoio: ['Comer devagar, sem ecrãs', 'Perguntar "tenho fome ou emoção?" antes de comer', 'Dormir bem, porque o cansaço aumenta a fome', 'Combinar com um nutricionista, que é quem adapta a alimentação a ti'],
     cuidado: 'O Reiki não faz perder peso por si só: ajuda a acalmar a ansiedade, a relação com a comida e a manter o plano. Se existir perturbação alimentar, procura sempre ajuda médica e psicológica.'
   }
+,
+  {
+    id: 'criancas', ic: '🧒', nome: 'Crianças e adolescentes',
+    para: 'Para pais e cuidadores que querem acalmar uma criança ou jovem com medos, agitação, birras, nervos antes de testes ou sono inquieto.',
+    intencao: 'Pedir calma, segurança e conforto, sempre com o consentimento de quem cuida e, se já tiver idade, com o "sim" da própria criança.',
+    duracao: 'Crianças pequenas: 5 a 10 minutos. Adolescentes: 10 a 15 minutos. Uns dias seguidos ou quando for preciso, sempre sem forçar.',
+    passos: [
+      { chakra: 'Raiz', min: 2, maos: 'Mãos leves nos pés ou nas ancas, por cima da roupa', foco: 'Segurança e colo, sentir que está protegido.' },
+      { chakra: 'Plexo Solar', min: 2, maos: 'Barriga, com a mão pousada sem pressão', foco: 'Nervos, medos e "borboletas" na barriga.' },
+      { chakra: 'Coração', min: 3, maos: 'Peito ou costas, entre as omoplatas', foco: 'Carinho, confiança e sentir-se amado.' },
+      { chakra: 'Terceira Visão', min: 2, maos: 'Mão suave na testa ou à volta da cabeça', foco: 'Acalmar a cabeça e os pensamentos.' },
+      { chakra: 'Coroa', min: 1, maos: 'Mãos pousadas à volta da cabeça', foco: 'Fechar com paz e sono tranquilo.' }
+    ],
+    afirm: 'Estás seguro. Estou aqui contigo. Gostamos muito de ti.',
+    apoio: ['Fazer com a criança deitada ou sentada, num sítio calmo e com música suave', 'Transformar num momento de colo e história, sem pressa', 'Deixar parar quando ela quiser, sem insistir', 'Rotina de sono e tempo de brincar ao ar livre', 'Falar com ela sobre o que sente, sem julgar'],
+    cuidado: 'O Reiki é só um apoio de carinho. Febre, dor que persiste, mudanças bruscas de comportamento ou tristeza prolongada pedem sempre avaliação do pediatra ou do médico. Em menores, é necessária a autorização dos pais ou de quem tem a responsabilidade.'
+  }
 ];
 
 export function resultadoTeste(resp) {
