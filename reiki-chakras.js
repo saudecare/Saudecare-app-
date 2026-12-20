@@ -221,6 +221,22 @@ export const PROTOCOLOS = [
     afirm: 'Estás seguro. Estou aqui contigo. Gostamos muito de ti.',
     apoio: ['Fazer com a criança deitada ou sentada, num sítio calmo e com música suave', 'Transformar num momento de colo e história, sem pressa', 'Deixar parar quando ela quiser, sem insistir', 'Rotina de sono e tempo de brincar ao ar livre', 'Falar com ela sobre o que sente, sem julgar'],
     cuidado: 'O Reiki é só um apoio de carinho. Febre, dor que persiste, mudanças bruscas de comportamento ou tristeza prolongada pedem sempre avaliação do pediatra ou do médico. Em menores, é necessária a autorização dos pais ou de quem tem a responsabilidade.'
+  },
+  {
+    id: 'distancia', ic: '📡', nome: 'Reiki à distância',
+    para: 'Para enviar Reiki a alguém que está longe, a uma situação, a um momento do passado ou a um acontecimento que vem aí. Faz-se com o método que aprendes no Nível 2.',
+    intencao: 'Enviar energia de cuidado com respeito, sem impor resultados, e deixar que cada um receba o que precisa.',
+    duracao: '15 a 30 minutos por sessão. Podes repetir ao longo de vários dias, sempre com o consentimento de quem recebe.',
+    passos: [
+      { chakra: 'Antes de começar', min: 3, maos: 'Sentado, com o telemóvel em silêncio', foco: 'Pedir autorização à pessoa (mesmo que seja por mensagem) e respirar para te centrares.' },
+      { chakra: 'Ligação', min: 3, maos: 'Mãos juntas ou no coração', foco: 'Dizer o nome completo da pessoa e onde está. Podes usar uma fotografia, um papel com o nome ou uma almofada como representante.' },
+      { chakra: 'Envio', min: 15, maos: 'Mãos sobre o representante, como se a pessoa estivesse à tua frente', foco: 'Percorrer a cabeça, o peito, a barriga e os pés. Demorar mais onde sentires as mãos a pedir.' },
+      { chakra: 'Fecho', min: 3, maos: 'Mãos no coração', foco: 'Agradecer, soltar a ligação e deixar o resultado entregue.' },
+      { chakra: 'Aterrar', min: 2, maos: 'Pés no chão', foco: 'Beber água, lavar as mãos e anotar no teu caderno o que sentiste.' }
+    ],
+    afirm: 'Envio esta energia com amor e respeito. Que receba o que for melhor para si.',
+    apoio: ['Escolher uma hora em que não vais ser interrompido', 'Combinar com a pessoa uma hora para ela se deitar e relaxar, se quiser', 'Usar o mesmo ritual de início e de fim todas as vezes', 'Não prometer resultados a quem recebe'],
+    cuidado: 'Só envias a quem te pede ou aceita. Enviar sem permissão não é respeitoso. O Reiki à distância é um apoio e não substitui o médico. Em caso de emergência, liga primeiro ao 112.'
   }
 ];
 
